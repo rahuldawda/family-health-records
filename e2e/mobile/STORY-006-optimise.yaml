@@ -39,7 +39,7 @@ tags:
       id: upload-kept-pages
     direction: DOWN
     timeout: 15000
-# the review of the fx21 scan says either how much smaller it is, or that it stays about the same; nothing failed, so never "Not optimised"
+# the review of the fx21 scan says how much smaller it is, or only how many pages are kept when it stays about the same; nothing failed, so never "Not optimised"
 - runFlow:
     when:
       visible:
@@ -53,8 +53,7 @@ tags:
       notVisible:
         id: upload-made-smaller
     commands:
-      - assertVisible:
-          id: upload-same-size
+      - assertNotVisible: ".*(File size|stays about the same).*"
 - assertNotVisible:
     id: upload-not-optimised
 - assertNotVisible:

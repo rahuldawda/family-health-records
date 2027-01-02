@@ -28,7 +28,7 @@ test('STORY-014 "<50" changed to 60: the number field holds 50 with "Less than" 
   // a sign typed with the number is refused and nothing is written
   await T(page, 'review-change-value').fill('<60');
   await T(page, 'review-change-save').click();
-  await expect(T(page, 'review-change-value-error')).toHaveText('Enter only the number. Choose the sign below.');
+  await expect(T(page, 'review-change-value-error')).toHaveText('Only the number here. Choose the sign below.');
   expect((await valueRow(db(), idOf(w, 'LT'))).status).toBe('pending');
   await T(page, 'review-change-value').fill('60');
   await T(page, 'review-change-save').click();
@@ -40,8 +40,8 @@ test('STORY-014 "<50" changed to 60: the number field holds 50 with "Less than" 
 test('STORY-014 a signed row whose test was not read: the sign is kept when the person names the test and saves (web)', async ({ page }) => {
   await signInAs(page, 'owner');
   await openValue(page, idOf(w, 'LTU'));
-  await expect(T(page, 'unreadable-value')).toHaveValue('40');
-  await expect(page.getByLabel('Sign before the number')).toHaveValue('<');
+  await expect(T(page, 'unreadable-value')).toHaveValue('<40');
+  await T(page, 'unreadable-choose').check();
   await T(page, 'unreadable-test').fill('ldl');
   await T(page, 'unreadable-test-option-LDL_C').click();
   await T(page, 'unreadable-unit').selectOption('mg/dL');

@@ -107,7 +107,7 @@ test.describe('STORY-073 the Calm shell (web)', () => {
     await expectNoHorizontalOverflow(page, 'Calm shell at 200% text');
   });
 
-  test('STORY-073 the Settings button (icon and the word) opens Settings, where "How the app looks" is the way back', async ({ page }) => {
+  test('STORY-073 the Settings button (icon and the word) opens Settings, where "Appearance" is the way back', async ({ page }) => {
     await calmAs(page, 'member');
     const s = page.getByTestId('settings-open');
     await expect(s).toHaveText('Settings');

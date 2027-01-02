@@ -40,7 +40,7 @@ function listed(v: ReviewValue): ListedValue {
   const unit = v.unitOriginal ?? v.unitNormalised ?? '';
   const b = boxFromStored(v.bbox);
   return {
-    id: v.id, ...(v.markerCode ? { code: v.markerCode } : {}), name: nameOfRow(v), value: shownValue(v.valueOriginal ?? ''), unit,
+    id: v.id, ...(v.markerCode ? { code: v.markerCode } : {}), name: v.markerCode || v.ownTestName || v.printedName ? nameOfRow(v) : v.rawText, value: shownValue(v.valueOriginal ?? ''), unit,
     range: v.refLow !== null && v.refHigh !== null ? { kind: 'between', low: v.refLow, high: v.refHigh, unit } : v.refRangeText ? { kind: 'text', text: v.refRangeText } : null,
     state: waiting ? null : shownStatus({ flag: v.flag, valueOriginal: v.valueOriginal, refLow: v.refLow, refHigh: v.refHigh, refText: v.refRangeText, unit: v.unitOriginal }),
     limits: { low: v.refLow, high: v.refHigh, refText: v.refRangeText },

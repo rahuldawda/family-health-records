@@ -184,7 +184,6 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
             return (
               <div className="ec-field" key={k.key}>
                 <h2 className="ec-label" id={`ec-label-${k.kind}`}>{k.heading}</h2>
-                {k.kind === 'medicine' ? <p className="note" id="ec-hint-medicine">{t('emergency.medicineHint')}</p> : null}
                 <ul className="ec-items">
                   {d[k.key].map((item, n) => (
                     <li key={`${n}-${item}`} className="ec-item">
@@ -201,7 +200,7 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
                       onClick={() => { const list = [...d[k.key]]; const at = Math.min(undo.at, list.length); list.splice(at, 0, undo.item); set({ [k.key]: list }); setUndo(null); setFocusId(`ec-remove-${k.kind}-${at}`); }}>{t('common.undo')}</button>
                   </p>
                 ) : null}
-                <input id={`ec-input-${k.kind}`} className="ec-input" data-testid={`ec-input-${k.kind}`} type="text" maxLength={EC_LIMITS.item} autoComplete="off" aria-labelledby={`ec-label-${k.kind}`} aria-describedby={[k.kind === 'medicine' ? 'ec-hint-medicine' : null, fullKey === k.key || full ? fullId : null].filter(Boolean).join(' ') || undefined} value={typing[k.key]} aria-invalid={fullKey === k.key && typing[k.key].trim() !== '' ? true : undefined}
+                <input id={`ec-input-${k.kind}`} className="ec-input" data-testid={`ec-input-${k.kind}`} type="text" maxLength={EC_LIMITS.item} autoComplete="off" aria-labelledby={`ec-label-${k.kind}`} aria-describedby={fullKey === k.key || full ? fullId : undefined} value={typing[k.key]} aria-invalid={fullKey === k.key && typing[k.key].trim() !== '' ? true : undefined}
                   onChange={(e) => setTyping({ ...typing, [k.key]: e.target.value })}
                   onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(k.key); } }} />
                 {fullKey === k.key || full ? <p id={fullId} className="note" role="status" data-testid={fullId}>{t('emergency.listFull', { count: EC_LIMITS.items })}</p> : null}
@@ -225,7 +224,6 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
               <span>{t('emergency.told')}</span>
             </label>
             {p.errors?.contact ? <p id="ec-error-contact" className="error-text" role="alert" data-testid="ec-error-contact">{t('emergency.errorContact')}</p> : null}
-            <p className="note">{t('emergency.c7Visible')}</p>
             <p className="note">{t('emergency.c7Removal')}</p>
           </fieldset>
           {p.status === 'failed' && !p.changed ? <p className="banner banner-error" role="alert" tabIndex={-1} data-testid="ec-save-failed">{t('emergency.saveFailed')}</p> : null}

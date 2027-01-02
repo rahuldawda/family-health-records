@@ -37,12 +37,7 @@ tags:
     timeout: 20000
 - scrollUntilVisible:
     element:
-      text: "Reports you added for other people stay with them."
-    direction: DOWN
-    timeout: 20000
-- scrollUntilVisible:
-    element:
-      text: "Your own reports are removed."
+      text: "You can change your mind for 7 days."
     direction: DOWN
     timeout: 20000
 - scrollUntilVisible:
@@ -52,9 +47,10 @@ tags:
     timeout: 20000
 - scrollUntilVisible:
     element:
-      text: "You can change your mind for 7 days."
+      text: "Reports you added for other people stay with them."
     direction: DOWN
     timeout: 20000
+- assertNotVisible: "Your own reports are removed."
 - scrollUntilVisible:
     element:
       text: "You will no longer be shown in your family."

@@ -121,21 +121,32 @@ test('STORY-127 "Fix" and "Choose test": one form, filled in; the row comes back
   expect((await db().rows(`select own_test_name, value_original, unit_original from public.lab_values where id = '${id}'`))[0]).toEqual(['Creatine kinase, total', '69', 'U/L']);
 });
 
-test('STORY-127 the paper does not say if it is serum or urine: the row and its form ask, until the name says it', async ({ page }) => {
+test('STORY-127 the paper does not say if it is blood or urine: the row and its form ask, until the name says it', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const w = await world({ take: (r) => r.name === 'C-PEPTIDE' || r.name === 'CALCIUM' });
   await open(page, w); await drawn(page);
   const id = idOf(w, 'C-PEPTIDE'); const [serum, urine] = w.rows.filter((r) => r.name === 'CALCIUM').map((r) => r.id);
   await expect(page.locator('[data-testid^="check-sample-"]')).toHaveCount(1);
   await expect(T(page, `check-name-${serum!}`)).toHaveText('CALCIUM'); await expect(T(page, `check-name-${urine!}`)).toHaveText('CALCIUM, urine');
-  await expect(T(page, `check-sample-${id}`)).toContainText('Serum or urine? If your paper says, add it to the name.');
+  await expect(T(page, `check-sample-${id}`)).toContainText('Blood or urine? If your paper says, add it to the name.');
   await shot(page, 'laptop-1440-sample');
   await T(page, `check-fix-${id}`).click();
   await expect(T(page, 'row-form-sample')).toBeVisible();
-  await T(page, 'row-form-name').fill('C-PEPTIDE, serum');
+  await T(page, 'row-form-name').fill('C-PEPTIDE, blood');
   await expect(T(page, 'row-form-sample')).toHaveCount(0);
   await T(page, 'row-form-done').click();
-  await expect(T(page, `check-name-${id}`)).toHaveText('C-PEPTIDE, serum'); await expect(T(page, `check-sample-${id}`)).toHaveCount(0);
+  await expect(T(page, `check-name-${id}`)).toHaveText('C-PEPTIDE, blood'); await expect(T(page, `check-sample-${id}`)).toHaveCount(0);
+});
+
+test('STORY-127 a heading the app does not know stands above its own rows, and above no other', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const w = await world({ take: (r) => ['HGB', 'RBC', 'CRP', 'GLU_RANDOM'].includes(r.code) });
+  await open(page, w); await drawn(page);
+  await expect(T(page, 'check-group-heading-1')).toHaveCount(0);
+  await expect(T(page, 'check-group-heading-2')).toContainText('Printed above: WELLNESS EXTRA');
+  await expect(T(page, 'check-group-2').locator('[data-testid^="check-row-"]')).toHaveCount(2);
+  await shot(page, 'laptop-1440-heading');
+  await expectNoAxeViolations(page, 'a group under a heading that is not known');
 });
 
 test('STORY-127 "Not a test result" can be undone until Save; the browser\'s Back leads from the form to the list', async ({ page }) => {
@@ -191,18 +202,18 @@ test('STORY-127 a missing value: the page with ticks beside the rows that are th
   const pageOfIron = w.rows.find((r) => r.heading === MISSED.heading)!.page;
   for (let n = 1; n < pageOfIron; n++) await T(page, 'missing-page-next').click();
   await expect(T(page, 'missing-page-number')).toHaveText(`Page ${pageOfIron} of ${w.pages}`);
-  await T(page, 'missing-test').fill('Iron, Serum');
+  await T(page, 'missing-test').fill('Zyxin, Serum');
   await expect(T(page, 'missing-test-line')).toHaveText('Not in the list. We keep it with this name.');
   await T(page, 'missing-value').fill(MISSED.value); await T(page, 'missing-unit').fill(MISSED.unit); await T(page, 'missing-range').fill(MISSED.range);
   await shot(page, 'laptop-1440-missing');
   await expectNoAxeViolations(page, 'add a missing value');
   await T(page, 'missing-save').click();
   await expect(T(page, 'missing-saved')).toHaveText('Saved.');
-  expect(await count(`select count(*) from public.lab_values where own_test_name = 'Iron, Serum' and value_original = '84'`)).toBe(1);
+  expect(await count(`select count(*) from public.lab_values where own_test_name = 'Zyxin, Serum' and value_original = '84'`)).toBe(1);
   await T(page, 'missing-another').click();
-  await T(page, 'missing-test').fill('Iron, Serum'); await T(page, 'missing-value').fill('84'); await T(page, 'missing-unit').fill('ug/dL');
+  await T(page, 'missing-test').fill('Zyxin, Serum'); await T(page, 'missing-value').fill('84'); await T(page, 'missing-unit').fill('ug/dL');
   await T(page, 'missing-save').click();
-  await expect(T(page, 'missing-twice')).toContainText('Iron, Serum is already on this report: 84 ug/dL.');
+  await expect(T(page, 'missing-twice')).toContainText('Zyxin, Serum is already on this report: 84 ug/dL.');
   await T(page, 'missing-twice-cancel').click();
   await T(page, 'missing-back').click();
   await expect(T(page, `check-tick-${w.newTests[0]!}`)).toBeChecked();

@@ -26,10 +26,16 @@ LIVE_LOG="${RUNNER_TEMP:-/tmp}/engines-selftest-logcat.txt"
 adb logcat -c || true
 # What ended the driver, and the memory meanwhile (the filter below drops those lines).
 source "$(dirname "${BASH_SOURCE[0]}")/engines-diagnostics.sh"
-trap diag_stop EXIT
+WATCH_PID=""
+trap 'diag_stop; [ -z "${WATCH_PID}" ] || kill "${WATCH_PID}" 2> /dev/null || true' EXIT
 diag_start
 ( adb logcat -v time 2>&1 | tr -d '\r' | grep --line-buffered -v "Maestro" | grep --line-buffered -E "fhr-e2e|engines-selftest|link_received|ReactNativeJS|FhrPdf|AndroidRuntime|FATAL|Hermes|ActivityTaskManager|ActivityRecord|ActivityManager.*dev.fhr|dev.fhr" > "${LIVE_LOG}" ) &
 LOGCAT_PID=$!
+# STORY-126: what the app cannot see itself, the process of its isolated service while a picture is worked on and after Cancel. It writes only during the picture stages.
+WATCH_LOG="$(dirname "${ENGINES_REPORT}")/picture-process.txt"
+adb push scripts/ci/watch-picture-process.sh /data/local/tmp/fhr-watch.sh
+adb shell sh /data/local/tmp/fhr-watch.sh "${APP_ID}" > "${WATCH_LOG}" 2>&1 < /dev/null &
+WATCH_PID=$!
 JUNIT="${MAESTRO_OUT:-${RUNNER_TEMP:-/tmp}}/engines-selftest.xml"
 rc=0
 # The Maestro driver sometimes fails to start within seconds ("Unknown error" after 2 s, run 50746399863; scripts/ci/run-maestro.sh warms it up for the same reason). A flow that ends with that message
@@ -65,6 +71,7 @@ if [ "${rc}" -ne 0 ]; then
   adb shell cmd package resolve-activity --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d "fhr-e2e://engines-selftest" 2>&1 | tr -d '\r' || true
   echo "--- last stage the self-test reached (files/engines-report.json while it runs)"; adb shell cat "/data/data/${APP_ID}/files/engines-report.json" 2>&1 | head -c 1500 || true; echo
   diag_report
+  echo "--- the service's process during the picture stages (last 20 looks)"; tail -20 "${WATCH_LOG}" 2> /dev/null | cut -c1-300 || true
   echo "--- is the app running, and what is on the screen (ids and texts of the view hierarchy)"
   adb shell pidof "${APP_ID}" 2>&1 | tr -d '\r' || true
   adb shell uiautomator dump /sdcard/fhr-ui.xml > /dev/null 2>&1 || true
@@ -74,9 +81,11 @@ if [ "${rc}" -ne 0 ]; then
   exit "${rc}"
 fi
 
-kill "${LOGCAT_PID}" 2> /dev/null || true
+kill "${LOGCAT_PID}" "${WATCH_PID}" 2> /dev/null || true
 adb pull "/data/data/${APP_ID}/files/engines-report.json" "${ENGINES_REPORT}"
 test -s "${ENGINES_REPORT}"
 echo "engines report pulled: $(wc -c < "${ENGINES_REPORT}") bytes"
 # Codes, fixture names and numbers only (no text of any file); printed so the numbers are readable in the log without downloading the artefact.
 echo "--- engines-report.json"; cat "${ENGINES_REPORT}"; echo
+# STORY-126: what the watcher saw goes into the report. Without it the gate fails (check-pictures.mjs).
+node scripts/ci/picture-processes.mjs --log "${WATCH_LOG}" --report "${ENGINES_REPORT}"

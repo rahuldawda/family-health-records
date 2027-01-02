@@ -52,9 +52,11 @@ const SECTIONS: [heading: string, rows: Row[]][] = [
     ['URINE_PH', 'PH', '6.0', 'pH', 5, 8, 'row_context'], ['', 'CALCIUM', '11.2', 'mg/dL', null, null], ['', 'CREATININE - SPOT', '98', 'mg/dL', 40, 278], ['', 'MICRO ALBUMIN', '12', 'mg/L', 0, 20], ['', 'ALBUMIN / CREATININE RATIO', '12.2', 'mg/g', 0, 30],
     ['', 'SODIUM', '86', 'mmol/L', 40, 220], ['', 'SPECIFIC GRAVITY', '', '', null, null, 'value_unreadable'], ['', 'UROBILINOGEN', '0.4', 'mg/dL', 0.2, 1],
   ]],
+  // a heading the app does not know: its rows are a group of their own, with the heading above
+  ['WELLNESS EXTRA', [['CRP', 'C REACTIVE PROTEIN', '2.1', 'mg/L', 0, 5, 'heading_unknown'], ['GLU_RANDOM', 'GLUCOSE - RANDOM', '108', 'mg/dL', 70, 140, 'heading_unknown']]],
 ];
 /** Printed under IRON STUDIES and not in the app: what "Add a missing value" is for. */
-export const MISSED = { heading: 'IRON STUDIES - SERUM', name: 'IRON', value: '84', unit: 'ug/dL', range: '60 - 170' };
+export const MISSED = { heading: 'IRON STUDIES - SERUM', name: 'ZYXIN', value: '84', unit: 'ug/dL', range: '60 - 170' };
 
 /** The sample as the reader would store it: what the heading says; `C-PEPTIDE` stands for a row where the paper leaves it open. */
 const sampleOf = (heading: string, name: string): string => (name === 'C-PEPTIDE' ? 'unclear' : heading.startsWith('URINE') ? 'urine' : /SERUM|BLOOD/.test(heading) ? 'blood' : 'none');
@@ -97,6 +99,6 @@ export async function seedCheckAll(db: Db, o: { take?: (r: CheckRowSpec) => bool
   await db.exec(rows.map((r) => `insert into public.lab_values (id, document_id, profile_id, page_no, bbox, raw_text, marker_code, printed_name, printed_heading, printed_sample, wait_reason, value_original, unit_original, value_normalised, unit_normalised, ref_range_text, ref_low, ref_high, flag, confidence, origin, verification_status, taken_on)
     values ('${r.id}', '${doc.id}', '${profile}', ${r.page}, array[0.095, ${(r.y - 0.001).toFixed(4)}, 0.84, 0.021]::real[], ${q([r.name, r.value, r.unit, range(r.low, r.high)].filter(Boolean).join(' '))}, ${q(r.code)}, ${q(r.name)}, ${q(r.heading)}, '${sampleOf(r.heading, r.name)}', '${r.why}',
       ${q(r.value)}, ${q(r.unit)}, ${r.code !== '' && /^[\d.]+$/.test(r.value) && r.unit !== '' ? r.value : 'null'}, ${r.code !== '' && /^[\d.]+$/.test(r.value) ? q(r.unit) : 'null'}, ${q(range(r.low, r.high))}, ${r.low ?? 'null'}, ${r.high ?? 'null'}, ${q(r.flag)}, 0.5, 'parser', 'pending', '2026-12-12');`).join('\n'));
-  const newTests = rows.filter((r) => r.why === 'name_unknown').map((r) => r.id); const clear = rows.filter((r) => r.why === 'not_digital' || r.why === 'unitless').map((r) => r.id);
+  const newTests = rows.filter((r) => r.why === 'name_unknown').map((r) => r.id); const clear = rows.filter((r) => ['not_digital', 'unitless', 'heading_unknown'].includes(r.why)).map((r) => r.id);
   return { documentId: doc.id, rows, pages: all.pages.length, newTests, clear, closely: rows.map((r) => r.id).filter((id) => !newTests.includes(id) && !clear.includes(id)) };
 }

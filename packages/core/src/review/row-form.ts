@@ -5,7 +5,7 @@ import { splitSign } from './sign.ts';
 import { entryOf, parseUnit } from '../extraction/units.ts';
 import { answerOf, readingOf, type FormIssues, type NewReading, type RowForm } from './answer-many.ts';
 import { sampleNotKnown } from '../insights/own-tests.ts';
-import { knownTestsNamed, ownTestFields } from './own-test.ts';
+import { knownTestsNamed, ownTestFields, printedNameOf } from './own-test.ts';
 import type { ReviewValue } from './types.ts';
 
 /** `value` holds its sign, if any ("<0.5"). `name` is used with 'own', `markerCode` with 'listed'; both are kept while the person changes their mind. */
@@ -28,7 +28,7 @@ export const asksSample = (v: ReviewValue, f: Pick<PaperForm, 'use' | 'name'>): 
 export const EMPTY_FORM: PaperForm = { use: 'own', name: '', markerCode: null, value: '', unit: '', range: '' };
 
 export function formTitle(v: ReviewValue): FormTitle {
-  const named = listed(v.markerCode) || (v.ownTestName ?? v.printedName ?? '').trim() !== '';
+  const named = listed(v.markerCode) || ((v.ownTestName ?? '').trim() || printedNameOf(v)) !== '';
   const number = (v.valueOriginal ?? '').trim() !== '';
   if (!number) return named ? 'number' : 'nothing';
   return listed(v.markerCode) ? 'fix' : 'test';

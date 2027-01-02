@@ -36,7 +36,6 @@ export function LockSettings({ enabled, explain, onToggle, onOpenSystemSettings,
       {explain === 'needs_screen_lock' ? (
         <>
           <Banner testID="lock-explain" error>{t('lock.needsScreenLock')}</Banner>
-          <Body>{t('lock.thenTurnOn')}</Body>
           <Button kind="primary" testID="lock-open-system-settings" onPress={onOpenSystemSettings} label={t('lock.openSettings')} />
         </>
       ) : null}

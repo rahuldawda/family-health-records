@@ -11,7 +11,7 @@
 import { markerDictionary, getMarker } from '../markers/index.ts';
 import { entryOf, foldUnit } from './units.ts';
 
-export type HoldReason = 'range_scale' | 'lookalike' | 'review_context' | 'ambiguous_label' | 'match_review' | 'fuzzy' | 'unit' | 'inequality' | 'unverified_entry' | 'unverified_label' | 'unverified_unit' | 'urea_no_range' | 'on_strict_limit' | 'range_in_words' | 'range_with_unit' | 'range_second_line' | 'timing' | 'unitless' | 'row_context' | 'no_possible_range' | 'outside_possible_range';
+export type HoldReason = 'range_scale' | 'lookalike' | 'review_context' | 'ambiguous_label' | 'match_review' | 'fuzzy' | 'unit' | 'inequality' | 'unverified_entry' | 'unverified_label' | 'unverified_unit' | 'urea_no_range' | 'on_strict_limit' | 'range_in_words' | 'range_with_unit' | 'range_second_line' | 'timing' | 'unitless' | 'row_context' | 'heading_unknown' | 'no_possible_range' | 'outside_possible_range' | 'far_outside_range';
 
 interface Rule { type?: string; id?: string }
 interface Ctx { target?: string; review?: boolean }
@@ -69,7 +69,9 @@ export interface GateInput {
   /** the printed upper limit of the row, null when none was read */
   ref_high?: number | null;
   /** how the marker was matched: a fuzzy suggestion, or a match the dictionary flags for review */
-  match?: { review: boolean; suggestion: string | null };
+  match?: { review: boolean; suggestion: string | null; /** STORY-124: a label put together of these names of the test */ names?: readonly string[] | undefined };
+  /** STORY-124: the printed name, unit, value and range of a digital row agree (certain-row.ts): a look-alike tier, and a test without a unit, do not hold it */
+  certain?: boolean;
 }
 
 /** Why a value may never be auto-accepted, or null. An unknown marker is held too (no entry, no evidence). */
@@ -77,17 +79,17 @@ export function holdReason(i: GateInput): HoldReason | null {
   const e = i.marker_code === null ? undefined : getMarker(i.marker_code);
   if (!e) return i.match?.suggestion != null ? 'fuzzy' : 'lookalike';
   if (i.match?.suggestion != null) return 'fuzzy';
-  if (e.tier === 'lookalike') return 'lookalike';
+  if (e.tier === 'lookalike' && i.certain !== true) return 'lookalike';
   if (reviewTargets.has(e.code)) return 'review_context';
   if (Array.isArray(e.context_rules) && (e.context_rules as Rule[]).some((r) => r.type === 'ambiguous_label')) return 'ambiguous_label';
   if (i.match?.review === true) return 'match_review';
-  if (e.unitless === true) return 'unitless';
+  if (e.unitless === true && i.certain !== true) return 'unitless';
   if (i.unit_recognised !== true) return 'unit';
   // Without a printed upper limit, urea and BUN can't be told apart.
   if (e.code === 'UREA' && i.ref_high === null) return 'urea_no_range';
   if (/^\s*[<>\u2264\u2265]/.test(i.value_text)) return 'inequality';
   if (WHOLE_ENTRY.has(e.code)) return 'unverified_entry';
-  if (UNVERIFIED_LABELS[e.code] && (i.label === undefined || i.label === null || labelHeld(e.code, i.label))) return 'unverified_label';
+  if (UNVERIFIED_LABELS[e.code] && (i.label === undefined || i.label === null || labelHeld(e.code, i.label) || (i.match?.names !== undefined && i.match.names.every((n) => labelHeld(e.code, n))))) return 'unverified_label';
   if (unitHeld(e.code, i.unit_text ?? null)) return 'unverified_unit';
   if (timingHeld(e.code, i.label ?? '')) return 'timing';
   return null;

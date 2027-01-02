@@ -12,7 +12,7 @@ All 56 dictionary entries were checked: only these three are affected. A test no
 | `CHOL_HDL_RATIO` | `ratio` | nothing (the name says ratio) | empty, `ratio`, `:1`, `-`, en dash, em dash |
 | `AG_RATIO` | `ratio` | nothing | empty, `ratio`, `:1`, `-`, en dash, em dash |
 
-Not in the dictionary, so not affected: specific gravity and INR (a report line for them is not charted at all).
+STORY-123 (1 Jan 2027) added 47 more entries without a unit: ratios, indices, INR, specific gravity, and tests whose result is words (stored word `text result`). The same rules hold: they always wait, and the stored word should not be shown.
 `URINE_PUS_CELLS` keeps `/HPF`: a count per field has a unit; "2-4" stays as printed text. `URINE_PROTEIN` and `URINE_GLUCOSE` keep graded text as printed.
 
 ## Stored word and shown word

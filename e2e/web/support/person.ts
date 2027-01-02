@@ -6,11 +6,13 @@ import type { Family } from './family.ts';
 
 const lit = (s: string) => `'${s.replace(/'/g, "''")}'`;
 
-/** Waits until the person button exists with text, i.e. the people and the stored choice have loaded (contract section 1), and returns its text. */
+/** Waits until the person button exists, i.e. the people and the stored choice have loaded (contract section 1), and returns what it is spoken as: "Showing: <name>". On the screen stands the name alone (STORY-122). */
 export async function buttonText(page: Page): Promise<string> {
   const b = page.getByTestId('whose-button');
   await expect(b).toBeVisible();
-  return (await b.innerText()).replace(/\s+/g, ' ').trim();
+  const spoken = (await b.getAttribute('aria-label')) ?? '';
+  await expect(page.getByTestId('whose-name')).toHaveText(spoken.replace(/^Showing: /, ''));
+  return spoken;
 }
 /** The family has settled and there is nothing to choose: the header says the people loaded, and no button exists (contract OPEN-1, accepted). */
 export async function expectNoButton(page: Page): Promise<void> {
@@ -37,7 +39,7 @@ export async function pickPerson(page: Page, profileId: string, name: string): P
   saveEnded.catch(() => undefined); // a failure before the await below is reported there, or by the step that failed first
   await page.getByTestId(`whose-row-${profileId}`).click();
   await expect(page.getByTestId('whose-sheet')).toHaveCount(0);
-  await expect(page.getByTestId('whose-button')).toContainText(`Showing: ${name}`);
+  await expect(page.getByTestId('whose-name')).toContainText(name);
   await saveEnded;
 }
 /** The consent of a managed adult is withdrawn by the service role (STORY-058 cell 14: the fixture sets `withdrawn_at` directly). */
@@ -69,7 +71,7 @@ export async function recordButtonTexts(page: Page): Promise<() => Promise<strin
   await page.addInitScript(() => {
     const seen: string[] = [];
     (window as unknown as { __whoseTexts: string[] }).__whoseTexts = seen;
-    const look = () => { const b = document.querySelector('[data-testid="whose-button"]'); const t = b ? (b.textContent ?? '').replace(/\s+/g, ' ').trim() : ''; if (t && seen[seen.length - 1] !== t) seen.push(t); };
+    const look = () => { const b = document.querySelector('[data-testid="whose-button"]'); const t = b ? `Showing: ${(b.querySelector('[data-testid="whose-name"]')?.textContent ?? '').replace(/\s+/g, ' ').trim()}` : ''; if (t && seen[seen.length - 1] !== t) seen.push(t); };
     new MutationObserver(look).observe(document, { subtree: true, childList: true, characterData: true });
   });
   return () => page.evaluate(() => (window as unknown as { __whoseTexts: string[] }).__whoseTexts);

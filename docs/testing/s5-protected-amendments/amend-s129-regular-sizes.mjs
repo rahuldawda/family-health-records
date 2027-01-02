@@ -139,7 +139,7 @@ const PLAN = [
     ["(await T(page, 'summary-latest-more').boundingBox())!.height).toBeGreaterThanOrEqual(56)", "(await T(page, 'summary-latest-more').boundingBox())!.height).toBeGreaterThanOrEqual(48)", 1],
   ]],
   ['e2e/web/STORY-057-report-screen.spec.ts', [
-    ['Download file 56 (Calm 64)', 'Download file 48 (Calm 64)', 1],
+    ['Download 56 (Calm 64)', 'Download 48 (Calm 64)', 1],
     ["toBeGreaterThanOrEqual(look === 'calm' ? 64 : 56)", "toBeGreaterThanOrEqual(look === 'calm' ? 64 : 48)", 1],
   ]],
   ['e2e/web/STORY-072-calm-mode-setup.spec.ts', [

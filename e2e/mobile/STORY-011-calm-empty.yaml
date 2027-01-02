@@ -1,4 +1,4 @@
-# STORY-008 and STORY-011 in Calm on Android (S5-A8; seed-suggest-people-calm): fx21 has no text, so nothing is found. Calm shows "Date of report: not found" with "Choose date", and the type question "What kind of report is this?"
+# STORY-008 and STORY-011 in Calm on Android (S5-A8; seed-suggest-people-calm): fx21 has no text, so nothing is found. Calm shows "No report date found" with "Choose date", and the type question "What kind of report is this?"
 # with Other chosen and marked Suggested; Save is on; choosing Bill is saved as bill (the driver reads the row). UNRUN until an emulator job runs it. Env: WHO, PATIENT_A, FILE, DATE_NOT_FOUND, QUESTION, SUGGESTED.
 appId: dev.fhr.app
 name: STORY-011 Calm with nothing found (Android)

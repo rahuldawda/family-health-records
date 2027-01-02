@@ -1,4 +1,4 @@
-// STORY-057 AC-6 (web, S5-B9): the report screen (DF-3) in the browser: "Added by <name> for <person> on <date>", the header, the values line, "Download file" (web only: Android hides it until S5-B10),
+// STORY-057 AC-6 (web, S5-B9): the report screen (DF-3) in the browser: "Added by <name> on <date>", the header, the values line, "Download" (web only: Android hides it until S5-B10),
 // and the contract's states. Plan: docs/testing/s5/S5-B9.md. Contract: docs/design/contracts/S5-B9.md section 2 (`report-*`). Needs local Supabase, the stand-in and storage (as STORY-001-upload-file).
 // The real file for the open tests is fx01 uploaded through the app, so the signed link and the logged `view` are the real ones. No real data.
 import { readFileSync } from 'node:fs';
@@ -29,37 +29,39 @@ async function openSeeded(page: Page, key: string, o: Partial<Parameters<typeof 
 }
 
 test.describe('STORY-057 AC-6 the report screen (web)', () => {
-  test('STORY-057 AC-6 "Added by Olive Owner for <person> on 15 Jun 2026": adder, person and the day it was added (not the date of report), plain text, in the contract order', async ({ page }) => {
+  test('STORY-057 AC-6 "Added by you on 15 Jun 2026": the adder and the day it was added (not the date of report), plain text, in the contract order', async ({ page }) => {
     const member = must(fam, 'member');
     await signInAs(page, 'owner');
     await openSeeded(page, 'a1', { person: 'member' });
     const line = page.getByTestId('report-added-by');
-    await expect(line).toHaveText(`Added by you for ${member.name} on ${dmy('2026-06-15')}`); // the reader is the adder (question 11 recommendation)
+    await expect(line).toHaveText(`Added by you on ${dmy('2026-06-15')}`); // the reader is the adder (question 11 recommendation)
     await expect(line.locator('a, button')).toHaveCount(0);
     await expect(page.getByTestId('report-title')).toHaveText('Lab report, 14 Jun 2026');
     await expect(page.getByTestId('report-person')).toContainText(member.name);
-    await expect(page.getByTestId('report-date')).toHaveText('Date of report: 14 Jun 2026');
-    await expect(page.getByTestId('report-lab')).toHaveText('Lab or hospital: Example Diagnostics Lab');
-    await expect(page.getByTestId('report-doctor')).toHaveText('Doctor: Dr. Example Referrer');
+    await expect(page.getByTestId('report-date')).toHaveCount(0); // the title says the type and the date
+    await expect(page.getByTestId('report-type')).toHaveCount(0);
+    for (const [id, seen, spoken] of [['report-lab', 'Example Diagnostics Lab', 'Lab or hospital: Example Diagnostics Lab'], ['report-doctor', 'Dr. Example Referrer', 'Doctor: Dr. Example Referrer']] as const) {
+      await expect(page.getByTestId(id).locator('[aria-hidden="true"]')).toHaveText(seen); await expect(page.getByTestId(id).locator('.visually-hidden')).toHaveText(spoken);
+    }
     const order = await page.locator('[data-testid^="report-"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')!));
-    const want = ['report-title', 'report-person', 'report-added-by', 'report-type', 'report-date', 'report-lab', 'report-doctor', 'report-pages'];
-    expect(order.filter((o) => want.includes(o))).toEqual(want);
+    const want = ['report-title', 'report-lab', 'report-doctor', 'report-person', 'report-type', 'report-date', 'report-added-by', 'report-pages'];
+    expect(order.filter((o) => want.includes(o))).toEqual(want.filter((o) => o !== 'report-type' && o !== 'report-date' && o !== 'report-pages'));
   });
 
-  test('STORY-057 AC-6 another member added it: "Added by <name> for <person> on <date>" for every role that reads it', async ({ page }) => {
+  test('STORY-057 AC-6 another member added it: "Added by <name> on <date>" for every role that reads it', async ({ page }) => {
     const sita = must(fam, 'caregiver');
     await db().exec(reportSql({ key: 'a2', profile: lit(fam.owner.profileId), uploader: lit(sita.userId), date: '2026-06-14', addedAt: '2026-06-15T05:00:00Z' }) + 'delete from public.activity_log;');
     await signInAs(page, 'viewer');
     await openReports(page);
     await page.getByTestId('whose-button').click(); await page.getByTestId(`whose-row-${fam.owner.profileId}`).click(); await settled(page);
     await page.getByTestId(`reports-row-${reportId('a2')}`).click();
-    await expect(page.getByTestId('report-added-by')).toHaveText(`Added by ${sita.name} for ${fam.owner.name} on ${dmy('2026-06-15')}`);
+    await expect(page.getByTestId('report-added-by')).toHaveText(`Added by ${sita.name} on ${dmy('2026-06-15')}`);
   });
 
-  test('STORY-057 AC-6 the adder\'s account was deleted: "Added by a former member for <person> on <date>"', async ({ page }) => {
+  test('STORY-057 AC-6 the adder\'s account was deleted: "Added by a former member on <date>"', async ({ page }) => {
     await signInAs(page, 'owner');
     await openSeeded(page, 'a3', { uploader: null });
-    await expect(page.getByTestId('report-added-by')).toHaveText(`Added by a former member for ${fam.owner.name} on ${dmy('2026-06-15')}`);
+    await expect(page.getByTestId('report-added-by')).toHaveText(`Added by a former member on ${dmy('2026-06-15')}`);
     await expect(page.getByTestId('report-added-by')).not.toContainText(/null|undefined/);
   });
 
@@ -72,13 +74,13 @@ test.describe('STORY-057 AC-6 the report screen (web)', () => {
     await expect(page.getByTestId('report-doctor')).toHaveCount(0);
   });
 
-  test('STORY-057 AC-6 labels, pages and removed pages: only when they exist', async ({ page }) => {
+  test('STORY-057 AC-6 labels and removed pages: only when they exist; the pages are listed, not counted', async ({ page }) => {
     await signInAs(page, 'owner');
     await openSeeded(page, 'a5', { labels: ['not_optimised'], handwritten: true, removedPages: 2, pages: 3 });
     await expect(page.getByTestId('report-chip-not-optimised')).toContainText('Not optimised');
     await expect(page.getByTestId('report-chip-handwritten')).toContainText('Handwritten');
-    await expect(page.getByTestId('report-pages')).toHaveText('3 pages');
-    await expect(page.getByTestId('report-removed-pages')).toContainText('2 pages were removed');
+    await expect(page.getByTestId('report-pages')).toHaveCount(0); await expect(page.getByTestId('report-page-link-3')).toHaveText('Page 3 of 3');
+    await expect(page.getByTestId('report-removed-pages')).toHaveText('2 blank pages removed');
   });
 
   test('STORY-057 AC-6 the values line, five cases from the seed: waiting, mixed, all checked, none read, with the counts of the seed', async ({ page }) => {
@@ -113,7 +115,7 @@ test.describe('STORY-057 AC-6 the report screen (web)', () => {
     const valueId = (await db().rows(`select id from public.lab_values where document_id = '${reportId('a6')}'`))[0]![0]!;
     await page.reload();
     for (const name of [/edit/i, /change type/i, /move to trash/i, /^search/i, /filter/i]) await expect(page.getByRole('button', { name }), String(name)).toHaveCount(0);
-    await expect(page.getByTestId('report-values-title')).toHaveText('Values in this report');
+    await expect(page.getByTestId('report-values-title')).toHaveText('Values');
     const see = page.getByTestId(`report-value-see-${valueId}`);
     await expect(see).toHaveText('See on report');
     await expect(see).toHaveAccessibleName(/^See on report: .+, 14 Jun 2026$/);
@@ -131,7 +133,7 @@ test.describe('STORY-057 AC-6 the report screen (web)', () => {
     // from Back to the end of the screen, in order; where the browser goes after the last control (the wrap back to Back) is not part of the claim
     const wrap = stops.indexOf('report-back');
     const interactive = stops.slice(0, wrap < 0 ? stops.length : wrap).filter((s) => s.startsWith('report-'));
-    expect(interactive).toEqual(['report-page-link-1', 'report-page-link-2', 'report-page-link-3', 'report-check', `report-value-see-${valueId}`, 'report-open']);
+    expect(interactive).toEqual(['report-page-link-1', 'report-page-link-2', 'report-page-link-3', 'report-check', `report-value-see-${valueId}`, 'report-add-value', 'report-open']);
     await expect(page.getByRole('button', { name: 'Check values' })).toHaveCount(1);
     expect(await page.getByTestId('disclaimer-footer').count()).toBe(1);
     expect(await page.evaluate(() => { const f = document.querySelector('[data-testid="disclaimer-footer"]')!; const main = f.closest('main') ?? document.body; const all = [...main.querySelectorAll('*')]; return all[all.length - 1] === f || f.contains(all[all.length - 1]!); }), 'the footer is the last element').toBe(true);
@@ -146,7 +148,7 @@ test.describe('STORY-057 AC-6 the report screen (web)', () => {
     expect(new URL(page.url()).pathname).toBe(`/reports/${reportId('a6')}`);
   });
 
-  test('STORY-057 AC-6 states: a report gone shows report-gone with Back; offline: the loaded report stays and Download file says it needs a connection', async ({ page, context }) => {
+  test('STORY-057 AC-6 states: a report gone shows report-gone with Back; offline: the loaded report stays and Download says it needs a connection', async ({ page, context }) => {
     await signInAs(page, 'owner');
     await openSeeded(page, 'a7');
     await context.setOffline(true);
@@ -167,7 +169,7 @@ test.describe('STORY-057 AC-6 the report screen (web)', () => {
     await expect(page.getByTestId('report-back')).toBeVisible();
   });
 
-  test('STORY-057 AC-6 Download file on the web: the file is saved from this page with no new tab, asks for one signed link, and it is logged as a view in Activity', async ({ page, context }) => {
+  test('STORY-057 AC-6 Download on the web: the file is saved from this page with no new tab, asks for one signed link, and it is logged as a view in Activity', async ({ page, context }) => {
     await signInAs(page, 'owner');
     await db().exec('delete from public.activity_log;');
     await page.getByTestId('whose-button').count(); // Home person is the owner
@@ -180,11 +182,11 @@ test.describe('STORY-057 AC-6 the report screen (web)', () => {
     await openReports(page);
     await page.locator('[data-testid^="reports-row-"]').filter({ hasText: /Lab report/ }).first().click();
     const open = page.getByTestId('report-open');
-    await expect(open).toHaveText('Download file');
+    await expect(open).toHaveText('Download');
     expect(await open.getAttribute('target')).toBeNull();
-    await expect(page.getByTestId('report-open-copy')).toHaveText('This saves a copy on this device. If other people use it, delete the copy when you are done.');
+    await expect(page.getByTestId('report-open-copy')).toHaveText('This saves a copy on this device. If others use it, delete the copy afterwards.');
     expect(await open.getAttribute('aria-describedby')).toContain('report-open-copy');
-    await expect(page.getByTestId('report-open-note')).toHaveText('Activity will show that you opened this report.');
+    await expect(page.getByTestId('report-open-note')).toHaveText('Your family sees in Activity that you opened it.');
     const requests: string[] = [];
     page.on('request', (r) => { if (r.url().includes('sign-download')) requests.push(`${r.method()} ${new URL(r.url()).pathname}`); });
     const tabs: string[] = [];
@@ -205,7 +207,7 @@ test.describe('STORY-057 AC-6 the report screen (web)', () => {
     expect(Number(views[0]![0])).toBe(1);
   });
 
-  test('STORY-057 AC-6 Download file failure and limit: the error is a fixed sentence, the button is enabled again; a Viewer may get the file', async ({ page }) => {
+  test('STORY-057 AC-6 Download failure and limit: the error is a fixed sentence, the button is enabled again; a Viewer may get the file', async ({ page }) => {
     await signInAs(page, 'owner');
     await openSeeded(page, 'a8');
     await page.route('**/functions/v1/sign-download', (route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"PGRST999 detail"}' }));
@@ -219,7 +221,7 @@ test.describe('STORY-057 AC-6 the report screen (web)', () => {
     await expect(page.getByTestId('report-open-limit')).toHaveText('You have opened many files in the last hour. Try again later.');
   });
 
-  test('STORY-057 AC-6 a report in Trash while open: report-in-trash with the days left, no Download file', async ({ page }) => {
+  test('STORY-057 AC-6 a report in Trash while open: report-in-trash with the days left, no Download', async ({ page }) => {
     await signInAs(page, 'owner');
     await openSeeded(page, 'a9');
     await db().exec(`update public.documents set deleted_at = now() - interval '8 days', deleted_by = '${fam.owner.userId}' where id = '${reportId('a9')}'; delete from public.activity_log;`);
@@ -229,7 +231,7 @@ test.describe('STORY-057 AC-6 the report screen (web)', () => {
   });
 
   for (const vp of VIEWPORTS) for (const look of ['standard', 'calm'] as const) {
-    test(`STORY-057 axe: the report screen at ${vp.name} in ${look}: no violation, no sideways scroll, Download file 56 (Calm 64)`, async ({ page }) => {
+    test(`STORY-057 axe: the report screen at ${vp.name} in ${look}: no violation, no sideways scroll, Download 56 (Calm 64)`, async ({ page }) => {
       if (look === 'calm') await db().exec(chooseLookSql(fam.owner.userId, 'calm'));
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await signInAs(page, 'owner');

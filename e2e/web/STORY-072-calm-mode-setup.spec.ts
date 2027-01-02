@@ -18,18 +18,19 @@ test.beforeEach(async () => {
 const uid = (role: 'owner' | 'member' | 'viewer') => must(fam, role).userId;
 
 test.describe('STORY-072 choose Calm or Standard (web)', () => {
-  test('STORY-072 AC1 after FS-1 the first screen is CM-1, not Home: nothing chosen, Continue waits, no way to skip, Standard scale', async ({ page }) => {
+  test('STORY-072 AC1 after FS-1 the first screen is CM-1, not Home: nothing chosen, Continue asks for a choice, no way to skip, Standard scale', async ({ page }) => {
     await beginSignIn(page, 'member');
     await expect(page.getByTestId('look-screen')).toBeVisible();
     await expect(page.getByTestId('home-title')).toHaveCount(0);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('How would you like the app to look?');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Choose a look');
     await expect(page.getByRole('radio')).toHaveCount(2);
     await expect(page.getByRole('radio', { checked: true })).toHaveCount(0);
     const go = page.getByTestId('look-submit');
-    await expect(go).toHaveAttribute('aria-disabled', 'true');
+    await expect(page.getByTestId('look-reason')).toHaveCount(0);
+    await go.click();
     await expect(page.getByTestId('look-reason')).toHaveText('Choose one to continue');
-    await go.click({ force: true });
-    await expect(page.getByTestId('look-screen'), 'pressing the waiting Continue does nothing').toBeVisible();
+    await expect(page.getByRole('radio', { checked: true }), 'the press chooses nothing').toHaveCount(0);
+    await expect(page.getByTestId('look-screen'), 'and does not go on').toBeVisible();
     await expect(page.getByTestId('look-screen')).toHaveAttribute('data-ui-scale', 'standard');
     const h = (await go.boundingBox())!.height;
     expect(h, 'Continue is 56 px (Standard), not 64 (Calm)').toBeGreaterThanOrEqual(56);
@@ -95,7 +96,7 @@ test.describe('STORY-072 choose Calm or Standard (web)', () => {
     expect(await pageMode(page)).toBe('calm');
     await page.getByTestId('settings-open').click();
     const row = page.getByTestId('settings-look');
-    await expect(row).toContainText('How the app looks');
+    await expect(row).toContainText('Appearance');
     await expect(page.getByTestId('settings-look-current')).toHaveText('Calm');
     await row.click();
     await expect(page.getByTestId('look-choice-calm')).toBeChecked();

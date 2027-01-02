@@ -27,7 +27,7 @@ export function PersonScreen(p: PersonScreenProps) {
   const online = p.online ?? true;
   const status = p.status ?? 'ready';
   const x = p.person;
-  const rel = x.relationship ? { parent: t('family.add.rel.parent'), spouse_or_partner: t('family.add.rel.spouse_or_partner'), child: t('family.add.rel.child'), sibling: t('family.add.rel.sibling'), grandparent: t('family.add.rel.grandparent'), other: t('family.add.rel.other') }[x.relationship] : undefined;
+  const rel = x.relationship ? { parent: t('family.add.rel.parent'), spouse_or_partner: t('family.add.rel.spouse_or_partner'), child: t('family.add.rel.child'), sibling: t('family.add.rel.sibling'), grandparent: t('family.add.rel.grandparent'), /* "Other, age 74" says nothing about the person */ other: undefined }[x.relationship] : undefined;
   const { look } = useScale();
   const header = <BackButton testID="person-back" onPress={p.onBack} page={t('family.list.title')} />;
   if (status === 'no_permission') return <Screen header={header}><Title testID="person-title">{t('family.person.noPermission')}</Title></Screen>;
@@ -48,9 +48,8 @@ export function PersonScreen(p: PersonScreenProps) {
       ) : null}
       {status === 'ready' ? (
         <>
-          <Body testID="person-age" muted={look} tight={look}>{t('family.list.age', { age: x.age })}</Body>
-          {rel ? <Body testID="person-relationship" muted={look} tight={look}>{t('family.person.relationship', { value: rel })}</Body> : null}
-          {look ? <Body testID="person-chip" muted>{x.hasLogin ? t('family.list.signIn') : t('family.list.noPhone')}</Body> : <Chip testID="person-chip">{x.hasLogin ? t('family.list.signIn') : t('family.list.noPhone')}</Chip>}
+          <Body testID="person-age" muted={look} tight={look}>{rel ? t('family.person.relationship', { value: rel, age: x.age }) : t('family.list.age', { age: x.age })}</Body>
+          {x.hasLogin ? null : look ? <Body testID="person-chip" muted>{t('family.list.noPhone')}</Body> : <Chip testID="person-chip">{t('family.list.noPhone')}</Chip>}
           {x.waiting ? <Banner testID="person-waiting">{t('family.list.waiting')}</Banner> : null}
           {w ? <Banner testID="person-withdrawn-banner" error>{late ? t('family.withdraw.bannerLate', { date: indiaDate(w.deleteBy) }) : t('family.withdraw.banner', { date: indiaDateTime(w.undoUntil, t) })}</Banner> : null}
           {showUndo ? <Button kind="outlined" testID="person-undo" label={t('family.withdraw.undo')} disabled={!online} onPress={p.onUndo} /> : null}

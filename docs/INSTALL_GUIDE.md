@@ -126,7 +126,7 @@ You are in. You can now close the page in your browser.
 
 **"This invite can't be used".** If you joined before, open the app and tap "Continue with Google". If not, ask the person who invited you for a new invite.
 
-**"This invite has expired; ask for a new one".** Ask the person who invited you for a new invite.
+**"This invite has expired".** Ask the person who invited you for a new invite.
 
 **"This invite has already been used".** If you joined before, open the app and tap "Continue with Google". If not, ask for a new invite.
 

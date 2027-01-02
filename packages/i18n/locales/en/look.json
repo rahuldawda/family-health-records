@@ -28,7 +28,6 @@
       "bloodPositive": "{{group}} positive",
       "bloodNegative": "{{group}} negative",
       "counted": "{{heading}}, {{count}}",
-      "contact": "{{name}}, {{relationship}}",
       "updated": "Updated {{date}}",
       "readMoreSpoken": "Read more about this app"
     }

@@ -1,12 +1,12 @@
 import { useRef, useState } from 'react';
 import { ScrollView, View, type ScrollViewInstance } from 'react-native';
-import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import { ZOOM_STEPS } from '@fhr/core';
 import { space } from '@fhr/ui';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { DocumentUpdateApp } from '../DocumentUpdateApp.tsx';
-import { BackButton, Body, Button, Screen, Title, useColors, useScale } from '../kit.tsx';
+import { BackButton, Body, Button, Screen, Title, useScale } from '../kit.tsx';
+import { SignButton, SpokenLine } from '../signs.tsx';
 import { PageImage, type PageHighlight } from '../pages/PageImage.tsx';
 import { StatusChip } from '../RangeStatus.tsx';
 import { Pill } from './Pill.tsx';
@@ -36,7 +36,6 @@ const ROW_AT = 120;
 export function ReportPage(p: ReportPageProps) {
   const { t } = useTranslation();
   const sc = useScale();
-  const c = useColors();
   const pressed = useRef(false); // once the person presses a page control the screen stays where they have it, as on the web
   const down = useRef<ScrollViewInstance>(null);
   const across = useRef<ScrollViewInstance>(null);
@@ -73,15 +72,14 @@ export function ReportPage(p: ReportPageProps) {
       {onRowPage && !box ? <Body testID="report-page-nobox">{t('reports.page.nobox')}</Body> : null}
       {onRowPage && p.row!.typed ? <StatusChip kind="typed" size={sc.calm ? 'calm' : 'standard'} testId="report-page" /> : null}
       <View style={group}>
-        <Button kind="outlined" testID="report-page-bigger" label={t('review.crop.bigger')} disabled={p.zoom >= ZOOM_STEPS.length - 1} onPress={() => { pressed.current = true; p.onZoom(1); }} />
-        <Button kind="outlined" testID="report-page-smaller" label={t('review.crop.smaller')} disabled={p.zoom <= 0} onPress={() => { pressed.current = true; p.onZoom(-1); }} />
-        {/* the buttons' own margins, so the words sit on the buttons' middle line */}
-        <Text testID="report-page-size" accessibilityLiveRegion="polite" style={[sc.body, { color: c.onSurface, marginTop: space[4], marginBottom: 0 }]}>{t('reports.page.size', { percent: Math.round(scale * 100) })}</Text>
+        <SignButton sign="bigger" name={t('review.crop.bigger')} testID="report-page-bigger" disabled={p.zoom >= ZOOM_STEPS.length - 1} onPress={() => { pressed.current = true; p.onZoom(1); }} />
+        <SignButton sign="smaller" name={t('review.crop.smaller')} testID="report-page-smaller" disabled={p.zoom <= 0} onPress={() => { pressed.current = true; p.onZoom(-1); }} />
+        <SpokenLine testID="report-page-size">{t('reports.page.size', { percent: Math.round(scale * 100) })}</SpokenLine>
       </View>
       {total !== null && total > 1 ? (
         <View style={group}>
-          <Button kind="outlined" testID="report-page-prev" label={t('review.page.prev')} disabled={atFirst} onPress={() => { pressed.current = true; p.onPage(p.pageNo - 1); }} />
-          <Button kind="outlined" testID="report-page-next" label={t('review.page.next')} disabled={atLast} onPress={() => { pressed.current = true; p.onPage(p.pageNo + 1); }} />
+          <SignButton sign="back" name={t('review.page.prev')} testID="report-page-prev" disabled={atFirst} onPress={() => { pressed.current = true; p.onPage(p.pageNo - 1); }} />
+          <SignButton sign="on" name={t('review.page.next')} testID="report-page-next" disabled={atLast} onPress={() => { pressed.current = true; p.onPage(p.pageNo + 1); }} />
         </View>
       ) : null}
       {p.state.k === 'loading' ? <Body testID="report-page-loading" live>{t('reports.page.loading')}</Body> : null}
@@ -95,7 +93,7 @@ export function ReportPage(p: ReportPageProps) {
         </View>
       ) : null}
       {p.state.k === 'error' ? <View accessibilityRole="alert"><Body testID="report-page-error">{t('reports.page.failed')}</Body></View> : null}
-      {p.state.k === 'offline' ? <View testID="report-page-offline" accessibilityLiveRegion="polite"><Body>{t('family.needsConnection')}</Body><Body muted>{t('person.offlineHelp')}</Body></View> : null}
+      {p.state.k === 'offline' ? <View testID="report-page-offline" accessibilityLiveRegion="polite"><Body>{t('family.needsConnection')}</Body></View> : null}
       {p.state.k === 'limit' ? <View accessibilityRole="alert"><Body testID="report-page-limit">{t('reports.report.openLimit')}</Body></View> : null}
       {p.state.k === 'gone' ? <Body testID="report-page-gone">{t('reports.report.gone')}</Body> : null}
       {p.state.k === 'error' || p.state.k === 'offline' ? <Button kind="primary" testID="report-page-retry" label={t('common.tryAgain')} onPress={p.onRetry} /> : null}

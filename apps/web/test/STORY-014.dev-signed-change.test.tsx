@@ -1,4 +1,4 @@
-// STORY-014 with OD-037 (design-manager section 115), web: "Change this value" and the unreadable row have the sign control. Made-up values.
+// STORY-014 with OD-037 (design-manager section 115), web: "Change this value" has the sign control; the form of an unreadable row holds the result as printed (STORY-127). Made-up values.
 import { renderToString } from 'react-dom/server';
 import type { ReactNode } from 'react';
 import { I18nextProvider } from 'react-i18next';
@@ -18,7 +18,7 @@ const change = (v: ReviewValue) => html(<ChangeValue state={state} store={{} as 
 const unreadable = (v: ReviewValue) => html(<UnreadableRow {...({ state, store: {}, pictures: {}, value: v, docDate: null, personName: 'Asha', forName: 'Asha', canAnswer: true, online: true, wide: false, calm: false, footer: null, onBack: () => {} } as unknown as Parameters<typeof UnreadableRow>[0])} />);
 
 describe('STORY-014 the sign of a changed result (web)', () => {
-  it.each([['review-change', change], ['unreadable', unreadable]] as const)('STORY-014 %s: the field holds the number, the sign is chosen between it and the unit', (id, draw) => {
+  it.each([['review-change', change]] as const)('STORY-014 %s: the field holds the number, the sign is chosen between it and the unit', (id, draw) => {
     const out = draw(value());
     expect(out).toMatch(new RegExp(`data-testid="${id}-value"[^>]*value="50"`));
     expect(out.indexOf(`${id}-value"`)).toBeLessThan(out.indexOf(`${id}-sign"`));
@@ -27,5 +27,10 @@ describe('STORY-014 the sign of a changed result (web)', () => {
     expect(out).toMatch(new RegExp(`<option[^>]*data-testid="${id}-sign-lt"[^>]*selected=""[^>]*>Less than \\(<\\)<`));
     expect(out).not.toContain(`${id}-sign-lte`);
     expect(draw(value({ valueOriginal: '142' }))).toMatch(new RegExp(`<option[^>]*data-testid="${id}-sign-none"[^>]*selected=""`));
+  });
+  it('STORY-014 STORY-127 the form of a row that needs typing holds the result as printed, sign and all', () => {
+    const out = unreadable(value());
+    expect(out).toMatch(/data-testid="unreadable-value"[^>]*value="<50"/);
+    expect(out).not.toContain('unreadable-sign');
   });
 });

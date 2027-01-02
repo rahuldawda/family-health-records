@@ -3,7 +3,7 @@ import { Text } from './text.tsx';
 import { useTranslation } from 'react-i18next';
 import type { UiMode } from '@fhr/core';
 import { space } from '@fhr/ui';
-import { AppearanceGroups, useAppearanceLine } from './AppearanceChoice.tsx';
+import { AppearanceGroups } from './AppearanceChoice.tsx';
 import { CalmIcon } from './CalmIcons.tsx';
 import { BackButton, Body, Button, Group, NavRow, Title, useColors, useScale } from './kit.tsx';
 import { LockSettings, type LockSettingsProps } from './LockSettings.tsx';
@@ -14,7 +14,6 @@ export function SettingsScreen(p: Omit<LockSettingsProps, 'top' | 'children'> & 
   const c = useColors();
   const sc = useScale();
   const look = sc.look && (p.uiMode ?? 'standard') === 'standard';
-  const appearance = useAppearanceLine();
   const { onBack, onOpenPrivacy, onOpenAbout, uiMode = 'standard', onOpenLook, onSignOut, onLeave, roleLoading = false, ...lock } = p;
   const value = uiMode === 'calm' ? t('calm.look.current.calm') : t('calm.look.current.standard');
   if (look) return (
@@ -46,9 +45,8 @@ export function SettingsScreen(p: Omit<LockSettingsProps, 'top' | 'children'> & 
       {...lock} header={<BackButton testID="settings-back" onPress={onBack} />} top={<Title>{t('settings.title')}</Title>}
       first={onOpenLook ? (
         <Group>
-          <NavRow testID="settings-look" onPress={onOpenLook} icon={<CalmIcon name="look" size={24} />} accessibilityLabel={t('common.labelValue', { label: t('calm.look.row'), value: t('common.labelValue', { label: uiMode === 'calm' ? t('calm.look.current.calm') : t('calm.look.current.standard'), value: appearance }) })} label={t('calm.look.row')}>
+          <NavRow testID="settings-look" onPress={onOpenLook} icon={<CalmIcon name="look" size={24} />} accessibilityLabel={t('common.labelValue', { label: t('calm.look.row'), value: uiMode === 'calm' ? t('calm.look.current.calm') : t('calm.look.current.standard') })} label={t('calm.look.row')}>
             <Text testID="settings-look-current" style={{ color: c.onSurfaceVariant, ...sc.body }}>{uiMode === 'calm' ? t('calm.look.current.calm') : t('calm.look.current.standard')}</Text>
-            <Text testID="settings-look-appearance" style={{ color: c.onSurfaceVariant, ...sc.body }}>{appearance}</Text>
           </NavRow>
         </Group>
       ) : null}

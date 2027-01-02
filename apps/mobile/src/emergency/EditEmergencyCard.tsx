@@ -236,7 +236,6 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
           return (
             <View key={k.key}>
               <Text testID={`ec-label-${k.kind}`} ref={ref(`ec-label-${k.kind}`)} accessibilityRole="header" style={label}>{k.heading}</Text>
-              {k.kind === 'medicine' ? <Text style={note}>{t('emergency.medicineHint')}</Text> : null}
               {d[k.key].map((item, n) => (
                 // at large text "Remove" stands under its item; the line keeps it from looking like the next one's
                 <View key={`${n}-${item}`} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', ...(n > 0 ? { borderTopWidth: 1, borderTopColor: c.outlineVariant, paddingTop: space[2] } : null) }}>

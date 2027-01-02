@@ -30,7 +30,12 @@ describe('STORY-108 Urea', () => {
   });
   it.each(['7 - 20', '8 - 25', '13 - 31', '6 - 33', '< 20'])('STORY-108 condition 2: a BUN-like upper limit "%s" waits', async (range) => { await held('Urea', '18', 'mg/dL', range); });
   it.each(['g/L', 'mg/L', 'umol/L', 'IU/L', '%'])('STORY-108 condition 3: the unit %s waits', async (unit) => { await held('Urea', '38', unit, '17 - 43'); });
-  it.each(['BUN', 'Urea nitrogen', 'Blood urea nitrogen', 'Blood Urea Nitrogen (BUN)'])('STORY-108 condition 4: "%s" stays held', async (name) => { await held(name, '17.8', 'mg/dL', '8 - 20'); });
+  it.each(['BUN', 'Urea nitrogen', 'Blood urea nitrogen', 'Blood Urea Nitrogen (BUN)'])('STORY-108 STORY-124 condition 4: "%s" is accepted inside its own two limits, and waits with a range of urea, outside its range or without one', async (name) => {
+    expect(await status(name, '17.8', 'mg/dL', '8 - 20')).toEqual(['auto_accepted']);
+    for (const range of ['17 - 43', '15 - 40', '10 - 50', '10 - 33']) await held(name, '30', 'mg/dL', range);
+    await held(name, '24', 'mg/dL', '8 - 20');
+    await held(name, '17.8', 'mg/dL');
+  });
 });
 
 describe('STORY-108 the label TGL', () => {

@@ -48,7 +48,8 @@ async function cancelled(answer: 'none' | 'running') {
   if (answer === 'running') hoisted.complete.mockReturnValue(new Promise(() => {}));
   vi.stubGlobal('requestAnimationFrame', (f: () => void) => { f(); return 0; });
   vi.stubGlobal('document', { querySelector: () => null, getElementById: () => null, activeElement: null, body: null });
-  vi.stubGlobal('window', { addEventListener: () => {}, removeEventListener: () => {} });
+  const listeners = new Map<string, (e: unknown) => void>();
+  vi.stubGlobal('window', { addEventListener: (k: string, f: (e: unknown) => void) => { listeners.set(k, f); }, removeEventListener: (k: string) => { listeners.delete(k); } });
   const props = { api: {} as never, token: async () => 't', online: true, children: (x: unknown) => x as never };
   const draw = () => hoisted.runner!.settle(UploadHost, props);
   await draw();
@@ -64,7 +65,8 @@ async function cancelled(answer: 'none' | 'running') {
   (await review())['onCancel']();
   for (let i = 0; i < 10; i++) { await draw(); await tick(); }
   const noted = async () => all(await draw(), 'p').some((n) => n.props['data-testid'] === 'upload-dropped-unsure');
-  return { draw, noted };
+  const drop = (files: unknown[]) => listeners.get('drop')!({ preventDefault: () => {}, dataTransfer: { types: ['Files'], items: [], files } });
+  return { draw, noted, drop };
 }
 
 describe('STORY-108 the "may be saved" note on the web', () => {
@@ -73,9 +75,9 @@ describe('STORY-108 the "may be saved" note on the web', () => {
     expect(await noted()).toBe(true);
   });
   it.each([['one file', [file]], ['two files, which are refused', [file, file]]])('STORY-108 AC11 dropping %s clears the note', async (_n, files) => {
-    const { draw, noted } = await cancelled('none');
+    const { draw, noted, drop } = await cancelled('none');
     expect(await noted()).toBe(true);
-    all(await draw(), 'section')[0]!.props['onDrop']({ preventDefault: () => {}, dataTransfer: { items: [], files } });
+    await draw(); drop(files);
     await flush();
     const person = all(await draw(), 'UploadPersonScreen')[0];
     if (person) { person.props['onCancel'](); await flush(); }

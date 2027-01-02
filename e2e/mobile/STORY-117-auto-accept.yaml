@@ -82,12 +82,12 @@ tags:
     timeout: 30000
 - scrollUntilVisible:
     element:
-      id: review-size
+      id: review-title
     direction: DOWN
     timeout: 60000
 - assertVisible:
-    id: review-size
-    text: "1 value to check in 1 report"
+    id: review-title
+    text: "1 value to check"
 - tapOn:
     id: review-start
 - extendedWaitUntil:

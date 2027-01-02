@@ -50,8 +50,8 @@ test('STORY-026 Trends, the test page and its list count "<50" as the newest and
   await openTrends(page);
   await expectTabState(page, 'content');
   await expect(T(page, 'trends-row-latest-LDL_C')).toContainText('<50 mg/dL');
-  await expect(T(page, 'trends-row-last-LDL_C')).toHaveText('Last: 14 Mar 2026');
-  await expect(T(page, 'trends-row-count-LDL_C')).toHaveText('2 results');
+  await expect(T(page, 'trends-row-last-LDL_C').locator('[aria-hidden="true"]')).toHaveText('14 Mar 2026'); await expect(T(page, 'trends-row-last-LDL_C').locator('.visually-hidden')).toHaveText('Last: 14 Mar 2026');
+  await expect(T(page, 'trends-row-count-LDL_C')).toHaveText('2 results'); await expect(T(page, 'trends-row-count-LDL_C'), 'only for a screen reader').toHaveClass(/visually-hidden/);
   await expect(T(page, 'trends-row-status-LDL_C-word')).toHaveText('In range');
 
   await T(page, 'trends-row-LDL_C').click();

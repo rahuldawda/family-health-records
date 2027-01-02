@@ -85,7 +85,7 @@ test('STORY-114 AC1, AC12 from "Show as list" by keyboard, Calm, 320 px at 200% 
   await expect(T(page, 'correct-title')).toBeFocused();
   await check('correct');
   await T(page, 'correct-next').press('Enter');
-  await expect(T(page, 'correct-field-error')).toHaveText('Nothing was changed. Change something, or press Cancel.');
+  await expect(T(page, 'correct-field-error')).toHaveText('Change something, or press Cancel.');
   await expect(T(page, 'correct-field')).toBeFocused();
   await T(page, 'correct-field').fill('87');
   await T(page, 'correct-next').press('Enter');

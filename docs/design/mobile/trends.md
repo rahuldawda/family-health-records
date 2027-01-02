@@ -38,7 +38,7 @@ Chart rules (all from tokens section 4):
 - Several results on one date: each drawn, offset 8 dp horizontally, not joined by a line; one tap on the stack opens TR-3 with all of them (STORY-026 AC-3 and AC-4).
 - Axis: points are placed by date (uneven gaps kept); every year from the first to the last result is labelled (STORY-027 AC-4). To keep labels at 16 sp readable, the chart scrolls horizontally at 56 dp per year (13 years from 2014 to 2026 = about 730 dp wide); the value axis stays fixed at the left; the chart opens at the latest results; "Earlier" and "Later" move it; landscape fits more.
 - One value only: the point and its band, no line. No animation (tokens 7). No words such as "improving" or "worse".
-- Units: normalised values in the default unit (mg/dL where applicable); each point's tooltip adds "Reported as 3.7 mmol/L" when the report's unit differed (STORY-094). Tests with different units cannot share a chart: adding one shows "<test> uses a different unit and cannot be drawn on this chart. Open it on its own." (A-Q13).
+- Units: normalised values in the default unit (mg/dL where applicable); each point's tooltip adds "Reported as 3.7 mmol/L" when the report's unit differed (STORY-094). Tests with different units cannot share a chart: adding one shows "<test> has a different unit." (A-Q13).
 Which values are drawn (OD-006, decided 19 Dec 2026): confirmed values as solid; auto-read digital values as hollow "Unverified"; values waiting for review and rejected values are not drawn.
 Keys `m.trends.chart.*`.
 
@@ -72,7 +72,7 @@ The chart is one focus stop with the summary line; "Show as list" gives the tabl
 
 ## Interim (slice 5-6) (added 20 Dec 2026; S5-B6, S5-B7)
 
-Waiting state (O1): while values exist but none is checked, TR-1 shows the panel of NAVIGATION 11.4 ("<n> values from your reports are waiting to be checked." with "Check them" for people who may confirm, else "Waiting for <name> to check them."), never "No results yet". Presets and search appear once a test has a checked value; then "<n> values are still waiting to be checked." stays under the list. TR-2 with only waiting values: "<n> values for <test> are waiting to be checked."
+Waiting state (O1): while values exist but none is checked, TR-1 shows the panel of NAVIGATION 11.4 ("<n> values to check" with "Check them" for people who may confirm, else "Waiting for <name> to check them."), never "No results yet". Presets and search appear once a test has a checked value; then "<n> more to check" stays under the list. TR-2 with only waiting values: "<n> values for <test> are waiting to be checked."
 Offline (NAVIGATION 11.2): a drawn chart stays; a test not loaded shows "Needs a connection" and "Try again". No "saved copy" wording.
 ADR-011 must support: a pattern per line and a direct end label; marker shapes (circle, triangles, diamond, hollow, link_off badge); a stepped band per report with dashed edges and labels; offset markers for one date; sideways scroll at 56 dp per year with a fixed value axis; 48 dp (Calm 56) touch targets; real text labels; per-marker screen-reader access; no animation; Doctor sizes (24 sp labels, 20 dp markers, 3 dp lines); no network. Anything it cannot do returns to the designers before acceptance.
-Copy: "You can show up to 4 tests on one chart" (Decision 12 of S5-B7, 21 Dec 2026: the maximum is 4); "<test> uses a different unit and cannot be drawn on this chart. Open it on its own."; O5-A would only change the word of `status.noRange` to "No flag on report".
+Copy: "You can show up to 4 tests on one chart" (Decision 12 of S5-B7, 21 Dec 2026: the maximum is 4); "<test> has a different unit."; O5-A would only change the word of `status.noRange` to "No flag on report".

@@ -105,10 +105,13 @@ test.describe('STORY-062 roles and ownership (web)', () => {
     const options = page.locator('[data-testid^="transfer-option-"]');
     await expect(options, 'only people with a sign-in, not the owner, not managed people').toHaveCount(3);
     await expect(page.getByText('Zed Elder')).toHaveCount(0);
-    await expect(page.getByTestId('transfer-cta')).toHaveAttribute('aria-disabled', 'true');
+    await expect(page.getByTestId('transfer-reason')).toHaveCount(0);
+    await page.getByTestId('transfer-cta').click();
     await expect(page.getByTestId('transfer-reason')).toHaveText('Choose a person first');
+    await expect(options.first(), 'the focus is on the first person').toBeFocused();
+    await expect(page.getByTestId('transfer-body')).toHaveCount(0);
     await options.filter({ hasText: WHO.caregiver.name }).click();
-    await expect(page.getByTestId('transfer-body')).toContainText(`${WHO.caregiver.name} will become the Owner. You will become a Caregiver.`); // the app adds "This gives <Name> control of the whole family." in the same element
+    await expect(page.getByTestId('transfer-body')).toHaveText(`${WHO.caregiver.name} will control the whole family. You will become a Caregiver.`);
     await expect(page.getByTestId('transfer-cta')).not.toHaveAttribute('aria-disabled', 'true');
     expect(await owners(), 'choosing changes nothing').toEqual([fam.owner.userId]);
     await page.getByTestId('transfer-cta').click();
@@ -134,7 +137,8 @@ test.describe('STORY-062 roles and ownership (web)', () => {
     await expect(page.getByTestId('family-add')).toBeVisible();
     const newOwner = await newSessionAs(browser, baseURL, 'caregiver');
     await openFamily(newOwner);
-    for (const id of ['family-invite', 'family-roles', 'family-requests', 'family-add']) await expect(newOwner.getByTestId(id), `new owner: ${id}`).toBeVisible();
+    for (const id of ['family-invite', 'family-roles', 'family-add']) await expect(newOwner.getByTestId(id), `new owner: ${id}`).toBeVisible();
+    await expect(newOwner.getByTestId('family-requests')).toHaveCount(0);
     await expect(newOwner.getByTestId('family-leave')).toHaveCount(0);
     await newOwner.context().close();
   });

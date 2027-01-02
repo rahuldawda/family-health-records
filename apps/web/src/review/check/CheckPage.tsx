@@ -122,12 +122,13 @@ export function CheckPage(p: CheckPageProps) {
         <section className="check-section" aria-labelledby="check-clear">
           <h2 id="check-clear" tabIndex={-1} className="check-heading">{t('checkAll.clear')}</h2>
           {groups.map((g, gi) => {
-            const from = gi * layout.group + 1;
+            const from = groups.slice(0, gi).reduce((n, x) => n + x.length, 0) + 1;
             const b = groupButton(g.map((r) => r.value.id), { ticked: s.ticked, forms: s.forms, gone: s.gone, picture: pictureOf, seen: (id) => seen.has(id) });
             return (
               <div key={g[0]!.value.id} className="check-group" data-testid={`check-group-${gi + 1}`}>
                 {gi > 0 && !layout.columns ? <p className="check-heading" aria-hidden="true">{t('checkAll.clear')}</p> : null}
                 <p className="check-sub" data-testid={`check-group-rows-${gi + 1}`}>{g.length === 1 ? t('checkAll.rowOf', { n: from }) : t('checkAll.rowsOf', { from, to: from + g.length - 1 })}</p>
+                {g[0]!.heading === undefined ? null : <p className="check-doubt" data-testid={`check-group-heading-${gi + 1}`}><span aria-hidden="true">{t('common.iconInfo')}</span><span>{t('checkAll.underHeading', { heading: g[0]!.heading })}</span></p>}
                 <div className="check-card">
                   {columns}
                   <ul className="check-rows">{g.map((r, i) => <CheckRow key={r.value.id} {...common(r.value)} group="clear" tick labels={i === 0} />)}</ul>

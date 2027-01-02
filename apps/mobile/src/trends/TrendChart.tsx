@@ -16,6 +16,7 @@ import { useRadius } from '../regular-sizes.tsx';
 import { SummaryGlyph } from '../summary/Glyph.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
 import { Button, useColors, useScale } from '../kit.tsx';
+import { SignButton } from '../signs.tsx';
 import { usePointWords } from './words.ts';
 import { MarkerName } from '../MarkerName.tsx';
 
@@ -167,7 +168,6 @@ export function TrendChart(p: TrendChartProps) {
   const summary = summaryText(false);
   const summarySpoken = p.series.some((s) => resultsOf(s).length > 0 && isSigned(latestOf(s))) ? summaryText(true) : null;
   const notes = chartNotes(p.series);
-  const listName = calm ? t('trends.chart.listToggleCalm') : t('trends.chart.listToggle');
   const newestLines = notes.newest.map(({ markerCode, result }) => ({
     key: markerCode,
     ...newestLineTexts((key, vars) => t(key, vars), {
@@ -202,7 +202,7 @@ export function TrendChart(p: TrendChartProps) {
     <View>
       <Text testID={`trend-summary-${p.n}`} accessibilityLabel={summarySpoken ?? undefined} style={body}>{summary}</Text>
       {newestLines.map((l) => <Note key={l.key} testID={`trend-newest-${p.n}-${l.key}`} text={l.visible} spoken={l.spoken} calm={calm} />)}
-      {notes.notDrawn && !showTable ? <Note testID={`trend-notdrawn-${p.n}`} text={notDrawnText((key, vars) => t(key, vars), { ...notes.notDrawn, list: listName })} calm={calm} /> : null}
+      {notes.notDrawn && !showTable ? <Note testID={`trend-notdrawn-${p.n}`} text={notDrawnText((key, vars) => t(key, vars), notes.notDrawn)} calm={calm} /> : null}
       {notes.nothingDrawn
         ? <Note testID={`trend-nochart-${p.n}`} text={t('trends.notDrawn.all')} calm={calm} />
         : <Text testID={`trend-axis-unit-${p.n}`} style={{ ...body, color: c.onSurfaceVariant }}>{p.series[0]?.unit ?? ''}</Text>}
@@ -318,8 +318,8 @@ export function TrendChart(p: TrendChartProps) {
           </View>
           {scrolls ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[3], marginVertical: space[2] }}>
-              <View style={{ flex: 1, minWidth: 120 }}><Button kind="outlined" label={t('trends.chart.earlier')} onPress={() => move(-1)} testID={`trend-earlier-${p.n}`} /></View>
-              <View style={{ flex: 1, minWidth: 120 }}><Button kind="outlined" label={t('trends.chart.later')} onPress={() => move(1)} testID={`trend-later-${p.n}`} /></View>
+              <View style={{ flex: 1, minWidth: 120 }}><SignButton sign="back" name={t('trends.chart.earlier')} onPress={() => move(-1)} testID={`trend-earlier-${p.n}`} /></View>
+              <View style={{ flex: 1, minWidth: 120 }}><SignButton sign="on" name={t('trends.chart.later')} onPress={() => move(1)} testID={`trend-later-${p.n}`} /></View>
             </View>
           ) : null}
           {selLabel ? <Text testID={`trend-band-${p.n}`} style={{ ...body, color: c.onSurfaceVariant }}>{selLabel}</Text> : null}

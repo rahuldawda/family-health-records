@@ -47,7 +47,7 @@ export function ReportScreen(p: ReportScreenProps) {
       <Screen header={header}>
         {status === 'error'
           ? <View testID="report-error" accessibilityRole="alert"><Body>{t('common.loadFailed')}</Body></View>
-          : <View testID="report-offline" accessibilityLiveRegion="polite"><IconLine icon={CLOUD} style={[sc.body, { color: c.onSurface, fontWeight: '700' }]}>{t('family.needsConnection')}</IconLine><Body>{t('person.offlineHelp')}</Body></View>}
+          : <View testID="report-offline" accessibilityLiveRegion="polite"><IconLine icon={CLOUD} style={[sc.body, { color: c.onSurface, fontWeight: '700' }]}>{t('family.needsConnection')}</IconLine></View>}
         <Button kind="primary" testID="report-retry" label={t('common.tryAgain')} onPress={p.onRetry} />
       </Screen>
     );
@@ -115,17 +115,21 @@ export function ReportScreen(p: ReportScreenProps) {
   return (
     <Screen header={header}>
       {title}
+      {/* "Example Lab, Dr Example": the names say what they are; TalkBack hears the labels */}
+      {r.lab || r.doctor ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: space[2] }}>
+          {r.lab ? <Body tight testID="report-lab" spoken={t('reports.report.lab', { name: r.lab })}>{r.doctor ? `${r.lab}, ` : r.lab}</Body> : null}
+          {r.doctor ? <Body tight testID="report-doctor" spoken={t('reports.report.doctor', { name: r.doctor })}>{r.doctor}</Body> : null}
+        </View>
+      ) : null}
       <Body testID="report-person">{t('reports.person', { name: r.personName })}</Body>
-      <Text testID="report-added-by" style={small}>{t('reports.addedBy.line', { who, person: r.personName, date: formatDate(r.addedOn) })}</Text>
-      <Pill icon={'\u25A3'} testID="report-type">{type}</Pill>
-      <Body testID="report-date">{date ? t('reports.report.date', { date }) : t('reports.report.dateNone')}</Body>
-      {r.lab ? <Body testID="report-lab">{t('reports.report.lab', { name: r.lab })}</Body> : null}
-      {r.doctor ? <Body testID="report-doctor">{t('reports.report.doctor', { name: r.doctor })}</Body> : null}
+      {/* STORY-122: the title says the type and the date; only a missing date is said again */}
+      {date ? null : <Body testID="report-date">{t('reports.report.dateNone')}</Body>}
       {r.labels.includes('not_optimised') ? <Pill icon={'\u2022'} testID="report-chip-not-optimised">{t('reports.report.notOptimised')}</Pill> : null}
       {r.labels.includes('not_optimised') ? <Body testID="report-not-optimised-line" muted>{t('reports.report.notOptimisedLine')}</Body> : null}
       {r.handwritten ? <Pill icon={'\u270E'} testID="report-chip-handwritten">{t('reports.report.handwritten')}</Pill> : null}
+      <Text testID="report-added-by" style={small}>{t('reports.addedBy.line', { who, date: formatDate(r.addedOn) })}</Text>
       {entries ? <Text testID="report-pages-title" accessibilityRole="header" style={[sc.heading, { color: c.onSurface }]}>{t('reports.pages.title')}</Text> : null}
-      {r.pages !== null ? <Body testID="report-pages">{t('common.pages', { count: r.pages })}</Body> : null}
       {entries ? <PageEntries pages={r.pages!} onPage={p.onPage!} /> : null}
       {r.removedPages > 0 ? <Body testID="report-removed-pages">{t('reports.report.removed', { count: r.removedPages })}</Body> : null}
       {p.values ? p.values(valuesLineEl) : valuesLineEl}

@@ -27,25 +27,25 @@ describe('STORY-132 STORY-028 the states of Home in Standard (Calm keeps its own
     const loading = render({ view: { kind: 'loading' } });
     expect(ids(loading)).toEqual(['summary', 'summary-loading']); expect(by(loading, 'summary-loading')!.props.accessibilityLiveRegion).toBe('polite');
     const error = render({ view: { kind: 'error' }, onRetry: noop, online: true }); const e = by(error, 'summary-error')!;
-    expect(ids(error)).toEqual(['summary', 'summary-error', 'summary-retry']); expect(e.props.accessibilityRole === 'alert' || e.props.accessibilityLiveRegion === 'assertive').toBe(true); expect(pageText(error)).toContain('We could not load this. Try again.');
+    expect(ids(error)).toEqual(['summary', 'summary-error', 'summary-retry']); expect(e.props.accessibilityRole === 'alert' || e.props.accessibilityLiveRegion === 'assertive').toBe(true); expect(pageText(error)).toContain('This did not load. Try again');
     expect(by(error, 'summary-retry')!.props.accessibilityRole).toBe('button'); expect(by(error, 'summary-retry')!.text).toBe('Try again');
     const offline = pageText(render({ view: { kind: 'offline' }, onRetry: noop }));
-    expect(offline).toContain('Needs a connection'); expect(offline).toContain('Connect to the internet, then try again.'); expect(offline).not.toMatch(/saved copy/i);
+    expect(offline).toContain('Needs a connection'); expect(offline).not.toMatch(/saved copy/i);
   });
   it('STORY-132 STORY-028 no reports, and reports with nothing to show, are two different sentences', () => {
     expect(ids(render({ view: { kind: 'empty' } }))).toEqual(['summary', 'summary-empty']); expect(pageText(render({ view: { kind: 'empty' } }))).toContain('No reports yet');
-    expect(ids(render({ view: { kind: 'empty_read' } }))).toEqual(['summary', 'summary-empty-read']); expect(pageText(render({ view: { kind: 'empty_read' } }))).toContain('Your reports are saved. There are no results to show here.');
+    expect(ids(render({ view: { kind: 'empty_read' } }))).toEqual(['summary', 'summary-empty-read']); expect(pageText(render({ view: { kind: 'empty_read' } }))).toContain('No results to show');
   });
   it('STORY-132 STORY-028 AC-7 only waiting values: how many, and "Check them" only with the right to check; else who will', () => {
     const may = render({ view: { kind: 'waiting', count: 3 }, waiting: { canConfirm: true, onCheck: noop } });
-    expect(pageText(may)).toContain('3 values from your reports are waiting to be checked.'); expect(by(may, 'summary-waiting-check')!.text).toBe('Check them'); expect(pageText(may)).not.toMatch(/no results yet/i);
+    expect(pageText(may)).toContain('3 values to check'); expect(by(may, 'summary-waiting-check')!.text).toBe('Check them'); expect(pageText(may)).not.toMatch(/no results yet/i);
     expect(by(render({ view: { kind: 'waiting', count: 3 } }), 'summary-waiting-check')).toBeUndefined();
     const not = render({ view: { kind: 'waiting', count: 1 }, waiting: { canConfirm: false, by: 'Olive Owner' } });
-    expect(pageText(not)).toContain('1 value from your reports is waiting to be checked.'); expect(by(not, 'summary-waiting-by')!.text).toBe('Waiting for Olive Owner to check them.'); expect(by(not, 'summary-waiting-check')).toBeUndefined();
+    expect(pageText(not)).toContain('1 value to check'); expect(by(not, 'summary-waiting-by')!.text).toBe('Waiting for Olive Owner to check them.'); expect(by(not, 'summary-waiting-check')).toBeUndefined();
   });
   it('STORY-132 STORY-028 AC-7 a waiting value is nowhere on the page, seen or heard, and how many wait is said', () => {
     const h = render({ view: content([fine('MCV', '86', '2026-06-14', 'fL'), high('LDL_C', '987', '2026-06-14', 'mg/dL', { verification_status: 'pending' })]), onOpenCard: noop });
-    expect(h).not.toContain('987'); expect(by(h, 'summary-card-LDL_C')).toBeUndefined(); expect(pageText(h)).toMatch(/1 value is still waiting to be checked/);
+    expect(h).not.toContain('987'); expect(by(h, 'summary-card-LDL_C')).toBeUndefined(); expect(pageText(h)).toMatch(/1 more to check/);
   });
   it('STORY-132 STORY-028 AC-7 a result whose report was deleted says so, and no other', () => {
     const h = render({ view: content([high('LDL_C', '190', '2026-06-14', 'mg/dL', { source_deleted: true }), fine('MCV', '86', '2026-06-14', 'fL')]), onOpenCard: noop });

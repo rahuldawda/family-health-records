@@ -16,8 +16,7 @@ export function ReportChecked(p: { state: ReviewState; store: ReviewStore; foote
   return (
     <Screen>
       <Title testID="review-rest-title" focus><Text importantForAccessibility="no" accessibilityElementsHidden>{CHECK} </Text>{title}</Title>
-      <Body testID="review-rest-count">{t('review.rest.count', { checked: rest?.checked ?? 0, total: rest?.total ?? 0 })}</Body>
-      {next ? <Body testID="review-rest-next">{t('review.rest.next', { report: reportTitle(t, next.date), count: next.waiting })}</Body> : null}
+      {next ? <Body testID="review-rest-next">{t('review.rest.next', { report: reportTitle(t, next.date) })}</Body> : null}
       <Button kind="primary" testID="review-rest-carry-on" label={t('review.rest.carryOn')} onPress={() => p.store.carryOn()} />
       <Button kind="outlined" testID="review-rest-stop" label={t('review.rest.stop')} onPress={() => void p.store.back()} />
       <Snack state={p.state} store={p.store} />

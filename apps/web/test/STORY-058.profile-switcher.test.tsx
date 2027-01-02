@@ -64,8 +64,8 @@ describe('STORY-058 the rows', () => {
     expect(text(byId(html, 'family-person-p-o'))).toContain('Olive Owner');
     expect(text(byId(html, 'family-person-p-o'))).toMatch(/\b51\b/);
   });
-  it('STORY-058 chips: "Has a sign-in" for a person with a login, "No phone" for a managed person; there is no consent chip (A1: a profile cannot exist without its consent)', () => {
-    expect(text(byId(html, 'family-person-p-o'))).toContain('Has a sign-in');
+  it('STORY-058 chips: none for a person with a login, "No phone" for a managed person; there is no consent chip (A1: a profile cannot exist without its consent)', () => {
+    expect(text(byId(html, 'family-person-p-o'))).not.toMatch(/sign-in|No phone/);
     expect(text(byId(html, 'family-person-p-x'))).toContain('No phone');
     expect(pageText(html)).not.toMatch(/Consent not recorded|consent pending/i);
   });

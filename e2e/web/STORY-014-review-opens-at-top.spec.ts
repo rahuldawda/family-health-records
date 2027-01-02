@@ -3,7 +3,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { db, requireEnv } from './support/app.ts';
 import { signInAs } from './support/family.ts';
-import { T, checkReady, openList, queueOrder, seedReviewWorld } from './support/review.ts';
+import { T, checkReady, listReady, openList, queueOrder, seedReviewWorld, start } from './support/review.ts';
 
 const bigText = (page: Page) => page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
 /** How much of the element's height is inside the window, 0 to 100. */
@@ -36,7 +36,7 @@ for (const calm of [false, true]) {
         await openList(page);
         if (percent === 200) await bigText(page);
         // the click scrolls down to the button first, as a thumb would
-        await T(page, 'review-start').click();
+        await start(page);
         await pictureAtTop(page, percent, `${name} after Start`);
         for (const n of [1, 2]) {
           await T(page, 'review-yes').click();
@@ -47,13 +47,12 @@ for (const calm of [false, true]) {
         await pictureAtTop(page, percent, `${name} after Undo`);
         // Back from a value scrolled to its end: the list opens at its top
         await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
-        await T(page, 'review-check-back').click();
+        await T(page, 'review-check-back').click(); await listReady(page);
         await expect(T(page, 'review-list')).toBeVisible();
         await atTop(page, 'review-title', `${name} after Back`);
-        await T(page, 'review-start').click();
-        await checkReady(page);
+        await start(page);
         await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
-        await page.goBack();
+        await page.goBack(); await listReady(page);
         await expect(T(page, 'review-list')).toBeVisible();
         await atTop(page, 'review-title', `${name} after the browser's Back`);
       });
@@ -82,7 +81,7 @@ for (const calm of [false, true]) {
     await openList(page);
     for (const percent of [100, 200]) {
       if (percent === 200) await bigText(page);
-      await T(page, percent === 100 ? 'review-start' : 'review-yes').click();
+      if (percent === 100) await start(page); else await T(page, 'review-yes').click();
       if (percent === 100) { await checkReady(page); await T(page, 'review-yes').click(); }
       await expect(T(page, 'review-undo')).toBeVisible();
       const lines = await T(page, 'review-undo').evaluate((e) => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size; });
@@ -100,7 +99,7 @@ test('STORY-014 AC-1 Standard 1280x800: Start and each answer open the screen at
   await signInAs(page, 'owner');
   await openList(page);
   await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
-  await T(page, 'review-start').click();
+  await start(page);
   const values = queueOrder().length; // every value of the newest report: rows high and low on the page
   for (let i = 0; i < values; i++) {
     const when = i === 0 ? 'after Start' : `after answer ${i}`;

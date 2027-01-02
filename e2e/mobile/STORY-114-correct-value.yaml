@@ -148,7 +148,7 @@ tags:
       ID: correct-field-error
 - assertVisible:
     id: correct-field-error
-    text: "Nothing was changed.*"
+    text: "Change something, or press Cancel."
 - runFlow:
     file: subflows/find-on-home.yaml
     env:

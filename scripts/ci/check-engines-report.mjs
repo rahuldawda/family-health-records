@@ -1,12 +1,13 @@
 // S5-A5 merge gate 3 (ADR-010 D3, D4, D4a): checks the report the engine self-test wrote on the CI emulator (release build, Hermes) against the decisions of the web code and the thresholds.
 //   node scripts/ci/check-engines-report.mjs --report <engines-report.json> --expected <web-decisions.json> --thresholds <hermes-thresholds.json> [--allow-provisional]
-// Exit 0 or 1. Every failure is printed with its gate: smoke, H1, H2, H3, H4, H5, confirm. H3 and H4 must be CONFIRMED in the thresholds file (by, on, firstRun) unless --allow-provisional is given.
+// Exit 0 or 1. Every failure is printed with its gate: smoke, H1, H2, H3, H4, H5, pictures (STORY-126, check-pictures.mjs), confirm. H3 and H4 must be CONFIRMED in the thresholds file (by, on, firstRun) unless --allow-provisional is given.
 // The output says the numbers are from an emulator. It prints fixture names, codes and numbers only: never a path, never content.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkPictures } from './check-pictures.mjs';
 
-const SECTIONS = ['smoke', 'h1', 'fixtures', 'timing', 'memory', 'caps'];
+const SECTIONS = ['smoke', 'h1', 'fixtures', 'timing', 'memory', 'caps', 'pictures'];
 const num = (v) => typeof v === 'number' && Number.isFinite(v);
 const sameList = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === b.length && [...a].sort().every((x, i) => x === [...b].sort()[i]);
 
@@ -85,6 +86,11 @@ export function checkReport(report, expected, thr, { allowProvisional = false } 
     if (c.stored !== false) f('H5', `cap case ${c.name}: something was stored`);
     if (!num(c.ms) || c.ms > thr.h5?.maxMs) f('H5', `cap case ${c.name}: took ${c.ms} ms, limit ${thr.h5?.maxMs} ms`);
   }
+
+  // STORY-126: a good, a damaged and a cancelled picture through Android's own decoder and encoder
+  const pictures = checkPictures(report.pictures, thr.h3?.maxJsBlockMs);
+  for (const m of pictures.fail) f('pictures', m);
+  for (const m of pictures.notes) notes.push(`pictures: ${m}`);
 
   // the thresholds are confirmed from a CI run, with who, when and which run
   const c = thr.confirmed ?? {};

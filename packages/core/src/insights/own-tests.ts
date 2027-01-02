@@ -28,9 +28,15 @@ export function withSample(name: string, printedSample?: string | null): string 
   const s = SAMPLES[printedSample ?? ''];
   return s === undefined || name.trim() === '' || sampleInName(name) !== null ? name : `${name}, ${s.word}`;
 }
+/** Blood is what most results are of, so a name that says it is the name without it (clinical-data-specialist, 2 Jan 2027): "blood", "serum" or "plasma" behind the last comma, and "serum" as the first or the last word. "Whole blood", "Occult blood" and "Plasma cells" are names. */
+function withoutBlood(name: string): string {
+  const key = ownNameKey(name.normalize('NFKC').replace(/,\s*(?:blood|serum|plasma)\s*$/i, ''));
+  return key.replace(/^serum | serum$/g, '') || ownNameKey(name);
+}
 /** Name and sample as they are compared: "Calcium, urine", "Urine calcium" and "Calcium" under a urine heading are one. */
 export function ownTestKey(name: string, printedSample?: string | null): { name: string; sample: string } {
   const sample = ownSampleOf(name, printedSample);
+  if (sample === '' && sampleInName(name) === 'blood') return { name: withoutBlood(name), sample };
   let key = ` ${ownNameKey(name)} `;
   for (const w of SAMPLES[sample]?.same ?? []) key = key.split(` ${w} `).join(' ');
   return { name: key.trim() || ownNameKey(name), sample };

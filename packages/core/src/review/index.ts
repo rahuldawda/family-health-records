@@ -17,7 +17,7 @@ export { createCheckAll, groupButton, inGroups } from './check-all.ts';
 export type { CheckAllDeps, CheckAllNote, CheckAllState, CheckAllStore, GroupButton } from './check-all.ts';
 export { ANSWERS_PER_CALL, createReviewApi, toReviewValue } from './api.ts';
 export type { CountsResult as ReviewCountsResult, LoadResult, ReadValueResult, ReviewApi, SignResult } from './api.ts';
-export { REVIEW_LOAD_FAILED_CODE, REVIEW_SAVE_FAILED_CODE, createReview } from './controller.ts';
+export { REVIEW_LOAD_FAILED_CODE, REVIEW_SAVE_FAILED_CODE, createReview, reviewStateFor } from './controller.ts';
 export type { ReviewDeps, ReviewState, ReviewStore, ReviewView, SnackKind } from './controller.ts';
 export { mayAnswerFor } from './types.ts';
 export type { AnswerKind, ReviewDoc, ReviewValue, Role, ValueStatus } from './types.ts';
@@ -25,3 +25,4 @@ export { default as REVIEW_CONFIG } from './review-config.json' with { type: 'js
 export * from './done.ts';
 export * from './settle.ts';
 export * from './kept-counts.ts';
+export * from './printed-row.ts';

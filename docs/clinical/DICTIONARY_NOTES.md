@@ -1,7 +1,7 @@
 # Marker dictionary v0: notes
 
-File: `packages/core/src/markers/dictionary-v0.json` (moved from `docs/clinical/` in slice 1). Written 2026-12-19 by the clinical-data-specialist. It holds 40 core
-markers and 16 look-alike guard entries (56 total).
+File: `packages/core/src/markers/dictionary-v0.json` (moved from `docs/clinical/` in slice 1). Written 2026-12-19 by the clinical-data-specialist. It held 40 core
+markers and 16 look-alike guard entries (56 total); since 1 Jan 2027 it holds 312 entries, 299 of them core ("STORY-123" at the end).
 
 The dictionary has **no reference ranges**. They come from the report itself. The app never interprets results.
 "Plausibility" hints in a few context rules only separate look-alikes (for example free T3 from total T3);
@@ -124,3 +124,64 @@ D1 (vitamin D3 labels) is unchanged and keeps its review flag.
 ### Printed-label variants added (S5-A2, 20 Dec 2026)
 Six synonyms for labels seen on synthetic fixtures, each a qualified form of a name the entry already prints (a leading "S." for serum, a parenthetical qualifier, dots between letters): "Hematocrit (PCV)" (HCT), "S. Bilirubin (Direct)" (BILI_DIRECT), "S. Protein, Total" (PROTEIN_TOTAL), "V.L.D.L." (VLDL_C), "Glucose - Post Prandial (2 hr)" (GLU_PP), "25-Hydroxy Vitamin D (Total, serum)" (VITD_25OH). AUTHORED: no external source, not validated on real reports. A general normalisation (strip "S." and parenthetical qualifiers, remove dots) would need matching.ts and is left to the builder.
 PLT: `10^3/uL` added to `plt-lakh`. Its factor 1000 is already in the entry (UNIT_IDENTITY: 10^3 per uL = 1000 per uL; 10^9/L = 10^3/uL, accessed 2026-12-19). x10^3/uL, thou/uL, K/uL, x10^9/L, 10^9/L are the same factor and stand for it. UNVERIFIED: that "thou/uL" and "K/uL" are printed on Indian reports.
+
+## STORY-123: the tests of a usual check-up (1 Jan 2027, clinical-data-specialist)
+
+56 entries became 312 (299 `core`, 13 `lookalike`), because a check-up prints 80 to 120 tests. No old entry changed its code, unit or factor; old entries only gained spellings, units and negative patterns.
+`STORY-123.dictionary-growth` holds the old dictionary's answers for its 741 names, each with 10 units and in 8 places (`test/helpers/STORY-123.old-names.json`), and checks that they stay the same.
+
+### New in the format
+- `unit: "text result"` with `unitless: true`: 32 tests whose result is words (HBsAg, urine colour, blood group). A value entry needs a stored unit, so this is its word; it is never printed on a report and is not meant to be shown.
+- `text_values`: words such a test prints. **Nothing reads this field yet.** `ordinal_values` holds only the single words the parser can read safely; "Pale Yellow" and "Non Reactive" need parser work.
+- `loinc: []` is allowed when `unverified` has a line starting "loinc:".
+
+### Sources
+- **LOINC:** every new code was looked up by its exact code in a file that was opened: NLM's VSAC package (`LOINC_VSAC`), an HL7 Switzerland package (`LOINC_CH`), or mimic-code's mapping (`LOINC_MIMIC`, only 2532-0, which it calls discouraged). loinc.org and tx.fhir.org were not reachable, so whether a code is still active in the newest release was **not** checked.
+- **No code found (12):** NLR, MENTZER, RDWI, GREEN_KING, GLYC_ALBUMIN, ACTIVE_B12, FAI, CLOTTING_TIME, EL_CAESIUM, EL_URANIUM, URINE_BILE_SALTS, URINE_OTHERS.
+- **Units:** only unit identities (mg/L and mg/dL, /uL and 10^3/uL, 1 IU = 1 U) have a factor. 13 new tests accept units with different factors. No molar or other substance-specific factor was added: a value in such a unit is not converted and waits. Left out for lack of a source: D-dimer in ug/mL FEU against ng/mL, ionised calcium in mg/dL, Lp(a) mg/dL against nmol/L (two entries, `LPA` and `LPA_MOLAR`).
+- **Spellings:** authored, from the names laboratories commonly use. Spelling slips of a single laboratory are not listed: a name with a wrong letter is suggested and a person confirms it.
+
+### Names that two tests print
+57 names (9 before). They are decided in two ways, and without the cue the name is not matched:
+- **By section:** "Bilirubin" (serum or urine), next to the older "Glucose" and "Albumin". New rules: `ctx-serum-bilirubin`, `ctx-urine-bilirubin`, `ctx-urine-others`, `ctx-urine-volume`, `ctx-urine-occult-blood`, `ctx-stool-occult-blood`.
+- **By unit:** differential counts (% or a count), RDW and PDW (% or fL), reticulocytes, nucleated red cells, immature granulocytes, "Red blood cells" (blood or /HPF), CK-MB (U/L or ng/mL), Lp(a), free PSA (ng/mL or %), "PCT" (platelets % or procalcitonin ng/mL), D-dimer. For each of these the two tests share no unit at all.
+
+### Possible ranges
+94 of the 256 new tests have one (24 are percentages, 0 to 100; the rest are OHDSI rows for the same LOINC code and unit). The other 162 are in `needsDoctor` of `possible-ranges.json`: recognised, typed in and charted, but never accepted without a person.
+47 of the 162 have no unit (ratios and results in words) and would wait anyway. The other 115 include these that check-ups print often: LDH, FSH, LH, PTH, IgE, IgG, IgM, IgA, homocysteine, folate, phosphorus, zinc, copper, apolipoprotein A1, Lp(a), RDW-SD, DHEA-S, AMH, IGF-1, anti-thyroglobulin, CA 15-3, ASO, D-dimer, fibrinogen, vitamins A, E, K, C and B1 to B7, trace and toxic elements.
+Source rows left out because their numbers do not fit the unit they name are in `excludedRows`. The low limit for basophils makes a printed 0.00 wait.
+
+### Look-alike tier
+CA_CORR, TCO2 and INSULIN (no fasting or after-meal cue) joined it. Six tests left it, by decision of the team lead (1 Jan 2027); BUN and EAG stay. NON_HDL_C, GLOBULIN, BILI_INDIRECT, GLU_RANDOM, the ratios and vitamins D2 and D3 were not looked at and stay.
+A test in the tier always waits. One that left it is accepted only from digital text, under a listed name, in its own unit, inside its possible range. Scans are never accepted (`thresholds.json`: no floor for `ocr` and `embedded-ocr`), so the one-letter neighbours below matter only if that changes; then they need their own rule first.
+
+| Test | Could be taken for | Do the units separate them? | What a wrong match would do | Decision |
+|---|---|---|---|---|
+| ESR | no test with a name like it | yes: no other test accepts mm/hr | nothing found | core |
+| MCH | MCHC (the name cut before "Concentration"), MCV, hemoglobin | yes: pg against g/dL, fL. Only reticulocyte hemoglobin also has pg, under another name | a concentration drawn as a mass; cannot happen with the unit printed, and without a unit it waits | core |
+| MCHC | MCH, hemoglobin (g/dL too), hematocrit (% too) | from MCH yes; from hemoglobin and hematocrit no, but those names are far from "MCHC", and the possible range is narrow (27 to 40 g/dL) | a hemoglobin of 13 drawn as MCHC: outside the possible range, so it waits | core |
+| NEUT_ABS | the percentage; lymphocytes, monocytes, eosinophils (ANC, ALC, AMC, AEC) | from the percentage yes, no shared unit; from the other counts no, only the name does | another cell count on the neutrophil line | core; exact in digital text, one letter on a scan |
+| LYMPH_ABS | the same, and the total count (ALC, TLC) | the same | the same | core; the same |
+| GGT | ALT and AST (SGGT, SGPT, SGOT: one letter; GGT, GPT, GOT) | no, all in U/L | a liver enzyme on another one's line; ALT and AST carry the same risk and were always core | core; exact in digital text, one letter on a scan |
+| BUN | urea | **no**: mg/dL and mmol/L for both | in mg/dL a value wrong by about 2.14 times, which can look normal when it is not, or the reverse | **stays**, see below |
+| EAG | fasting, after-meal and random glucose | **no**: mg/dL and mmol/L for all | a three-month average among single readings | **stays**: its name is clear, but it has no possible range and is often printed without a range, so leaving the tier would release nothing; with a range the printed-range rule below decides |
+
+**BUN, what the reader must check.** The name alone is not enough: a laboratory may print "BUN" and report urea, and then only the printed range shows it. In digital text with an exactly listed name, accept BUN only when a range with an upper limit is printed beside it, and that limit is inside BUN's window (17.93 to 33.47 mg/dL, `range_scale`, built from cited limits of 20 to 30). A range of urea ending at 40 or 50 then holds the row, and so does no range at all. In mmol/L there is no such danger: one mole of urea is the same amount under either name, and only the line it is drawn on differs.
+**Narrower since 1 Jan 2027:** the window alone does not tell BUN from urea, because Indian urea ranges such as 10 - 25, 13 - 31 and 9 - 33 end inside it. The rule is now in `bun-or-urea.md`: a high limit up to 20, or a low limit up to 8 with a high limit up to 25; and when the report prints urea too, the two must agree.
+
+### A printed range in place of a possible range (proposal accepted by the team lead, 1 Jan 2027; the reader builds it, security reviews it)
+For a test without a sourced possible range, a value in digital text may be accepted when its name is exactly a listed one, its unit is the test's own, and a range with two limits is printed on the same row and holds the value. Why this is safe: the possible range is there to catch a number that cannot belong to this test, such as a lost decimal point, a wrong scale or another row's value, and the laboratory's own range for this test, in this unit, on this row, is narrower than any possible range we would use. No new medical number enters the app, the range is not used to judge anything new, and every value outside it still waits. What it does not catch: a value and a range that both come from another row; another row's value that happens to fit this range; a wrong name over the right range; a mistake of the laboratory; and a ten-fold slip where the range is wide, that is when it starts at 0 or its upper limit is more than ten times the lower one (then a value ten times too small still fits). For such wide ranges I recommend that the value waits. It also has a side effect to know: for these tests normal values go in by themselves and High or Low ones wait, so until someone checks them a trend can look better than the reports are; the count of waiting values beside the trend must stay visible. Tests held for another reason (range scale, look-alike tier, no unit, "<" or ">") stay held.
+
+### Trends groups
+An added test that fits an existing group stands there (`PANEL_GROUP` in `trend-model.ts`; "Haematology" went to "Blood count"). Seven groups were added for 113 more (team lead, 1 Jan 2027). The first panel of an entry that has a group decides, so LDH names the liver panel first. To add a group: its panels in `PANEL_GROUP`, its key in `GROUP_ORDER`, one line in `labels.ts` (web and Android) and one text in `trends.json`.
+
+| Key | Word | Panels | Tests |
+|---|---|---|---|
+| `iron` | Iron | Iron profile | 6: iron, TIBC, UIBC, transferrin, saturation, ferritin |
+| `clotting` | Blood clotting | Coagulation profile | 9 |
+| `minerals` | Minerals and metals | Toxic elements | 24: zinc, copper, lead and others. Calcium, phosphorus and magnesium stay under "Electrolytes" |
+| `heart` | Heart | Cardiac markers | 14: CK, CK-MB, troponins, BNP, homocysteine, hs-CRP and others |
+| `hormones` | Hormones | Hormone profile, Fertility profile | 26 |
+| `immunity` | Inflammation and immunity | Immunology | 16: CRP, rheumatoid factor, IgE, IgG, IgA, IgM and others |
+| `infections` | Infections | Serology, Fever profile | 18, most with a result in words, which Trends does not draw. Malaria moved here from "Blood count" |
+| `other` | Other tests | | 14: the 8 tumour markers (PSA, CEA, CA 125, CA 19-9, CA 15-3, AFP), on purpose, so that no heading frightens anyone; and amylase, lipase, lactate, ammonia, lithium, stool occult blood |

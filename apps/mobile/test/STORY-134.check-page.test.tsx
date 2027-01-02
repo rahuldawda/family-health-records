@@ -73,6 +73,10 @@ describe('STORY-134 (STORY-127 AC1 to AC5) what stands on the page', () => {
     expect(said(h, 'check-group-rows-2')).toBe('Rows 4 to 6');
     expect(said(h, 'check-group-button-1')).toBe('Look at all 3 rows first'); expect(by(h, 'check-group-button-1')!.props.accessibilityState).toMatchObject({ disabled: true });
   });
+  it('STORY-134 (security L3) rows under a heading the app does not know are a group of their own, with the printed heading above', () => {
+    const h = page(state({}, [val('v1'), val('v2'), val('v3', { waitReason: 'heading_unknown', digital: true, printedHeading: 'PREVIOUS RESULTS' })]));
+    expect(said(h, 'check-group-heading-2')).toBe('Printed above: PREVIOUS RESULTS'); expect(by(h, 'check-group-heading-1')).toBeUndefined(); expect(said(h, 'check-group-rows-2')).toBe('Row 3');
+  });
   it('STORY-134 (AC12) the sample is asked for only when the paper leaves it open, until the name says it', () => {
     const one = (o: Partial<ReviewValue>, forms = new Map<string, Form>()) => page(state({ forms }, [own('v7', o)]));
     expect(by(one({ printedSample: 'unclear' }), 'check-sample-v7')).toBeDefined(); expect(by(one({}), 'check-sample-v7')).toBeUndefined();
@@ -142,6 +146,9 @@ describe('STORY-134 (STORY-124, STORY-127) the screen of a row that needs someth
     const h = draw(own('v7'));
     expect(said(h, 'unreadable-title')).toBe('Which test is this?'); expect(['name', 'value', 'unit', 'range'].map((f) => field(h, f))).toEqual(['EXAMPLE PROTEIN', '2.1', 'mg/dL', '1.6 - 2.6']);
     expect(by(h, 'unreadable-keep')!.props.accessibilityState).toMatchObject({ checked: true }); expect(ids(h, /^unreadable-test-option-/)).toEqual([]);
+  });
+  it('STORY-134 STORY-124 a row stored before names were: the name is read from its printed line', () => {
+    expect(['name', 'value', 'unit', 'range'].map((f) => field(draw(own('v7', { printedName: null, rawText: 'EXAMPLE PROTEIN X - (EPX) 12.4 mg/dL 8.0 - 20.0', valueOriginal: '12.4', refRangeText: '8.0 - 20.0' })), f))).toEqual(['EXAMPLE PROTEIN X - (EPX)', '12.4', 'mg/dL', '8.0 - 20.0']);
   });
   it('STORY-134 who may not answer sees no field', () => { const h = draw(own('v7'), { canAnswer: false }); expect(by(h, 'unreadable-name')).toBeUndefined(); expect(by(h, 'review-readonly')).toBeDefined(); });
 });

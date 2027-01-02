@@ -119,7 +119,6 @@ export function MissingValue(p: {
                 onType={(name) => { setIssues({}); setForm((f) => ({ ...f, use: 'own', markerCode: null, name })); }} onPick={pick}
               />
               <ReadingFields id="missing" form={form} issues={issues} set={(x) => { setIssues({}); setForm((f) => ({ ...f, ...x })); }} />
-              <Text style={{ ...sc.small, color: c.ink2, marginTop: space[2] }}>{t('review.change.hint')}</Text>
             </View>
           )}
         <DisclaimerFooter mode={sc.calm ? 'calm' : 'standard'} />

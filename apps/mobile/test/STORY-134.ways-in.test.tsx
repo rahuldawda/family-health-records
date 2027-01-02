@@ -32,7 +32,7 @@ const shown = () => ['CheckHost', 'ValuesToCheck', 'CheckValue'].filter((t) => f
 const closed = vi.fn(); const opened = vi.fn(); const token = async () => 'tok'; const family = {} as never; const back = { current: null };
 const draw = async (resume = false) => { tree = await renderSettled(<ReviewHost choice={{} as never} token={token} online family={family} footer={null} onScreen={() => {}} onSeeTrends={() => {}} onClose={closed} onOpenReport={opened} backRef={back} resume={resume} />); };
 const reports = (...ids: string[]) => ({ reports: ids.map((documentId) => ({ documentId })) });
-beforeEach(() => { resetRender(); vi.clearAllMocks(); Object.assign(h, { state: { status: 'ready', view: 'list', currentId: null, visit: [], rest: null, snackbar: null, docDates: {}, queue: reports('d1') }, target: { personId: 'p1', documentId: null }, role: 'owner', may: true, held: null, starts: [], loads: 0, read: [] }); });
+beforeEach(() => { resetRender(); vi.clearAllMocks(); Object.assign(h, { state: { status: 'ready', personId: 'p1', view: 'list', currentId: null, visit: [], rest: null, snackbar: null, docDates: {}, queue: reports('d1') }, target: { personId: 'p1', documentId: null }, role: 'owner', may: true, held: null, starts: [], loads: 0, read: [] }); });
 
 describe('STORY-134 (STORY-127 AC1) where "Check them" leads', () => {
   it('STORY-134 one report waits, or a report was named: its page at once', async () => {

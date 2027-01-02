@@ -1,4 +1,4 @@
-// STORY-101 and STORY-066: a list that could not be read is never shown as an answer. A withdrawn person is never drawn as a normal one because the withdrawn list failed, and a failed invites read never says
+// STORY-101, STORY-066 and STORY-068: a list that could not be read is never shown as an answer. A withdrawn person is never drawn as a normal one because the withdrawn list failed, and a failed invites read never says
 // "no open invites". The last list that was read is kept; with none, the screen says it could not load and offers "Try again".
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { all } from './helpers/flow-runner.ts';
@@ -30,7 +30,8 @@ function fakeApi() {
     loadFamilyRows: async () => rows,
     recordedProfiles: async () => [],
     listWithdrawn: async () => api.withdrawn,
-    loadLeaveRows: async () => FAILED,
+    leave: FAILED as object,
+    loadLeaveRows: async () => api.leave,
     listInvites: async () => api.invites,
     createInvite: async () => ({ ok: true, invite: { link: 'https://x.test/j#t', expiresOn: '2027-01-01' } }),
   };
@@ -116,5 +117,16 @@ describe('STORY-066 the open invites could not be read', () => {
     const again = await openInvites(api);
     expect(listed(again)).toBeNull();
     expect(texts(again)).toContain('family.loadFailed');
+  });
+});
+
+describe('STORY-068 STORY-122 the leave requests could not be read', () => {
+  const asked = (tree: unknown) => all(tree, 'FamilyScreen')[0]!.props['leaveRequests'];
+  it('STORY-068 STORY-122 AC10 the owner is told that the number is not known, never that nobody asked; once read, the number is there', async () => {
+    const api = fakeApi();
+    expect(asked(await show(api))).toBe('unknown');
+    runner.current!.reset();
+    api.leave = { ok: true, requests: [], documents: [] };
+    expect(asked(await show(api)), 'read, and nobody asked').toBe(0);
   });
 });

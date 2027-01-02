@@ -170,6 +170,8 @@ export function CheckPage(p: CheckPageProps) {
         const button = (label: string, on: (() => void) | null) => <Button kind="outlined" testID={`check-group-button-${gi + 1}`} label={label} disabled={on === null || locked} onPress={() => on?.()} />;
         return [
           <Text key={`rows-${gi}`} testID={`check-group-rows-${gi + 1}`} style={{ ...quiet, marginTop: gi === 0 ? 0 : sc.gap.section }}>{g.length === 1 ? t('checkAll.rowOf', { n: from }) : t('checkAll.rowsOf', { from, to: from + g.length - 1 })}</Text>,
+          // the words of a heading the app does not know stand above its rows: they may say that these are old, or somebody else's
+          g[0]!.heading === undefined ? null : <Text key={`printed-${gi}`} testID={`check-group-heading-${gi + 1}`} style={{ ...sc.body, color: c.ink, marginTop: space[2] }}>{t('checkAll.underHeading', { heading: g[0]!.heading })}</Text>,
           ...g.map((r, i) => <CheckRow key={r.value.id} {...common(r.value)} group="clear" tick labels={i === 0} />),
           b ? (
             <View key={`foot-${gi}`}>

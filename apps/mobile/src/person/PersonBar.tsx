@@ -86,10 +86,7 @@ export function PersonLoadState({ choice, online, calm = false }: { choice: Pers
   return (
     <View testID="whose-load-state" accessibilityLiveRegion="polite" style={{ marginVertical: space[3] }}>
       {online ? <Text accessibilityRole="alert" style={body}>{t('common.loadFailed')}</Text> : (
-        <>
-          <Text style={[body, { fontWeight: '700' }]}>{t('family.needsConnection')}</Text>
-          <Text style={body}>{t('person.offlineHelp')}</Text>
-        </>
+        <Text style={[body, { fontWeight: '700' }]}>{t('family.needsConnection')}</Text>
       )}
       <Pressable testID="whose-load-retry" accessibilityRole="button" accessibilityLabel={t('common.tryAgain')} onPress={() => void choice.load()} style={{ minHeight: calm ? size.targetCalm : reg.main, alignItems: 'center', justifyContent: 'center', borderRadius: 999, backgroundColor: c.accent, paddingHorizontal: space[5] }}>
         <Text style={{ color: c.onAccent, fontSize: text.fontSize, fontWeight: '500' }}>{t('common.tryAgain')}</Text>

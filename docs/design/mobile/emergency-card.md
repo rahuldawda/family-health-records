@@ -23,7 +23,7 @@ List of people, own person first marked "(you)", 72 dp rows with name and age. O
 
 ### EC-2 Emergency card
 Regions, top to bottom, big and plain (`type.title`/`type.headline`; Calm `type.calm.*`; scales to 200% without clipping):
-1. Header: person's name and age; line "Last updated 19 Dec 2026" (STORY-051 AC-2; offline it reads the saved copy's date).
+1. Header: person's name and age; line "Updated 19 Dec 2026" (STORY-051 AC-2; offline it reads the saved copy's date).
 2. Blood group: label "Blood group", value in `type.value` (36 sp; Calm 44 sp), e.g. "O+" or "Unknown" or "Not recorded".
 3. Allergies: label "Allergies" and a list of items, one per line, each in `type.body`; empty: "Not recorded" (never "No allergies"; STORY-050 AC-6).
 4. Conditions: same.
@@ -35,7 +35,7 @@ No card yet: "No emergency card yet" with, for editors, the main button "Add eme
 Keys `m.emergency.card.*`.
 
 ### EC-3 Edit emergency card (standard mode, editors only)
-Fields (label above each, 56 dp): "Blood group" (list: A+, A-, B+, B-, AB+, AB-, O+, O-, Unknown; fixed list, no typing), "Allergies" (add one at a time with "Add allergy"; each item has "Remove" with undo snackbar), "Conditions" (same), "Medicines" (same, typed text, with a hint "Type each medicine on its own line"), "Emergency contact name", "Relationship", "Phone number" (phone keyboard; validation "Enter a phone number"). Empty fields are allowed; all can be empty and saved; they then show "Not recorded". Main "Save". Needs a connection in the MVP: offline the form shows "Needs a connection to save" and keeps what was typed (STORY-050 offline edge). Save failure keeps the typed values with "We could not save. Try again."; nothing is half-saved. Unsaved leave: the draft is kept for the session, no "are you sure?".
+Fields (label above each, 56 dp): "Blood group" (list: A+, A-, B+, B-, AB+, AB-, O+, O-, Unknown; fixed list, no typing), "Allergies" (add one at a time with "Add allergy"; each item has "Remove" with undo snackbar), "Conditions" (same), "Medicines" (same, typed text, with a hint "Type each medicine on its own line"), "Name", "Relationship", "Phone" (phone keyboard; validation "Enter a phone number"). Empty fields are allowed; all can be empty and saved; they then show "Not recorded". Main "Save". Needs a connection in the MVP: offline the form shows "Needs a connection to save" and keeps what was typed (STORY-050 offline edge). Save failure keeps the typed values with "We could not save. Try again."; nothing is half-saved. Unsaved leave: the draft is kept for the session, no "are you sure?".
 
 ### EC-4 About the emergency card (C7, shown before the first save by that person)
 Body (CONSENT.md C7): "This card shows your blood group, allergies, conditions, medicines and one contact person. Your own card, and the cards of people you look after, are saved on your phone so they work without internet. Anyone holding your unlocked phone may be able to open them. The saved copy is locked, and the app removes it when you sign out. The contact person is someone you choose. Please tell them you have added their name and number." Row "I have told them" (unticked). Buttons: main "Save", text "Skip for now" (skips the contact fields). When the card is for another person (caregiver editing for a parent), the first word becomes that person's name in the copy ("Asha's card shows ...") and the tick reads "<Asha> knows I added this contact" (pending compliance wording).
@@ -47,7 +47,7 @@ Body (CONSENT.md C7): "This card shows your blood group, allergies, conditions, 
 | Empty | EC-2 "No emergency card yet" as above. Empty fields: "Not recorded". Offline with nothing saved: "Not available offline yet" |
 | Loading | Header shows at once; fields show "Loading..." text (static); if the saved copy exists, it is drawn immediately and refreshed |
 | Error | Damaged saved copy: "Not available offline" (never partial data). Load failure: `common.loadFailed` with Try again. Dialler unavailable: "This phone cannot make calls. The number is: <number>" |
-| Offline | Own card, and the card of any person the user manages (OD-007), opens from the saved copy in two taps with "Last updated <date>" (STORY-051 AC-2). Other people: "Available when online" (STORY-051 AC-3). Editing: "Needs a connection". Web has no offline mode in the MVP |
+| Offline | Own card, and the card of any person the user manages (OD-007), opens from the saved copy in two taps with "Updated <date>" (STORY-051 AC-2). Other people: "Available when online" (STORY-051 AC-3). Editing: "Needs a connection". Web has no offline mode in the MVP |
 | Locked | The app must be unlocked first (no lock-screen access in the MVP, B-Q10). After 5 minutes in the background the lock screen shows, then the same card. The window is secure (blank thumbnail) |
 | No permission | Every role views any card read-only. Edit buttons exist only for Owner and Caregiver (any person) and Member (own person). Viewer and Member-on-another-person see no Edit control. Calm Mode has no edit control for anyone |
 
@@ -55,7 +55,7 @@ Body (CONSENT.md C7): "This card shows your blood group, allergies, conditions, 
 Home has a large "Emergency card" button (STORY-051). The card is read-only, large, with the "Call" button. Level 2 (EC-1 or EC-2 from Home). Doctor Mode may link to it (see `doctor-mode.md`).
 
 ## Accessibility
-Each section is a heading plus content; TalkBack reads blood group and allergies first (they come first visually). The Call button label: "Call <name>, <relationship>, button". Phone number is real text (selectable). 48 dp targets; 200% font: sections stack and scroll, the Call button stays pinned. Do not rely on colour: allergies are not drawn in red; the heading words carry the meaning. Fixed blood group list is a single picker with spoken options.
+Each section is a heading plus content; TalkBack reads blood group and allergies first (they come first visually). The Call button label: "Call <name>, <relationship>, button". Phone is real text (selectable). 48 dp targets; 200% font: sections stack and scroll, the Call button stays pinned. Do not rely on colour: allergies are not drawn in red; the heading words carry the meaning. Fixed blood group list is a single picker with spoken options.
 
 ## Decisions
 - OD-007 (decided 19 Dec 2026): offline, the own profile is cached, and the emergency card (only) of profiles the user manages. Nothing else of other people is cached. The web caches nothing.
@@ -77,11 +77,11 @@ Team-lead ruling, 20 Dec 2026: the card's offline copy is pulled forward into S5
 ### EC-2 states in S5-B3
 | State | What is on screen |
 |---|---|
-| Online, loaded | Header "Last updated 19 Dec 2026" (the card's own date, STORY-051 AC2). No other line. |
-| Offline, copy saved | Same card, plus the offline banner (the Android interim banner does not apply here: on this screen the banner reads "Offline. This card is saved on your phone." key `m.emergency.offlineBanner`). "Last updated 19 Dec 2026" is the date of the saved copy, so a doctor can see how old it is. |
-| Offline, nothing saved yet | "This card is not saved on your phone yet." and "Connect to the internet once and open it, then it will work without internet." No button except Back. (Replaces "Not available offline yet".) |
-| Saved copy damaged or unreadable | "This card could not be opened from your phone. Connect to the internet and try again." with "Try again". Never partial data. |
-| Could not write the copy (storage full, error) | Small line under the header, `type.bodySmall` plus icon info: "This card could not be saved on your phone. It will not open without internet." with "Try again". The online card is shown normally. This line is the only way the "saved" promise is ever withdrawn on screen. |
+| Online, loaded | Header "Updated 19 Dec 2026" (the card's own date, STORY-051 AC2). No other line. |
+| Offline, copy saved | Same card, plus the offline banner (the Android interim banner does not apply here: on this screen the banner reads "Offline. This card is saved on your phone." key `m.emergency.offlineBanner`). "Updated 19 Dec 2026" is the date of the saved copy, so a doctor can see how old it is. |
+| Offline, nothing saved yet | "This card is not saved on your phone yet." and "Open it once with internet." No button except Back. (Replaces "Not available offline yet".) |
+| Saved copy damaged or unreadable | "This card could not be opened. Connect to the internet and try again." with "Try again". Never partial data. |
+| Could not write the copy (storage full, error) | Small line under the header, `type.bodySmall` plus icon info: "Not saved on this phone. It needs internet to open." with "Try again". The online card is shown normally. This line is the only way the "saved" promise is ever withdrawn on screen. |
 | Another person, offline | EC-1 row disabled, line "Available when online". |
 | Card edited on another phone | This phone shows its older copy offline, with its date; online it refreshes. No message. |
 

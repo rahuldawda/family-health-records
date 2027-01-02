@@ -60,22 +60,25 @@ export function FText({ children, testID, focusRef, muted, bold }: { children: R
 }
 
 /** A labelled field with its "Suggested" word beside the label, tied for the screen reader: "Lab or hospital, Suggested". */
-export function ReviewField({ label, value, onChangeText, testID, suggestedId, suggestedWord, invalid, keyboardType, maxLength, onBlur, describedBy, hintText, error, locked }: {
-  label: string; value: string; onChangeText: (v: string) => void; testID: string; suggestedId: string; suggestedWord: string | null; invalid?: boolean; keyboardType?: 'default' | 'numeric'; maxLength?: number; onBlur?: () => void; describedBy?: string; /** The format hint, shown above the field and read with it. */ hintText?: string; /** The error, read with the field. */ error?: string; /** Shown and focusable, but cannot be changed. */ locked?: boolean;
+export function ReviewField({ label, value, onChangeText, testID, suggestedId, suggestedWord, invalid, keyboardType, maxLength, onBlur, describedBy, hintText, hintNeeded = true, error, locked }: {
+  label: string; value: string; onChangeText: (v: string) => void; testID: string; suggestedId: string; suggestedWord: string | null; invalid?: boolean; keyboardType?: 'default' | 'numeric'; maxLength?: number; onBlur?: () => void; describedBy?: string; /** The format hint, shown above the field and read with it. */ hintText?: string; /** False when what stands in the field is its own example. */ hintNeeded?: boolean; /** The error, read with the field. */ error?: string; /** Shown and focusable, but cannot be changed. */ locked?: boolean;
 }) {
   const c = useColors();
   const sc = useScale();
   const reg = useRegular(sc.calm);
+  // the example neither comes nor goes while the person types, so the field stays where it is
+  const [typing, setTyping] = useState<{ shown: boolean } | null>(null);
+  const example = hintText && (typing ? typing.shown : hintNeeded) ? hintText : undefined;
   return (
     <View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginTop: space[3], marginBottom: space[1] }}>
         <Text style={[sc.body, { color: c.onSurface, fontWeight: '700', marginRight: space[2] }, sc.look ? { ...fieldLabel(c), marginTop: 0, marginBottom: 0, fontWeight: '400' } : null]}>{label}</Text>
         {suggestedWord ? <Chip testID={suggestedId}>{suggestedWord}</Chip> : null}
       </View>
-      {hintText ? <Text style={[sc.body, { color: c.onSurfaceVariant, marginBottom: space[1] }]}>{hintText}</Text> : null}
+      {example ? <Text style={[sc.body, { color: c.onSurfaceVariant, marginBottom: space[1] }]}>{example}</Text> : null}
       <ScrollOverField>
         <TextInput
-          testID={testID} editable={!locked} accessibilityState={{ disabled: locked ?? false }} accessibilityLabel={suggestedWord ? `${label}, ${suggestedWord}` : label} accessibilityHint={[hintText, error, describedBy].filter(Boolean).join('. ') || undefined} value={value} onChangeText={onChangeText} onBlur={onBlur} keyboardType={keyboardType} maxLength={maxLength} autoCorrect={false} autoCapitalize="none" autoComplete="off"
+          testID={testID} editable={!locked} accessibilityState={{ disabled: locked ?? false }} accessibilityLabel={suggestedWord ? `${label}, ${suggestedWord}` : label} accessibilityHint={[example, error, describedBy].filter(Boolean).join('. ') || undefined} value={value} onChangeText={onChangeText} onFocus={() => setTyping({ shown: hintNeeded })} onBlur={() => { setTyping(null); onBlur?.(); }} keyboardType={keyboardType} maxLength={maxLength} autoCorrect={false} autoCapitalize="none" autoComplete="off"
           style={[{ minHeight: reg.main, fontSize: sc.body.fontSize, color: locked ? c.onSurfaceVariant : c.onSurface, borderRadius: radius.lg, borderWidth: 2, borderColor: invalid ? c.error : c.outline, paddingHorizontal: space[3] }, sc.look ? fieldBox(c, invalid) : null, locked ? disabledBox(c, false) : null]}
         />
       </ScrollOverField>
@@ -172,7 +175,7 @@ export function CalmDateSheet({ raw, issueOf, onDone, onClose }: { raw: string; 
   return (
     <Sheet onClose={onClose}>
       <View testID="upload-date-sheet">
-        <ReviewField label={t('upload.date.legend')} hintText={t('upload.date.hintPhone')} error={tried && issue ? message(issue) : undefined} value={v} onChangeText={setV} testID="upload-date" suggestedId="upload-date-suggested" suggestedWord={null} keyboardType="numeric" invalid={tried && issue !== null} onBlur={() => setTried(true)} />
+        <ReviewField label={t('upload.date.legend')} hintText={t('upload.date.hintPhone')} error={tried && issue ? message(issue) : undefined} hintNeeded={v.trim() === '' || issue !== null} value={v} onChangeText={setV} testID="upload-date" suggestedId="upload-date-suggested" suggestedWord={null} keyboardType="numeric" invalid={tried && issue !== null} onBlur={() => setTried(true)} />
         {tried && issue ? <Body testID="upload-date-error" live>{message(issue)}</Body> : null}
         <Button kind="primary" testID="upload-date-save" label={t('upload.date.done')} onPress={() => { if (issue) { setTried(true); return; } onDone(v); }} />
         <Button kind="text" testID="upload-date-cancel" label={t('upload.date.cancel')} onPress={onClose} />

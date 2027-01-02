@@ -93,7 +93,7 @@ Public part: h1 "Download my data"; body (CN-6 text, web variant): "You will get
 |---|---|---|---|
 | Empty | not applicable | not applicable | Signed in with no reports: "Your file will have your details only." |
 | Loading | Static page: no loading state (no script is needed to read) | Request: "Sending request..." on the button; sign-in: "Signing in..." | "Adding report 12 of 200" in words and numbers, static bar under reduced motion |
-| Error | not applicable | "We could not send the request. Nothing was deleted. Try again." Google failure: "Sign-in did not work. Try again." | Missing files: "1 file could not be added: <name>. Try again" |
+| Error | not applicable | "We could not send the request. Nothing was deleted. Try again." Google failure: "Could not sign you in. Try again." | Missing files: "1 file could not be added: <name>. Try again" |
 | Offline | The page already loaded stays readable; links to other pages go to the browser's offline page. The in-app policy link says "Needs a connection" when offline | The text stays; "Continue with Google" and "Delete" show "Needs a connection", disabled with that reason | "Needs a connection", disabled |
 | Locked | Not applicable (public; and no web app lock) | Not applicable | Not applicable |
 | No permission | Everyone may read | Every signed-in role may ask to delete own account; Owner with members refused as above | Every role may download own data. Signed out: sign-in first |

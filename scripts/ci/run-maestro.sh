@@ -777,9 +777,9 @@ seed_review() {
   local k v
   stop_app
   # nothing of the seed before may be passed for this one: with set -u a name this seed did not print stops the script
-  unset DOC_A_ID LDL_ID PENDING_COUNT PENDING_LEFT_AFTER_ONE SIZE_LINE A_CHECKED_LINE PROGRESS_LINE PROGRESS_LINE_AFTER_ONE START_WORDS WAITING_COUNT
+  unset DOC_A_ID LDL_ID PENDING_COUNT PENDING_LEFT_AFTER_ONE A_CHECKED_LINE START_WORDS WAITING_COUNT
   while IFS='=' read -r k v; do
-    case "$k" in *_ID | PENDING_COUNT | PENDING_A | PENDING_LEFT_AFTER_ONE | SIZE_LINE | *_CHECKED_LINE | PROGRESS_LINE | PROGRESS_LINE_AFTER_ONE | START_WORDS | OWNER_NAME | WAITING_COUNT | ACCEPTED_COUNT) export "$k=$v" ;; esac
+    case "$k" in *_ID | PENDING_COUNT | PENDING_A | PENDING_LEFT_AFTER_ONE | *_CHECKED_LINE | START_WORDS | OWNER_NAME | WAITING_COUNT | ACCEPTED_COUNT) export "$k=$v" ;; esac
   done < <(node e2e/support/seed-review.ts "$1")
 }
 s5a11_checks() {
@@ -791,12 +791,11 @@ s5a11_checks() {
   seed_review seed-review
   # The longest flow (about 115 steps). At 320x640 a step that has to scroll takes about 7 s more, and with 240 s it was killed on its way, at about 85% of its steps with none failed (job 158658090541).
   FLOW_TIMEOUT=600 run_flow "STORY-014-value-review" -e "DOC_A_ID=${DOC_A_ID}" -e "PENDING_COUNT=${PENDING_COUNT}" -e "PENDING_LEFT_AFTER_ONE=${PENDING_LEFT_AFTER_ONE}" \
-    -e "SIZE_LINE=${SIZE_LINE}" -e "A_CHECKED_LINE=${A_CHECKED_LINE}" -e "PROGRESS_LINE=${PROGRESS_LINE}" -e "PROGRESS_LINE_AFTER_ONE=${PROGRESS_LINE_AFTER_ONE}" \
-    -e "START_WORDS=${START_WORDS}" || failed="${failed} STORY-014"
+    -e "A_CHECKED_LINE=${A_CHECKED_LINE}" -e "START_WORDS=${START_WORDS}" || failed="${failed} STORY-014"
   seed_review seed-review-ai
   run_flow "STORY-014-ai-and-rest" || failed="${failed} STORY-014-ai"
   seed_review seed-review-calm
-  run_flow "STORY-014-value-review-calm" -e "PENDING_COUNT=${PENDING_COUNT}" -e "SIZE_LINE=${SIZE_LINE}" || failed="${failed} STORY-014-calm"
+  run_flow "STORY-014-value-review-calm" -e "PENDING_COUNT=${PENDING_COUNT}" || failed="${failed} STORY-014-calm"
   seed_review seed-routing
   run_flow "STORY-013-routing" -e "LDL_ID=${LDL_ID}" -e "WAITING_COUNT=${WAITING_COUNT}" || failed="${failed} STORY-013"
   bash scripts/ci/timing.sh mark "S5-A11 flows"

@@ -11,6 +11,7 @@ import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { KeyboardSafe } from '../keyboard-safe.tsx';
 import { BackButton, Banner, Body, Button, RadioRow, Title, useColors, useScale } from '../kit.tsx';
 import { asText, useRegular, useRadius } from '../regular-sizes.tsx';
+import { SignButton } from '../signs.tsx';
 import { PageImage } from '../pages/PageImage.tsx';
 import { HiddenLine } from '../review/HiddenLine.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
@@ -471,8 +472,8 @@ function WholePage({ crop, value }: { crop: CropState; value: CorrectionValue | 
   return (
     <View testID="value-page" onLayout={(e) => setW(Math.floor(e.nativeEvent.layout.width))}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[3], marginBottom: space[2] }}>
-        <Button kind="outlined" testID="value-page-bigger" label={t('review.crop.bigger')} disabled={step >= ZOOMS.length - 1} onPress={() => setStep((s) => Math.min(ZOOMS.length - 1, s + 1))} />
-        <Button kind="outlined" testID="value-page-smaller" label={t('review.crop.smaller')} disabled={step <= 0} onPress={() => setStep((s) => Math.max(0, s - 1))} />
+        <SignButton sign="bigger" name={t('review.crop.bigger')} testID="value-page-bigger" disabled={step >= ZOOMS.length - 1} onPress={() => setStep((s) => Math.min(ZOOMS.length - 1, s + 1))} />
+        <SignButton sign="smaller" name={t('review.crop.smaller')} testID="value-page-smaller" disabled={step <= 0} onPress={() => setStep((s) => Math.max(0, s - 1))} />
       </View>
       {w > 0 ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={step > 0}>

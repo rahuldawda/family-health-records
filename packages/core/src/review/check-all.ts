@@ -141,10 +141,11 @@ export function createCheckAll(deps: CheckAllDeps) {
 }
 export type CheckAllStore = ReturnType<typeof createCheckAll>;
 
-/** The rows that stand under one group button. */
-export function inGroups<T>(rows: readonly T[], size: number): T[][] {
+/** The rows that stand under one group button. Rows under a heading the app does not know are in a group of that heading only, on one page of the report. */
+export function inGroups<T extends { heading?: string; value?: ReviewValue }>(rows: readonly T[], size: number): T[][] {
   const out: T[][] = [];
-  for (let i = 0; i < rows.length; i += Math.max(1, size)) out.push(rows.slice(i, i + Math.max(1, size)));
+  const same = (a: T, b: T): boolean => a.heading === b.heading && (a.heading === undefined || a.value?.pageNo === b.value?.pageNo);
+  for (const r of rows) { const last = out.at(-1); if (last && last.length < Math.max(1, size) && same(last[0]!, r)) last.push(r); else out.push([r]); }
   return out;
 }
 export type GroupButton =

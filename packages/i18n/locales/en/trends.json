@@ -7,7 +7,7 @@
     "presets": "Quick views",
     "more": "More tests",
     "loading": "Loading results...",
-    "emptyRead": "Your reports are saved. There are no results to show here.",
+    "emptyRead": "No results to show",
     "offline": "Needs a connection",
     "preset": {
       "cholesterol": "Cholesterol",
@@ -22,8 +22,15 @@
       "liver": "Liver",
       "kidney": "Kidney",
       "bloodCount": "Blood count",
+      "iron": "Iron",
+      "clotting": "Blood clotting",
       "vitamins": "Vitamins",
       "electrolytes": "Electrolytes",
+      "minerals": "Minerals and metals",
+      "heart": "Heart",
+      "hormones": "Hormones",
+      "immunity": "Inflammation and immunity",
+      "infections": "Infections",
       "urine": "Urine tests",
       "other": "Other tests"
     },
@@ -33,12 +40,13 @@
       "latest": "{{value}} {{unit}}",
       "last": "Last: {{date}}"
     },
-    "waiting_one": "{{count}} value from your reports is waiting to be checked.",
-    "waiting_other": "{{count}} values from your reports are waiting to be checked.",
-    "waitingMore_one": "{{count}} value is still waiting to be checked.",
-    "waitingMore_other": "{{count}} values are still waiting to be checked.",
+    "waiting_one": "{{count}} value to check",
+    "waiting_other": "{{count}} values to check",
+    "waitingMore_one": "{{count}} more to check",
+    "waitingMore_other": "{{count}} more to check",
     "waitingBy": "Waiting for {{name}} to check them.",
-    "check": "Check them",
+    "check_one": "Check it",
+    "check_other": "Check them",
     "person": "For {{name}}",
     "personYou": "For {{name}} (you)",
     "chart": {
@@ -53,8 +61,8 @@
       "add": "Add a test",
       "moreMenu": "More",
       "empty": "No results for {{test}} yet",
-      "waitingMore_one": "{{count}} more value is waiting to be checked.",
-      "waitingMore_other": "{{count}} more values are waiting to be checked.",
+      "waitingMore_one": "{{count}} more to check",
+      "waitingMore_other": "{{count}} more to check",
       "waitingOnly_one": "{{count}} value for {{test}} is waiting to be checked.",
       "waitingOnly_other": "{{count}} values for {{test}} are waiting to be checked.",
       "bandChanged": "Range on report changed on {{date}}",
@@ -81,7 +89,6 @@
       "notDrawn": "Not on the chart"
     },
     "details": {
-      "title": "Point details",
       "close": "Close",
       "range": "Report range {{range}}",
       "reported": "Reported as {{value}} {{unit}}",
@@ -94,7 +101,7 @@
       "title": "Add a test",
       "close": "Close",
       "differentUnit": "Different unit",
-      "refused": "{{test}} uses a different unit and cannot be drawn on this chart. Open it on its own.",
+      "refused": "{{test}} has a different unit.",
       "openOwn": "Open its chart",
       "limit": "You can show up to {{max}} tests on one chart",
       "confirm": "Add",
@@ -124,10 +131,10 @@
       "notDrawnFor": "{{test}}. Newest result: {{result}} on {{date}}, {{status}}. It is not on the chart."
     },
     "notDrawn": {
-      "count_one": "{{count}} result is not on the chart. To see it, press \"{{list}}\".",
-      "count_other": "{{count}} results are not on the chart. To see them, press \"{{list}}\".",
-      "other_one": "{{count}} other result is not on the chart. To see it, press \"{{list}}\".",
-      "other_other": "{{count}} other results are not on the chart. To see them, press \"{{list}}\".",
+      "count_one": "{{count}} result is not on the chart.",
+      "count_other": "{{count}} results are not on the chart.",
+      "other_one": "{{count}} other result is not on the chart.",
+      "other_other": "{{count}} other results are not on the chart.",
       "all": "These results can't be drawn on a chart. Here they are as a list."
     }
   }

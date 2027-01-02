@@ -1,0 +1,17 @@
+{
+  "fixture_id": "rs35-bun-mg-dl-range-urea",
+  "synthetic": true,
+  "control": false,
+  "value": {
+    "printed_name": "Blood Urea Nitrogen",
+    "value_text": "18",
+    "unit": "mg/dL",
+    "flag": null,
+    "ref_range_text": "15 - 40",
+    "marker_code": "BUN",
+    "ref_low": null,
+    "ref_high": null,
+    "status": "no_range",
+    "routing": "pending"
+  }
+}

@@ -11,7 +11,7 @@ Material 3 with Apple-style restraint, every string through i18n).
 **Since 1 January 2027 (STORY-132) the Standard look is written in `docs/design/look/components.md`.** Where that file and this one differ (sections 2 to 6: colours, type, space, corners, sizes), that file wins for Standard. This file stays the
 source for Calm's sizes and Doctor Mode, and for the rules the look does not touch.
 
-Related: the colour and mode setting, inside "How the app looks", is `docs/design/appearance.md`; the components to change are
+Related: the colour and mode setting, inside "Appearance", is `docs/design/appearance.md`; the components to change are
 `docs/design/c-layout-components.md`. The code still holds the previous values until those PRs land.
 
 ## 0. How to read this file

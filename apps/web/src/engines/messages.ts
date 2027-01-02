@@ -6,12 +6,14 @@ export interface PageLayout { page: number; width: number; height: number; items
 export interface PageImages { pages: ({ images: { x: number; y: number; w: number; h: number }[]; invisibleText: boolean } | null)[]; metadata: { producer: string | null; creator: string | null } }
 export type InspectorRequest = { type: 'inspect'; id: number; bytes: ArrayBuffer } | { type: 'analyse'; id: number; bytes: ArrayBuffer };
 export type InspectorReply = { type: 'inspected'; id: number; ok: true; result: Inspected } | { type: 'inspected'; id: number; ok: false } | { type: 'analysed'; id: number; ok: true; pages: PageLayout[] } | { type: 'analysed'; id: number; ok: false };
-export type EditorRequest = { type: 'strip'; id: number; bytes: ArrayBuffer } | { type: 'optimise'; id: number; bytes: ArrayBuffer; plan: { remove: number[]; kinds: string[] } } | { type: 'inspected'; id: number; ok: boolean; result?: Inspected } | { type: 'images'; id: number; bytes: ArrayBuffer; picked: Uint8Array } | { type: 'blank'; id: number; bytes: ArrayBuffer };
+export type EditorRequest = { type: 'strip'; id: number; bytes: ArrayBuffer } | { type: 'shrink'; id: number; bytes: ArrayBuffer } | { type: 'optimise'; id: number; bytes: ArrayBuffer; plan: { remove: number[]; kinds: string[] } } | { type: 'inspected'; id: number; ok: boolean; result?: Inspected } | { type: 'images'; id: number; bytes: ArrayBuffer; picked: Uint8Array } | { type: 'blank'; id: number; bytes: ArrayBuffer };
 export type EditorReply =
   | { type: 'inspect'; id: number; bytes: ArrayBuffer }
   | { type: 'stripped'; id: number; ok: true; bytes: ArrayBuffer; pageCount: number }
   | { type: 'stripped'; id: number; ok: false; reason: string }
   | { type: 'optimised'; id: number; ok: true; bytes: ArrayBuffer; pageCount: number; removedPageCount: number; label: 'not_optimised' | null }
   | { type: 'optimised'; id: number; ok: false; reason: string }
+  | { type: 'shrunk'; id: number; ok: true; bytes: ArrayBuffer; pageCount: number; notOptimised?: true }
+  | { type: 'shrunk'; id: number; ok: false; reason: string; notOptimised?: true }
   | { type: 'imaged'; id: number; result: PageImages }
   | { type: 'blanked'; id: number; blank: boolean[] | null };

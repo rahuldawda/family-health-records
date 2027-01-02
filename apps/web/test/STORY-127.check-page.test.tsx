@@ -59,10 +59,20 @@ describe('STORY-127 the page of a report: what stands where', () => {
   });
 });
 
+describe('STORY-127 rows under a heading the app does not know', () => {
+  it('STORY-127 the printed heading stands above their group, and above no other (security L3)', () => {
+    const under = (id: string, printedHeading: string) => val(id, { waitReason: 'heading_unknown', digital: true, printedHeading });
+    const html = draw(state({}, [val('v1'), val('v2'), under('v3', 'WELLNESS PANEL'), under('v4', 'WELLNESS PANEL'), under('v5', 'Zyxin Study')]));
+    expect(byId(html, 'check-group-heading-1')).toBeNull();
+    expect([said(html, 'check-group-heading-2'), said(html, 'check-group-heading-3')].map((x) => x.slice(x.indexOf('Printed')))).toEqual(['Printed above: WELLNESS PANEL', 'Printed above: Zyxin Study']);
+    expect([1, 2, 3].map((n) => said(html, `check-group-rows-${n}`))).toEqual(['Rows 1 to 2', 'Rows 3 to 4', 'Row 5']);
+  });
+});
+
 describe('STORY-127 what a new test may also need', () => {
   const html = (o: Partial<ReviewValue>, forms = new Map<string, RowForm>()) => draw(state({ forms }, [{ ...own('v7'), ...o }]));
   it('STORY-127 the sample is asked for only when the paper leaves it open, and no longer once the name says it', () => {
-    expect(said(html({ printedSample: 'unclear' }), 'check-sample-v7')).toContain('Serum or urine? If your paper says, add it to the name.');
+    expect(said(html({ printedSample: 'unclear' }), 'check-sample-v7')).toContain('Blood or urine? If your paper says, add it to the name.');
     for (const printedSample of ['blood', 'urine', 'none']) expect(byId(html({ printedSample }), 'check-sample-v7')).toBeNull();
     const named: RowForm = { kind: 'own', fields: { name: 'Magnesium, urine', value: '2.1', unit: 'mg/dL', range: '1.6 - 2.6' } };
     expect(byId(html({ printedSample: 'unclear' }, new Map([['v7', named]])), 'check-sample-v7')).toBeNull();

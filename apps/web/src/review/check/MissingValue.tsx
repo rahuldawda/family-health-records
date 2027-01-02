@@ -95,7 +95,6 @@ export function MissingValue(p: {
           <TestSearch id="missing-test" label={t('review.unread.test')} value={form.name} options={options} error={words.name ?? words.test} {...(known ? {} : { line: t('checkAll.missing.notInList') })}
             onType={(name) => { setIssues({}); setForm((f) => ({ ...f, use: 'own', markerCode: null, name })); }} onPick={pick} />
           <ReadingFields id="missing" form={form} issues={issues} set={(x) => { setIssues({}); setForm((f) => ({ ...f, ...x })); }} />
-          <p className="note">{t('review.change.hint')}</p>
           {failed ? <p role="alert" className="error-text" data-testid="missing-failed">{failed}</p> : null}
           {p.online ? null : <p className="note" data-testid="missing-offline">{t('review.offline')}</p>}
           {twice ? (

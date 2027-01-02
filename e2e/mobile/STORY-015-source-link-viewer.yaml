@@ -93,7 +93,7 @@ tags:
       ID: report-page-row
 - assertVisible:
     id: report-page-row
-    text: ".*Row for HDL cholesterol.*"
+    text: "HDL cholesterol"
 - back
 - extendedWaitUntil:
     visible:

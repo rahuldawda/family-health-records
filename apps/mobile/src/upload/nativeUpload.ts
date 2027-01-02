@@ -29,13 +29,15 @@ export function phoneNative(): PhoneNative {
   const mod = n.native();
   const deps = n.nativeDeps();
   const engines = n.createNativeEngines();
+  // Cancel, the lock and a sign-out all call `stopEngines`: it ends the service call that is running and, by this signal, the JavaScript that would start the next one. A file's first step is its strip, with no list of pages.
+  let job = new AbortController();
   cached = {
     // our own authorities are refused as a source (a confused deputy), so the id is the running app's, not a constant
     intake: createIntake({ native: fhrIntake, packageName: appInfo.packageName(), maxInputBytes: DEFAULT_LIMITS.maxInputBytes }),
     picker: { getDocumentAsync: (o) => picker.getDocumentAsync(o) },
     upload: (d) => phoneUpload({
       ...d,
-      engines: { prepare: (path, opts) => engines.prepare(path, opts), positioned: (path) => engines.positioned(path) },
+      engines: { prepare: (path, opts) => { if (!opts?.keepPages) job = new AbortController(); return engines.prepare(path, { ...opts, signal: job.signal }); }, positioned: (path) => engines.positioned(path), shrink: (cleaned) => engines.shrink(cleaned, { signal: job.signal }) },
       writeTemp: deps.writeTemp,
       digest: deps.digest,
       put: async (url, headers, bytes) => {
@@ -47,7 +49,7 @@ export function phoneNative(): PhoneNative {
       },
     }),
     sweepEngineTemps: n.sweepEngineTemps,
-    stopEngines: () => mod.stop(),
+    stopEngines: () => { job.abort(); return mod.stop(); },
   };
   return cached;
 }

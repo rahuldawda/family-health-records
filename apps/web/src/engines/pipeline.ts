@@ -20,15 +20,28 @@ function start(): Engines {
   return engines;
 }
 function stop(): void { engines?.inspector.terminate(); engines?.editor.terminate(); engines = null; }
+/** How long to wait before a worker whose code did not arrive is started again. */
+const AGAIN_MS = [300, 1500];
+const NOT_LOADED = Symbol('not loaded');
+/** The code of a worker could not be fetched: the connection changed just then (a phone going from Wi-Fi to mobile data, ERR_NETWORK_CHANGED). That is told by a plain event; an error in running code is an ErrorEvent.
+ *  The file is not to blame, and was not looked at yet. */
+const notLoaded = (e: Event): boolean => !('message' in e);
+let stops = 0;
+/** Runs a job, and again with fresh workers when their code did not arrive; not after Cancel. */
+async function untilLoaded<R>(job: () => Promise<R | typeof NOT_LOADED>, fail: () => R): Promise<R> {
+  const before = stops;
+  for (const ms of AGAIN_MS) { const r = await job(); if (r !== NOT_LOADED) return r; await new Promise((go) => setTimeout(go, ms)); if (stops !== before) return fail(); }
+  const r = await job(); return r === NOT_LOADED ? fail() : r;
+}
 /** Ends both workers now (the person pressed Cancel): the job that is running answers `timeout` and the next one starts fresh workers. */
-export function stopEngines(): void { stop(); }
+export function stopEngines(): void { stops++; stop(); }
 
 let jobId = 0;
 let requestId = 0; // unique over the session, so a late answer of an earlier job can never match a later job
 
 /** One job on the editor worker: its inspect questions go to the inspector worker; `match` turns the editor's final reply into the answer. */
 function editorJob<R>(request: (id: number, copy: ArrayBuffer) => EditorRequest, input: Uint8Array, match: (m: EditorReply, id: number) => R | Promise<R> | null, fail: (reason: Refusal) => R): Promise<R> {
-  return new Promise((resolve) => {
+  return untilLoaded<R>(() => new Promise((resolve) => {
     const { inspector, editor } = start();
     const id = ++jobId;
     let done = false;
@@ -52,9 +65,9 @@ function editorJob<R>(request: (id: number, copy: ArrayBuffer) => EditorRequest,
       if (out === null) return;
       Promise.resolve(out).then(finish, () => finish(fail('unreadable')));
     };
-    const onFail = (): void => { stop(); finish(fail('unreadable')); };
+    const onFail = (e: Event): void => { stop(); finish(notLoaded(e) ? NOT_LOADED : fail('unreadable')); };
     const timer = setTimeout(() => { stop(); finish(fail('timeout')); }, WATCHDOG_MS);
-    function finish(r: R): void {
+    function finish(r: R | typeof NOT_LOADED): void {
       if (done) return;
       done = true; clearTimeout(timer);
       inspector.removeEventListener('message', onInspector); editor.removeEventListener('message', onEditor);
@@ -65,7 +78,7 @@ function editorJob<R>(request: (id: number, copy: ArrayBuffer) => EditorRequest,
     inspector.addEventListener('error', onFail); editor.addEventListener('error', onFail);
     const copy = input.slice().buffer;
     editor.postMessage(request(id, copy), { transfer: [copy] });
-  });
+  }), () => fail('unreadable'));
 }
 
 export function processFile(input: Uint8Array): Promise<Processed> {
@@ -94,6 +107,16 @@ export function optimiseFile(cleaned: Uint8Array, plan: { remove: number[]; kind
   );
 }
 
+export type Shrunk = { ok: true; bytes: Uint8Array; pageCount: number; notOptimised?: true } | { ok: false; reason: string; notOptimised?: true };
+/** STORY-126: the same cleaned PDF with smaller pictures and nothing in it twice, made in the editor worker. `nothing_to_shrink`: it is as small as it gets. Any other reason is a failure, and the caller keeps the file it had. */
+export function shrinkFile(cleaned: Uint8Array): Promise<Shrunk> {
+  return editorJob<Shrunk>(
+    (id, bytes) => ({ type: 'shrink', id, bytes }), cleaned,
+    (m) => (m.type !== 'shrunk' ? null : { ...(m.ok ? { ok: true as const, bytes: new Uint8Array(m.bytes), pageCount: m.pageCount } : { ok: false as const, reason: m.reason }), ...(m.notOptimised ? { notOptimised: true as const } : {}) }),
+    (reason) => ({ ok: false, reason }),
+  );
+}
+
 /** Which pages of the file as picked are provably blank (pdf/blank.ts), in the editor worker; null when it could not be done. */
 export function readBlank(picked: Uint8Array): Promise<boolean[] | null> {
   return editorJob<{ blank: boolean[] | null }>((id, bytes) => ({ type: 'blank', id, bytes }), picked, (m) => (m.type === 'blanked' ? { blank: m.blank } : null), () => ({ blank: null })).then((r) => r.blank);
@@ -106,7 +129,7 @@ export function readImages(stored: Uint8Array, picked: Uint8Array): Promise<Page
 
 /** One question to the inspector worker, with the same watchdog. */
 function inspectorJob<R>(bytes: Uint8Array, request: (id: number, copy: ArrayBuffer) => InspectorRequest, match: (m: InspectorReply) => R | null): Promise<R | null> {
-  return new Promise((resolve) => {
+  return untilLoaded<R | null>(() => new Promise((resolve) => {
     const { inspector } = start();
     const rid = ++requestId;
     let done = false;
@@ -116,16 +139,16 @@ function inspectorJob<R>(bytes: Uint8Array, request: (id: number, copy: ArrayBuf
       const out = match(m);
       if (out !== null) finish(out);
     };
-    const onFail = (): void => { stop(); finish(null); };
+    const onFail = (e: Event): void => { stop(); finish(notLoaded(e) ? NOT_LOADED : null); };
     const timer = setTimeout(() => { stop(); finish(null); }, WATCHDOG_MS);
-    function finish(r: R | null): void {
+    function finish(r: R | null | typeof NOT_LOADED): void {
       if (done) return;
       done = true; clearTimeout(timer); inspector.removeEventListener('message', onMessage); inspector.removeEventListener('error', onFail); resolve(r);
     }
     inspector.addEventListener('message', onMessage); inspector.addEventListener('error', onFail);
     const copy = bytes.slice().buffer;
     inspector.postMessage(request(rid, copy), { transfer: [copy] });
-  });
+  }), () => null);
 }
 /** The text and shapes of every page, for the classifier; null when the file cannot be read. */
 export function analyseFile(bytes: Uint8Array): Promise<PageLayout[] | null> {

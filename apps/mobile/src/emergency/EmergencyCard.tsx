@@ -105,7 +105,10 @@ export function EmergencyCard({ name, about, card, calm }: { name: string; /** U
   const R = Math.min(calm ? 124 : 150, (width - 2 * inside) / 2);
   const entry = { ...s.entry, ...ink } as const;
   const many = card.allergies.length > 2;
-  const noContact = card.contact.name === '' && card.contact.phone === '';
+  const who = card.contact;
+  const noContact = who.name === '' && who.relationship === '' && who.phone === '';
+  const said = (label: string, value: string) => t('common.labelValue', { label, value });
+  const gap = (label: string, id: string) => <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space[2], marginTop: 2 }}><Text style={quiet}>{label}</Text><Text testID={id} accessibilityLabel={said(label, notRecorded)} style={{ ...s.text, ...ink }}>{notRecorded}</Text></View>;
 
   const nameText = <Whole testID="ec-title" header style={{ ...s.name, ...ink, flexShrink: 1 }} small={s.text}>{name}</Whole>;
   const aboutText = about === null ? null : <Text style={quiet}>{about}</Text>;
@@ -118,11 +121,19 @@ export function EmergencyCard({ name, about, card, calm }: { name: string; /** U
         {(card.allergies.length === 0 ? [notRecorded] : card.allergies).map((x, n) => <Whole key={`${n}-${x}`} style={many ? { ...entry, paddingVertical: 3 } : entry} small={s.text}>{together(x)}</Whole>)}
       </View>
       <View testID="ec-contact" style={{ marginTop: calm ? space[4] : 20 }}>
-        {head(t('emergency.changedContact'), 0)}
+        {head(t('emergency.contactHeading'), 0)}
         {noContact ? <Text testID="ec-contact-name" style={entry}>{notRecorded}</Text> : (
           <>
-            <Text testID="ec-contact-name" style={{ ...s.text, ...ink, marginTop: 2 }}>{card.contact.name === '' ? notRecorded : card.contact.relationship === '' ? card.contact.name : t('look.phone.contact', { name: card.contact.name, relationship: card.contact.relationship })}</Text>
-            <Text testID="ec-contact-phone" style={{ ...s.phone, ...ink, marginTop: space[1] }}>{card.contact.phone === '' ? notRecorded : card.contact.phone}</Text>
+            {/* "Ravi, son" and the number need no label to be understood, so TalkBack alone hears their labels; a part that is missing keeps its label before "Not recorded" (STORY-122) */}
+            {who.name || who.relationship ? (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: 2 }}>
+                {who.name ? <Text testID="ec-contact-name" accessibilityLabel={said(t('emergency.contactName'), who.name)} style={{ ...s.text, ...ink }}>{who.name}</Text> : null}
+                {who.relationship ? <Text testID="ec-contact-relationship" accessibilityLabel={said(t('emergency.relationship'), who.relationship)} style={{ ...s.text, ...ink }}>{who.name ? `, ${who.relationship}` : who.relationship}</Text> : null}
+              </View>
+            ) : null}
+            {who.name ? null : gap(t('emergency.contactName'), 'ec-contact-name')}
+            {who.relationship ? null : gap(t('emergency.relationship'), 'ec-contact-relationship')}
+            {who.phone ? <Text testID="ec-contact-phone" accessibilityLabel={said(t('emergency.phone'), who.phone)} style={{ ...s.phone, ...ink, marginTop: space[1] }}>{who.phone}</Text> : gap(t('emergency.phone'), 'ec-contact-phone')}
           </>
         )}
       </View>

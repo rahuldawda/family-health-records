@@ -14,10 +14,10 @@ const noop = () => {};
 const props = { agreedAt: '2026-12-19T10:00:00Z', policyVersion: 'privacy-v1', onOpenPolicy: noop, onDeleteAccount: noop };
 
 describe('STORY-091 mobile consent settings', () => {
-  it('STORY-091 AC7 shows the date the user agreed (19 Dec 2026) and the policy version', () => {
+  it('STORY-091 AC7 shows the date the user agreed (19 Dec 2026); the version is on the policy page', () => {
     const html = render(<ConsentSettings {...props} />);
-    expect(html).toContain('19 Dec 2026');
-    expect(html).toContain('privacy-v1');
+    expect(html).toContain('You agreed to the privacy policy on 19 Dec 2026.');
+    expect(html).not.toContain('privacy-v1');
   });
 
   it('STORY-091 AC7 has the policy link and the delete-account link as buttons', () => {

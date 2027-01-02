@@ -26,8 +26,9 @@ const at = (html: string, id: string) => html.indexOf(`data-testid="${id}"`);
 describe('STORY-088 CN-7 step 1: what will happen, and the safe choice first', () => {
   const html = screen('explain');
   it('STORY-088 the title and the four things the user is told, in the wording of the design', () => {
-    for (const k of ['title', 'body', 'b1', 'b2', 'b3', 'b4', 'b5', 'b6', 'b7']) expectText(html, cat(`del.${k}`));
-    expect(html).not.toMatch(/papers/i);
+    for (const k of ['title', 'body', 'b4', 'b3', 'b1', 'b5', 'b6', 'b7']) expectText(html, cat(`del.${k}`));
+    expect(html).not.toMatch(/papers/i); expect(html).not.toContain('Your own reports are removed.');
+    const places = ['b4', 'b3', 'b1', 'b5', 'b6', 'b7'].map((k) => html.indexOf(esc(cat(`del.${k}`)))); expect(places, 'the way back comes first').toEqual([...places].sort((a, b) => a - b));
     // the timeline of CONSENT.md C9 stays pinned in numbers: 23 days for live data, 30 days with the backups, 7 days to change one's mind
     expect(cat('del.b3')).toMatch(/\b23 days\b/); expect(cat('del.b3')).toMatch(/\b30 days\b/); expect(cat('del.b4')).toMatch(/\b7 days\b/);
   });

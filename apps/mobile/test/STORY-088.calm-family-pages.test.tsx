@@ -19,7 +19,7 @@ const noop = () => {};
 const sizeOf = (html: string, words: string) => elements(html).find((e) => e.kind === 'Text' && e.text === words)?.props.style.fontSize;
 
 describe('STORY-088 AC13 AC14 Calm sizes on the Family pages (design contract STORY-110 3c)', () => {
-  const list = () => calm(<FamilyScreen role="owner" people={[{ id: 'p', name: 'Nani', age: 76, hasSignIn: false }]} onBack={noop} onOpenPerson={noop} onApprove={noop} onAdd={noop} onInvite={noop} onRoles={noop} onRequests={noop} onLeave={noop} />);
+  const list = () => calm(<FamilyScreen role="owner" people={[{ id: 'p', name: 'Nani', age: 76, hasSignIn: false }]} onBack={noop} onOpenPerson={noop} onApprove={noop} onAdd={noop} onInvite={noop} onRoles={noop} onRequests={noop} onLeave={noop} leaveRequests={1} />);
   it('STORY-088 AC14 the Family list: rows at least 80, name 26, age and chips 20, action rows 80, Add button 64', () => {
     const html = list();
     expect(by(html, 'family-person-p')?.props.style.minHeight).toBe(80);

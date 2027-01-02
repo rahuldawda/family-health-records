@@ -43,7 +43,9 @@ beforeEach(() => {
 async function atReview() {
   vi.stubGlobal('requestAnimationFrame', (f: () => void) => { f(); return 0; });
   vi.stubGlobal('document', { querySelector: () => null, getElementById: () => null, activeElement: null, body: null });
-  vi.stubGlobal('window', { addEventListener: () => {}, removeEventListener: () => {}, setTimeout: () => 0, clearTimeout: () => {} });
+  const listeners = new Map<string, (e: unknown) => void>();
+  vi.stubGlobal('window', { addEventListener: (k: string, f: (e: unknown) => void) => { listeners.set(k, f); }, removeEventListener: (k: string) => { listeners.delete(k); }, setTimeout: () => 0, clearTimeout: () => {} });
+  const drop = (files: unknown[]) => listeners.get('drop')!({ preventDefault: () => {}, dataTransfer: { types: ['Files'], items: [], files } });
   const props = { api: {} as never, token: async () => 't', online: true, children: (x: unknown) => x as never };
   const draw = () => hoisted.runner!.settle(UploadHost, props);
   const pick = async () => { all(await draw(), 'UploadDialog')[0]!.props['onFile'](PDF); };
@@ -56,7 +58,7 @@ async function atReview() {
   const p = async (id: string) => all(await draw(), 'p').filter((n) => n.props['data-testid'] === id).length;
   const note = async () => all(await draw(), 'NotSavedNote');
   const said = async () => ({ notSaved: (await note()).length, maybe: await p('upload-dropped-unsure'), skipped: await p('upload-skipped') });
-  return { draw, open, person, toReview, review, settle, note, said };
+  return { draw, open, person, toReview, review, settle, note, said, drop };
 }
 
 describe('STORY-011 leaving "Check before saving" on the web without saving', () => {
@@ -72,7 +74,7 @@ describe('STORY-011 leaving "Check before saving" on the web without saving', ()
     else if (how === 'the next "Add a report"') await s.open();
     else {
       const files = how === 'a file dropped on the page' ? [PDF] : [PDF, PDF];
-      all(await s.draw(), 'section').find((n) => n.props['data-testid'] === 'upload-dropzone')!.props['onDrop']({ preventDefault: () => {}, dataTransfer: { items: [], files } });
+      await s.draw(); s.drop(files);
     }
     await s.settle();
     if (how === 'a file dropped on the page') { (await s.person())['onCancel'](); await s.settle(); } // the page is not drawn while the flow is open

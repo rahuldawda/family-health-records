@@ -20,7 +20,8 @@ const byCode = new Map(dictEntries.map((e) => [e.code, e] as const));
 export const entryOf = (code: string): DictEntry | undefined => byCode.get(code);
 
 /** Units fold by letter case, white space and the micro sign only (STORY-017 AC-4). */
-export const foldUnit = (s: string): string => s.toLowerCase().replace(/[\u00b5\u03bc]/g, 'u').replace(/\s+/g, '');
+// "lU" is IU with a small L for the capital i: many fonts draw the two alike, and no unit begins so (STORY-124)
+export const foldUnit = (s: string): string => s.toLowerCase().replace(/[\u00b5\u03bc]/g, 'u').replace(/\s+/g, '').replace(/^([mu]?)lu(?=\/)/, '$1iu');
 
 const listed = (e: DictEntry, raw: string): AcceptedUnit | null => {
   const exact = e.accepted_units.find((u) => u.unit === raw);
@@ -108,6 +109,23 @@ export function rangeScaleMismatch(markerCode: string | null, unit: string | nul
   if (f !== null && e.accepted_units.some((u) => u.factor_to_canonical !== null && u.factor_to_canonical !== f && Math.max(u.factor_to_canonical / f, f / u.factor_to_canonical) < (below / min) * (1 - 1e-9))) return true;
   const c = convert(bound);
   return c < min || c >= below;
+}
+
+/**
+ * STORY-124: a mismatch found only by size is no mismatch when the printed unit is the only one that fits. Asked for a row whose unit stands in the unit column of its table, between the value and a
+ * range of two limits with no unit of its own: the column speaks of both. Where size says nothing against it ("open": vitamin B12, total T3), the column decides. Where a limit is too small or too large
+ * for it, every other scale of the test must fit worse: outside the same window, or the whole range outside what the test can be (`possible`, sourced, in the canonical unit).
+ */
+export function rangeKeepsItsUnit(markerCode: string, unit: string | null, refText: string | null, low: number | null, high: number | null, possible: { low: number; high: number } | undefined): boolean {
+  const e = byCode.get(markerCode), row = e && unit !== null ? listed(e, unit) : null, own = row ? converter(row) : null;
+  if (!e?.range_scale || !row || !own || low === null || high === null || low >= high || (refText !== null && ownUnit(e, refText) !== null)) return false;
+  const { min, below } = e.range_scale;
+  if (min === undefined || below === undefined || (own(high) >= min && own(high) < below)) return true;
+  return e.accepted_units.every((u) => {
+    if (sameScale(u, row)) return true;
+    const convert = converter(u);
+    return convert !== null && (convert(high) < min || convert(high) >= below || (possible !== undefined && (convert(high) < possible.low || convert(low) > possible.high)));
+  });
 }
 
 export function normaliseValue(input: NormaliseInput): NormalisedValue {

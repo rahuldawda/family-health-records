@@ -49,18 +49,18 @@ describe('STORY-028 checked values that cannot be drawn', () => {
 });
 
 describe('STORY-028 what counts as not shown', () => {
-  // MCHC is a numeric test outside the core list: dated, in Trends, and never a Home card
-  const mchc = (text: string, date: string | null, flag: string | null) => ({ ...val('MCHC', text, date ?? '2026-01-01', { unit: 'g/dL', flag, ref_low: 32, ref_high: 36, ref_range_text: '32 - 36' }), taken_on: date });
+  // Globulin (made-up numbers) is a numeric test outside the core list: dated, in Trends, and never a Home card
+  const outside = (text: string, date: string | null, flag: string | null) => ({ ...val('GLOBULIN', text, date ?? '2026-01-01', { unit: 'g/dL', flag, ref_low: 32, ref_high: 36, ref_range_text: '32 - 36' }), taken_on: date });
   it('STORY-028 an old Low of a test whose newest value is normal says nothing', async () => {
-    const rows = [mchc('30', '2019-01-01', 'L'), mchc('31', '2023-01-01', 'L'), mchc('34', '2026-01-01', null)];
+    const rows = [outside('30', '2019-01-01', 'L'), outside('31', '2023-01-01', 'L'), outside('34', '2026-01-01', null)];
     expect(buildSummary(rows, opts).notShownFlagged).toBe(0);
     expect(await viewOf(rows)).toEqual({ kind: 'not_shown', flagged: 0 });
   });
   it('STORY-028 a test whose newest value is Low counts once, whatever the older ones were', () => {
-    expect(buildSummary([mchc('30', '2019-01-01', 'L'), mchc('34', '2023-01-01', null), mchc('29', '2026-01-01', 'L')], opts).notShownFlagged).toBe(1);
+    expect(buildSummary([outside('30', '2019-01-01', 'L'), outside('34', '2023-01-01', null), outside('29', '2026-01-01', 'L')], opts).notShownFlagged).toBe(1);
   });
   it('STORY-028 undated values cannot be ordered: each High or Low one counts', () => {
-    expect(buildSummary([mchc('30', null, 'L'), mchc('31', null, 'L'), mchc('34', '2026-01-01', null)], opts).notShownFlagged).toBe(2);
+    expect(buildSummary([outside('30', null, 'L'), outside('31', null, 'L'), outside('34', '2026-01-01', null)], opts).notShownFlagged).toBe(2);
   });
   it('STORY-028 a value whose report was deleted makes neither sentence: the page says what is true of the reports that are left', async () => {
     const gone = [{ ...undatedHigh(), source_deleted: true }, { ...undatedFine(), source_deleted: true }];
@@ -82,7 +82,7 @@ describe('STORY-028 what counts as not shown', () => {
 describe('STORY-028 a High or Low stays until a newer value of that test is judged', () => {
   const ldl = (id: string, text: string, date: string, o: Partial<ChartValue> = {}) => ({ ...val('LDL_C', text, date, { flag: null, ref_low: null, ref_high: 100, ref_range_text: '< 100' }), id, ...o });
   const noRange = { ref_high: null, ref_range_text: null };
-  const mchc = (text: string, date: string, o: Partial<ChartValue> = {}) => ({ ...val('MCHC', text, date, { unit: 'g/dL', flag: null, ref_low: 32, ref_high: 36, ref_range_text: '32 - 36' }), ...o });
+  const outside = (text: string, date: string, o: Partial<ChartValue> = {}) => ({ ...val('GLOBULIN', text, date, { unit: 'g/dL', flag: null, ref_low: 32, ref_high: 36, ref_range_text: '32 - 36' }), ...o });
   it('STORY-028 a newer value with no range on the report does not end an older High: the card keeps the High, with its own date', () => {
     const s = buildSummary([ldl('a', '190', '2026-01-10'), ldl('b', '185', '2026-06-10', noRange)], opts);
     expect(s.outAll.map((c) => [c.code, c.valueText, c.date, c.status])).toEqual([['LDL_C', '190', '2026-01-10', 'high']]);
@@ -100,8 +100,8 @@ describe('STORY-028 a High or Low stays until a newer value of that test is judg
     }
   });
   it('STORY-028 not shown: the same two rules', () => {
-    expect(buildSummary([mchc('30', '2026-01-10'), mchc('31', '2026-06-10', { ref_low: null, ref_high: null, ref_range_text: null })], opts).notShownFlagged).toBe(1);
-    expect(buildSummary([mchc('30', '2026-01-10'), mchc('34', '2026-06-10')], opts).notShownFlagged).toBe(0);
-    for (const [low, fine] of [['a', 'b'], ['b', 'a']] as const) expect(buildSummary([mchc('30', '2026-01-10', { id: low }), mchc('34', '2026-01-10', { id: fine })], opts).notShownFlagged, low).toBe(1);
+    expect(buildSummary([outside('30', '2026-01-10'), outside('31', '2026-06-10', { ref_low: null, ref_high: null, ref_range_text: null })], opts).notShownFlagged).toBe(1);
+    expect(buildSummary([outside('30', '2026-01-10'), outside('34', '2026-06-10')], opts).notShownFlagged).toBe(0);
+    for (const [low, fine] of [['a', 'b'], ['b', 'a']] as const) expect(buildSummary([outside('30', '2026-01-10', { id: low }), outside('34', '2026-01-10', { id: fine })], opts).notShownFlagged, low).toBe(1);
   });
 });

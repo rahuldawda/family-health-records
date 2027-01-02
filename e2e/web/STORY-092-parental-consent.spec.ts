@@ -58,14 +58,13 @@ test.describe('STORY-092 add a child (web)', () => {
     expect(await profilesNamed(KID), 'ticking saves nothing').toBe(0);
   });
 
-  test('STORY-092 AC4 the date of birth cannot be skipped: without it Continue stays disabled and no child step is reached', async ({ page }) => {
+  test('STORY-092 AC4 the date of birth cannot be skipped: without it Continue asks for it and no child step is reached', async ({ page }) => {
     await signInAs(page, 'owner');
     await openFamily(page);
     await page.getByTestId('family-add').click();
     await page.getByTestId('add-name').fill(KID);
-    await expect(page.getByTestId('add-continue')).toHaveAttribute('aria-disabled', 'true');
-    await expect(page.getByTestId('add-reason')).toHaveText('Add a date of birth');
-    await page.getByTestId('add-continue').click({ force: true }); // aria-disabled: Playwright would wait for it to be enabled
+    await page.getByTestId('add-continue').click();
+    await expect(page.getByTestId('add-reason')).toHaveText('Add a date of birth'); await expect(page.getByTestId('add-day')).toBeFocused();
     await expect(page.getByTestId('child-title')).toHaveCount(0);
     await expect(page.getByTestId('agree-title')).toHaveCount(0);
     expect(await profilesNamed(KID)).toBe(0);

@@ -41,6 +41,20 @@ describe('STORY-127 read clearly, or in doubt', () => {
   });
 });
 
+describe('STORY-127 a heading the app does not know (security L3)', () => {
+  const under = (o: Partial<ReviewValue> = {}) => row({ waitReason: 'heading_unknown', digital: true, printedHeading: 'Wellness Panel', ...o });
+  it('STORY-127 its rows are clear only on a digital page, and only when its words can be shown', () => {
+    expect(doubtOf(under())).toBeNull();
+    for (const o of [{ digital: false }, { digital: undefined }, { printedHeading: null }, { printedHeading: ' ' }]) expect(doubtOf(under(o))).toBe('heading');
+    expect([doubtOf(under({ valueOriginal: '<5' })), doubtOf(under({ markerCode: 'HIV', valueOriginal: 'Non-reactive' }))]).toEqual(['sign', 'all']);
+  });
+  it('STORY-127 they come last, each with the heading that must stand above it', () => {
+    const r = rowsOfReport([under({ id: 'a', bbox: [0, 0.1, 1, 0.01] }), row({ id: 'b', bbox: [0, 0.2, 1, 0.01] }), under({ id: 'c', bbox: [0, 0.3, 1, 0.01], printedHeading: null })]);
+    expect(r.clear.map((x) => [x.value.id, x.heading])).toEqual([['b', undefined], ['a', 'Wellness Panel']]);
+    expect(r.closely.map((x) => [x.value.id, x.doubt])).toEqual([['c', 'heading']]);
+  });
+});
+
 describe('STORY-127 how the page knows that a page is digital', () => {
   const DOC = '33333333-3333-4333-8333-333333333333';
   const stored = (n: number) => ({ id: `v${n}`, document_id: DOC, profile_id: 'p1', page_no: n, bbox: null, raw_text: '', marker_code: 'HGB', value_original: '13.8', unit_original: 'g/dL', wait_reason: 'unitless', verification_status: 'pending', origin: 'parser', version: 1 });

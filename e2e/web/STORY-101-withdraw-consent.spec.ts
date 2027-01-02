@@ -90,7 +90,7 @@ test.describe('STORY-101 withdraw consent (web)', () => {
     }
     const o = await newSessionAs(browser, baseURL, 'owner');
     await open(o, own);
-    await expect(o.getByTestId('person-chip')).toHaveText('Has a sign-in');
+    await expect(o.getByTestId('person-chip')).toHaveCount(0);
     await expect(o.getByTestId('person-withdraw')).toHaveCount(0);
     await open(o, waiting);
     await expect(o.getByText('Waiting for the owner to approve')).toBeVisible();

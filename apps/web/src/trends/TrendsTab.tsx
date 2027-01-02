@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { navigate } from '../router.ts';
 import { useTranslation } from 'react-i18next';
 import { keepSign, cardForRow, dayMonthYear, isSigned, markerName, rangeLine, rowsById, presetsWithResults, signedOf, spokenSigned, testGroups, unitWords, type ChartRow, type PresetKey, type Series, type TestEntry } from '@fhr/core';
 import { RowChevron } from '../RowChevron.tsx';
@@ -38,8 +39,8 @@ function Row({ e, calm, row }: { e: TestEntry; calm: boolean; row: ChartRow | un
           : <span className="trends-row-pills" data-testid={`trends-row-status-${e.code}`}><RangeStatus none={!!e.unread} state={e.status} size={size} testId={`trends-row-pill-${e.code}`} sourceDeleted={e.latest.sourceDeleted} /><StatusChip kind="unverified" size={size} testId={`trends-row-${e.code}`} /></span>}
         {range !== null ? <span className="trends-row-range" data-testid={`trends-row-range-${e.code}`}>{wholeUnits(range)}</span> : null}
       </span>
-      <span className="trends-row-count" data-testid={`trends-row-count-${e.code}`}>{t('trends.row.count', { count: e.count })}</span>
-      <span className="trends-row-last" data-testid={`trends-row-last-${e.code}`}>{t('trends.row.last', { date: dayMonthYear(e.lastDate) })}</span>
+      <span className="visually-hidden" data-testid={`trends-row-count-${e.code}`}>{t('trends.row.count', { count: e.count })}</span>
+      <span className="trends-row-last" data-testid={`trends-row-last-${e.code}`}><Spoken spoken={t('trends.row.last', { date: dayMonthYear(e.lastDate) })}>{dayMonthYear(e.lastDate)}</Spoken></span>
       <RowChevron />
     </>
   );
@@ -84,7 +85,7 @@ export function TrendsTab(p: TrendsTabProps) {
   const waitingPanel = p.waiting && p.waiting.count > 0 ? (
     <div className="trends-waiting-panel" data-testid="trends-waiting">
       <p>{t('trends.waiting', { count: p.waiting.count })}</p>
-      {p.waiting.canConfirm && p.waiting.onCheck ? <button type="button" className="btn btn-primary" data-testid="trends-waiting-check" onClick={p.waiting.onCheck}>{t('trends.check')}</button> : null}
+      {p.waiting.canConfirm && p.waiting.onCheck ? <button type="button" className="btn btn-primary" data-testid="trends-waiting-check" onClick={p.waiting.onCheck}>{t('trends.check', { count: p.waiting.count })}</button> : null}
       {!p.waiting.canConfirm && p.waiting.by ? <p data-testid="trends-waiting-by">{t('trends.waitingBy', { name: p.waiting.by })}</p> : null}
     </div>
   ) : null;
@@ -92,7 +93,7 @@ export function TrendsTab(p: TrendsTabProps) {
     return (
       <>
         {waitingPanel}
-        {!waitingPanel && p.emptyKind === 'not_shown' ? <p data-testid="trends-empty-read">{t('summary.notShown')}</p> : null}
+        {!waitingPanel && p.emptyKind === 'not_shown' ? <><p data-testid="trends-empty-read">{t('summary.notShown')}</p><button type="button" className="btn btn-outlined" data-testid="trends-open-reports" onClick={() => navigate('/reports')}>{t('summary.openReports')}</button></> : null}
         {!waitingPanel && p.emptyKind === 'read' ? <p data-testid="trends-empty-read">{t('trends.emptyRead')}</p> : null}
         {!waitingPanel && p.emptyKind === 'none' ? (
           <>

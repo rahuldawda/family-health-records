@@ -9,6 +9,7 @@ import { control, googleButton, icon as iconSize, radius, size, space, type, typ
 import { useColors } from './appearance.tsx';
 import { KeyboardSafe } from './keyboard-safe.tsx';
 import { focusNode } from './upload/focus.ts';
+import { useFocusKey } from './missing.ts';
 import { useWordsRoom } from './text-scale.tsx';
 import { disabledBox } from './disabled-look.ts';
 import { useTitleCap } from './title-cap.ts';
@@ -210,16 +211,20 @@ export function Group({ heading, children, padded, tight }: { /** The look: a he
 export function Field(p: {
   label: string; value: string; onChangeText: (v: string) => void; testID?: string; invalid?: boolean;
   keyboardType?: 'default' | 'numeric' | 'email-address'; autoComplete?: 'name' | 'off'; maxLength?: number; onBlur?: () => void;
+  /** Each new number above 0 puts the focus in the field. */ focusKey?: number;
 }) {
   const c = useColors();
   const [focused, setFocused] = useState(false);
   const sc = useScale();
+  const input = useRef<ComponentRef<typeof TextInput>>(null);
+  const { focusKey } = p;
+  useEffect(() => { if (focusKey) input.current?.focus(); }, [focusKey]);
   return (
     <View style={sc.look ? { marginBottom: space[2] } : null}>
       <Text style={sc.look ? { ...sc.small, color: c.ink2, marginTop: space[5], marginBottom: 6 } : [styles.body, sc.body, { color: c.onSurface, marginBottom: space[1], marginTop: space[3], fontWeight: weight(type.label.weight) }]}>{p.label}</Text>
       <ScrollOverField>
         <TextInput
-          testID={p.testID} accessibilityLabel={p.label} value={p.value} onChangeText={p.onChangeText} keyboardType={p.keyboardType} autoComplete={p.autoComplete} maxLength={p.maxLength} onFocus={() => setFocused(true)} onBlur={() => { setFocused(false); p.onBlur?.(); }} autoCapitalize="none" autoCorrect={false}
+          ref={input} testID={p.testID} accessibilityLabel={p.label} value={p.value} onChangeText={p.onChangeText} keyboardType={p.keyboardType} autoComplete={p.autoComplete} maxLength={p.maxLength} onFocus={() => setFocused(true)} onBlur={() => { setFocused(false); p.onBlur?.(); }} autoCapitalize="none" autoCorrect={false}
           style={{
             minHeight: sc.buttonMin, fontSize: sc.body.fontSize, color: c.onSurface, backgroundColor: c.surfaceContainer, borderRadius: radius.lg, borderWidth: focused || p.invalid ? 2 : 1,
             borderColor: p.invalid ? c.error : focused ? c.primary : c.outline, paddingHorizontal: space[3],
@@ -256,14 +261,16 @@ export const initialsOf = (name: string): string => {
 };
 
 /** One row of a radio list: bold title, optional one-line meaning. A press target that is not a button, so a screen reader reads it as a radio. */
-export function RadioRow({ title, meaning, checked, onPress, testID }: { title: string; meaning?: string; checked: boolean; onPress: () => void; testID?: string }) {
+export function RadioRow({ title, meaning, checked, onPress, testID, focusKey }: { /** Each new number above 0 puts TalkBack focus on it. */ focusKey?: number; title: string; meaning?: string; checked: boolean; onPress: () => void; testID?: string }) {
   const radius = useRadius();
   const c = useColors();
   const flat = useInGroup();
   const sc = useScale();
+  const node = useRef<ComponentRef<typeof View>>(null);
+  useFocusKey(node, focusKey);
   return (
     <TouchableWithoutFeedback accessibilityRole="radio" accessibilityLabel={meaning ? [title, meaning].join('. ') : title} accessibilityState={{ checked }} testID={testID} {...stillPress(onPress)}>
-      <View style={[styles.rowBox, { borderRadius: radius.md }, { minHeight: sc.rowMin }, { borderColor: checked ? c.primary : c.outlineVariant, backgroundColor: checked ? c.primaryContainer : 'transparent' }, flat && styles.flatRow, sc.look && styles.lookRow]}>
+      <View ref={node} style={[styles.rowBox, { borderRadius: radius.md }, { minHeight: sc.rowMin }, { borderColor: checked ? c.primary : c.outlineVariant, backgroundColor: checked ? c.primaryContainer : 'transparent' }, flat && styles.flatRow, sc.look && styles.lookRow]}>
         {sc.look ? <ChoiceMark on={checked} round /> : <View importantForAccessibility="no" style={[styles.mark, sc.calm && styles.markCalm, { borderRadius: sc.calm ? 14 : 12, borderColor: c.primary, backgroundColor: checked ? c.accent : 'transparent' }]} />}
         <View style={styles.flex}>
           <Text style={[styles.body, sc.body, { color: c.onSurface, fontWeight: sc.look ? '400' : weight(type.label.weight), marginBottom: 0 }]}>{title}</Text>

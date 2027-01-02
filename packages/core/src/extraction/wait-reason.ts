@@ -9,8 +9,6 @@ export type FileHold = 'two_people' | 'two_dates' | 'other_sample' | 'page_not_c
 export type WaitReason = NonNullable<ExtractedValue['review_reason']> | HoldReason | FileHold
   /** The name is not one of the app's list (the reader files it under `lookalike`, which also means a name that is easy to mix up). */
   | 'name_unknown'
-  /** The heading above the row is not one the app knows; it is not a heading of old results or of another sample (those are `row_context`). */
-  | 'heading_unknown'
   /** Nothing speaks against the row: the page is a scan, and a scan is never taken without a person. */
   | 'not_digital'
   /** The score was below the floor. */
@@ -23,7 +21,7 @@ export const BY_DOUBT: readonly WaitReason[] = [
   'two_people', 'two_dates', 'other_sample',
   'value_unreadable', 'range_reversed', 'unit_plausibility', 'outside_possible_range', 'two_values',
   'row_context', 'fuzzy', 'ambiguous_label', 'lookalike', 'match_review', 'review_context', 'timing', 'urea_no_range', 'unit', 'unverified_entry', 'unverified_unit',
-  'range_scale', 'range_second_line', 'page_not_certain', 'name_unknown', 'inequality', 'qualifier', 'low_confidence', 'heading_unknown',
+  'range_scale', 'range_second_line', 'page_not_certain', 'name_unknown', 'inequality', 'qualifier', 'far_outside_range', 'low_confidence', 'heading_unknown',
   ...CLEAR_REASONS,
 ];
 /** The one code of a waiting value: of all that apply, the most doubtful, so that a harmless reason never hides a serious one. Null for a value the app took by itself. */
@@ -48,10 +46,10 @@ const REASONS: Record<WaitReason, Doubt | { clearOn: 'any' } | { clearOn: 'digit
   unverified_entry: 'name', lookalike: 'name', fuzzy: 'name', ambiguous_label: 'name', match_review: 'name', review_context: 'name', timing: 'name', urea_no_range: 'name',
   unit: 'fit', unit_plausibility: 'fit', outside_possible_range: 'fit', unverified_unit: 'all', value_unreadable: 'number', inequality: 'sign', qualifier: 'sign',
   range_reversed: 'range', range_scale: 'range', range_second_line: 'range', row_context: 'heading',
-  heading_unknown: 'heading', // clear on a digital page only once the printed heading stands above the group (check-groups.md)
-  page_not_certain: 'all', low_confidence: 'all', two_people: 'all', two_dates: 'all', other_sample: 'all', two_values: 'all',
+  heading_unknown: { clearOn: 'digital', else: 'heading' }, // and only when the heading was kept: it must stand above the group (check-groups.md; security L3, 2 Jan 2027)
+  page_not_certain: 'all', low_confidence: 'all', two_people: 'all', two_dates: 'all', other_sample: 'all', two_values: 'all', far_outside_range: 'all',
 };
-export interface Waiting { waitReason?: string | null; unitOriginal: string | null; valueOriginal?: string | null; markerCode?: string | null; /** The page's own text was read (`text_layer`). Absent: not known, which counts as a scan. */ digital?: boolean }
+export interface Waiting { waitReason?: string | null; unitOriginal: string | null; valueOriginal?: string | null; markerCode?: string | null; printedHeading?: string | null; /** The page's own text was read (`text_layer`). Absent: not known, which counts as a scan. */ digital?: boolean }
 
 /** A result in words that one lost word turns round ("Non-reactive", "Positive"): only words of a urine or a smear test may be ticked in a group. */
 function turnsRound(v: Waiting): boolean {
@@ -67,6 +65,7 @@ export function doubtOf(v: Waiting): Doubt | null {
   const r = REASONS[code as WaitReason];
   if (typeof r === 'string') return r;
   if (r.clearOn === 'digital' && v.digital !== true) return r.else;
+  if (code === 'heading_unknown' && (v.printedHeading ?? '').trim() === '') return 'heading';
   if (/^\s*[<>≤≥]/.test(v.valueOriginal ?? '')) return 'sign'; // one code is stored, and it may hide the sign
   return turnsRound(v) ? 'all' : null;
 }

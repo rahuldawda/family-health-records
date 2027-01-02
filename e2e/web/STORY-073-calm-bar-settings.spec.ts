@@ -10,7 +10,7 @@ import { chooseLookSql } from './support/look.ts';
 let fam: Family;
 test.beforeEach(async () => { requireEnv(); fam = await seedFamily(db(), ['member']); });
 
-/** A long two-word synthetic name, so "Showing: ... (you)" cannot sit beside Settings at 360 px. */
+/** A long two-word synthetic name, so it cannot sit beside Settings at 360 px. */
 const LONG_NAME = 'Lakshmi Narayanan Iyer';
 
 async function calmBar(page: Page, width: number, pct: number, name?: string) {
@@ -20,7 +20,7 @@ async function calmBar(page: Page, width: number, pct: number, name?: string) {
   await page.setViewportSize({ width, height: 740 });
   await signInAs(page, 'member');
   await expect(page.getByTestId('calm-tab-home')).toBeVisible();
-  await expect(page.getByTestId('whose-button')).toContainText(`Showing: ${name ?? WHO.member.name} (you)`);
+  await expect(page.getByTestId('whose-name')).toHaveText(`${name ?? WHO.member.name} (you)`);
   await page.evaluate((p) => { document.documentElement.style.fontSize = `${p}%`; }, pct);
 }
 

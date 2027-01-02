@@ -1,6 +1,6 @@
 // STORY-127: the one form of a row: the name on the paper or a test of the list, with value, unit and range filled in. Made-up values.
 import { describe, expect, it } from 'vitest';
-import { asksSample, checkForm, checkReading, EMPTY_FORM, formTitle, isUnreadable, nameOfRow, needsForm, paperForm, shownForm, unitChoices, type ReviewValue } from '../src/review/index.ts';
+import { answerOf, asksSample, checkForm, checkReading, EMPTY_FORM, formTitle, isUnreadable, nameOfRow, needsForm, paperForm, shownForm, unitChoices, type ReviewValue } from '../src/review/index.ts';
 
 const val = (o: Partial<ReviewValue> = {}): ReviewValue => ({
   id: 'v1', documentId: 'd1', profileId: 'p1', pageNo: 1, bbox: [0.1, 0.1, 0.8, 0.02], rawText: 'MAGNESIUM 2.1 mg/dL 1.8 - 2.6', markerCode: null, printedName: 'MAGNESIUM', printedHeading: null, waitReason: 'name_unknown', version: 3,
@@ -14,10 +14,20 @@ describe('STORY-127 which rows could not be read', () => {
   });
   it('STORY-127 no number, or no name at all, could not be read', () => {
     expect(isUnreadable(val({ valueOriginal: null }))).toBe(true);
-    expect(isUnreadable(val({ printedName: null }))).toBe(true);
+    expect(isUnreadable(val({ printedName: null, rawText: '2.1 mg/dL' }))).toBe(true);
     expect(isUnreadable(listed({ valueOriginal: ' ' }))).toBe(true);
     expect(isUnreadable(listed())).toBe(false); expect(needsForm(listed())).toBe(false);
   });
+});
+
+describe('STORY-127 a row stored before names were kept', () => {
+  const old = val({ printedName: null, waitReason: null });
+  it('STORY-127 has the name from its printed line: it is no empty row, its form is filled in, and it can be ticked', () => {
+    expect([isUnreadable(old), nameOfRow(old), formTitle(old)]).toEqual([false, 'MAGNESIUM', 'test']);
+    expect(paperForm(old)).toMatchObject({ use: 'own', name: 'MAGNESIUM', value: '2.1', unit: 'mg/dL', range: '1.8 - 2.6' });
+    expect(answerOf(old, { kind: 'same' })).toMatchObject({ ok: true, answer: { kind: 'own', body: { p_own_test_name: 'MAGNESIUM' } } });
+  });
+  it('STORY-127 no test is chosen for it', () => { expect(paperForm(val({ printedName: null, rawText: 'HAEMOGLOBIN 2.1 mg/dL' })).markerCode).toBeNull(); });
 });
 
 describe('STORY-127 the name carries the sample when the paper prints it', () => {
@@ -28,7 +38,7 @@ describe('STORY-127 the name carries the sample when the paper prints it', () =>
     expect(nameOfRow(val({ ownTestName: printedName, printedName: 'X', printedSample }))).toBe(name);
   });
   it('STORY-127 a listed test has the name of the list; with no name at all the whole line is shown', () => {
-    expect([nameOfRow(listed({ printedName: 'Hb' })), nameOfRow(val({ printedName: ' ' }))]).toEqual(['Hemoglobin', 'MAGNESIUM 2.1 mg/dL 1.8 - 2.6']);
+    expect([nameOfRow(listed({ printedName: 'Hb' })), nameOfRow(val({ printedName: ' ', valueOriginal: null }))]).toEqual(['Hemoglobin', 'MAGNESIUM 2.1 mg/dL 1.8 - 2.6']);
   });
   it('STORY-127 the sample is asked for while neither the paper nor the name says it', () => {
     const asks = (printedSample: string | null, name: string, use: 'own' | 'listed' = 'own') => asksSample(val({ printedSample }), { use, name });

@@ -4,7 +4,7 @@
 //   AddReportFab({ canAdd?, onOpen?, look? }): nothing with no props (the S5-0b Home seam) and nothing for canAdd false (a viewer); with both, one Pressable testID add-report, role button, label upload.open: Standard an extended button
 //        pinned bottom right, minHeight 56 (size.targetMain), rendered AFTER the scroll content; Calm an outlined full-width button, minHeight 64 (size.targetCalm), in the flow.
 //   UploadSourceSheet({ look, onChooseFile, onChoosePhotos, onCancel }): testID upload-sheet with the title upload.chooseTitle (accessibilityRole header), two rows upload-choose-file (filled, hint upload.chooseHintPhone) and
-//        upload-choose-photos (hint upload.choosePhotosHintPhone), each a Pressable of minHeight 72 (the filled one 64 in Calm), then upload-cancel (text, 48; Calm 64). Nothing else: no camera row, no import row.
+//        upload-choose-photos (hint upload.choosePhotosHint), each a Pressable of minHeight 72 (the filled one 64 in Calm), then upload-cancel (text, 48; Calm 64). Nothing else: no camera row, no import row.
 //   UploadPersonScreen({ people: { id, name, isYou?, waiting? }[], onlyId: string | null, chosen: string | null, look, onChoose, onContinue, onCancel }): title upload.personTitle (header), rows upload-person-<id> (role radio, state
 //        checked, disabled for a waiting child and, when onlyId is set, for every other person), each minHeight 72, "(you)" from family.list.you after the own name; the reason upload.personNeedsConsent on a waiting row,
 //        upload.personOnlyYou when onlyId is set; upload-continue with accessibilityState disabled while chosen is null, the reason upload.chooseFirst beside it.
@@ -14,7 +14,7 @@
 //   UploadReview({ person, result, online, saving, failed, look, onSave, onCancel }): as the web UploadReview with the same ids and keys; Save (upload-save) and Cancel (upload-cancel) are pinned after the scroll content; Save has
 //        minHeight 56 (Calm 64), accessibilityState disabled while offline or saving (never the `disabled` prop: it stays focusable) and, offline, accessibilityHint = upload.offlineSavePhone, which is also shown directly above Save
 //        as upload-offline-reason; the scroll padding at the bottom is at least the Save height + space[4].
-//   UploadSaved({ result, personName, onDone }): the title upload.saved (header), upload-saved-to with upload.savedTo, upload-removed-pages when pages were removed, upload-chip-not-optimised when not optimised,
+//   UploadSaved({ result, personName, onDone }): upload-saved, the title (header): upload.savedTo with the name, upload.saved without one; upload-removed-pages when pages were removed, upload-chip-not-optimised when not optimised,
 //        upload-values-not-read with upload.savedNotRead for a photo or a scan, never a count of values; upload-done.
 //   UploadRefused({ reason, onChooseAnother, onCancel }): title upload.refusedTitle (header; for too_large upload.tooLargeTitle) in upload-refused with data-reason-free props, body upload-refused-body: encrypted upload.refused.encryptedPhone,
 //        heic upload.heicPhone, unsupported_type upload.unsupportedType, too_large upload.tooLargeBodyNoLimit, any other reason upload.refused.cannotOpen; upload-choose-another (56, Calm 64) then upload-cancel; no reason code on screen.
@@ -59,7 +59,7 @@ describe('STORY-001 AC1 UP-1 the sheet: a file or photos, nothing else', () => {
   it('STORY-001 AC1 the title is a header; the two rows are 72 high with their grey lines; the first is the main one', () => {
     expect(by(html, 'upload-sheet')!.text).toContain(cat.chooseTitle); const f = by(html, 'upload-choose-file')!; const p = by(html, 'upload-choose-photos')!;
     for (const r of [f, p]) { expect(r.props.accessibilityRole).toBe('button'); expect(Number(r.props.style.minHeight)).toBeGreaterThanOrEqual(72); expect(r.props.style.height).toBeUndefined(); }
-    expect(f.text).toContain(cat.chooseFile); expect(f.text).toContain(cat.chooseHintPhone); expect(p.text).toContain(cat.choosePhotos); expect(p.text).toContain(cat.choosePhotosHintPhone); expect(f.at).toBeLessThan(p.at);
+    expect(f.text).toContain(cat.chooseFile); expect(f.text).toContain(cat.chooseHintPhone); expect(p.text).toContain(cat.choosePhotos); expect(p.text).toContain(cat.choosePhotosHint); expect(f.at).toBeLessThan(p.at);
   });
   it('STORY-001 AC1 no camera row, no "Import many", no WhatsApp help sheet in this slice', () => {
     for (const id of ['upload-scan', 'upload-camera', 'upload-import-many', 'upload-whatsapp-help']) expect(by(html, id), id).toBeUndefined(); expect(pageText(html)).not.toMatch(/camera|scan|import many|whatsapp help|Adding a PDF from WhatsApp/i);
@@ -73,10 +73,10 @@ describe('STORY-001 AC1 UP-1 the sheet: a file or photos, nothing else', () => {
 describe('STORY-001 UP-2 who is this for (after the pick)', () => {
   const people = [{ id: 'p-asha', name: 'Asha Synthetic', isYou: true }, { id: 'p-ravi', name: 'Ravi Synthetic' }, { id: 'p-kid', name: 'Kavi Synthetic', waiting: true }];
   const draw = (o: Record<string, unknown> = {}) => render(<UploadPersonScreen people={people} onlyId={null} chosen={null} look="standard" onChoose={noop} onContinue={noop} onCancel={noop} {...o} />);
-  it('STORY-001 UP-2 each person is a 72 row with the radio role; the own person first with "(you)"; Continue is disabled with its reason until one is chosen', () => {
+  it('STORY-001 UP-2 each person is a 72 row with the radio role; the own person first with "(you)"; Continue can be pressed, and nothing is asked before that', () => {
     const html = draw(); for (const p of people) { const r = by(html, `upload-person-${p.id}`)!; expect(r.props.accessibilityRole).toBe('radio'); expect(Number(r.props.style.minHeight)).toBeGreaterThanOrEqual(72); }
     expect(by(html, 'upload-person-p-asha')!.text).toContain(fam.you); expect(by(html, 'upload-person-p-asha')!.at).toBeLessThan(by(html, 'upload-person-p-ravi')!.at);
-    expect((by(html, 'upload-continue')!.props.accessibilityState as { disabled?: boolean }).disabled).toBe(true); expect(pageText(html)).toContain(cat.chooseFirst); expect(draw({ chosen: 'p-ravi' })).not.toContain(cat.chooseFirst);
+    expect((by(html, 'upload-continue')!.props.accessibilityState as { disabled?: boolean } | undefined)?.disabled).toBeFalsy(); expect(pageText(html)).not.toContain(cat.chooseFirst); expect(draw({ chosen: 'p-ravi' })).not.toContain(cat.chooseFirst);
   });
   it('STORY-001 UP-2 the chosen row is checked and Continue is live', () => {
     const html = draw({ chosen: 'p-ravi' }); expect((by(html, 'upload-person-p-ravi')!.props.accessibilityState as { checked?: boolean }).checked).toBe(true); expect((by(html, 'upload-continue')!.props.accessibilityState as { disabled?: boolean } | undefined)?.disabled).toBeFalsy();
@@ -119,13 +119,13 @@ describe('STORY-006 AC4 and STORY-007 AC7 UP-7 check before saving', () => {
     expect(by(draw({}, { beforeBytes: 820_000, afterBytes: 310_000 }), 'upload-made-smaller')!.text).toBe(fmt(cat.madeSmaller!, { before: fmt(cat.sizeKb!, { n: '820' }), after: fmt(cat.sizeKb!, { n: '310' }) }));
     expect(by(draw({}, { beforeBytes: 1_049_000, afterBytes: 1_041_000 }), 'upload-made-smaller')!.text).toContain('1.05 MB');
   });
-  it('STORY-006 AC10 not made smaller: the neutral line and no sizes line; a photo: "Saved at its original size." with the no-reading line', () => {
+  it('STORY-006 AC10 not made smaller: the neutral line and no sizes line; a photo: only the no-reading line', () => {
     const n = draw({}, { kind: 'not_optimised', removedPages: 0 }); expect(by(n, 'upload-not-optimised')!.text).toBe(cat.notOptimised); expect(by(n, 'upload-made-smaller')).toBeUndefined();
-    const p = draw({}, { kind: 'photo', removedPages: 0, keptPages: 1 }); expect(by(p, 'upload-photos-as-is')!.text).toBe(cat.photosAsIs); expect(pageText(p)).toContain(cat.noOcrYet); expect(by(p, 'upload-removed-pages')).toBeUndefined();
+    const p = draw({}, { kind: 'photo', removedPages: 0, keptPages: 1 }); expect(by(p, 'upload-photos-as-is')).toBeUndefined(); expect(pageText(p)).toContain(cat.noOcrYet); expect(by(p, 'upload-removed-pages')).toBeUndefined();
   });
-  it.each([[2, 'other'], [1, 'one']])('STORY-007 AC7 %i pages removed: the sentence of the story, then the pages kept; nothing removed: no removed line', (n, form) => {
-    const html = draw({}, { removedPages: n }); expect(by(html, 'upload-removed-pages')!.text).toBe(form === 'one' ? cat.removedPages_one : fmt(cat.removedPages_other!, { count: n })); expect(by(html, 'upload-kept-pages')!.text).toBe(fmt(cat.readyPages_other!, { count: 3 }));
-    expect(by(draw({}, { removedPages: 0 }), 'upload-removed-pages')).toBeUndefined();
+  it.each([[2, '3 pages kept, 2 blank pages removed.'], [1, '3 pages kept, 1 blank page removed.']])('STORY-007 AC7 %i pages removed: one line, "%s"; nothing removed: only the pages kept', (n, line) => {
+    const html = draw({}, { removedPages: n }); expect(by(html, 'upload-kept-pages')!.text).toBe(line); expect(by(html, 'upload-removed-pages')).toBeUndefined();
+    expect(by(draw({}, { removedPages: 0 }), 'upload-kept-pages')!.text).toBe(fmt(cat.readyPages_other!, { count: 3 }));
   });
   it('STORY-007 AC7 no removed-page preview and no value counts in this slice', () => { const h = draw(); expect(h).not.toMatch(/Keep this page|Show removed pages|values were read|value-count/); expect(elements(h).some((e) => e.kind === 'Image')).toBe(false); });
   it('STORY-006 AC4 Save and Cancel are pinned after the scroll content, Save 56 (Calm 64), the scroll padding is at least the Save height and space 4', () => {
@@ -148,8 +148,8 @@ describe('STORY-006 AC4 and STORY-007 AC7 UP-7 check before saving', () => {
 describe('STORY-001 UP-9 saved, and the refusals', () => {
   const R = (o: Record<string, unknown> = {}) => ({ kind: 'made_smaller', beforeBytes: 4_200_000, afterBytes: 1_100_000, keptPages: 3, removedPages: 2, hasText: true, ...o });
   const saved = (r: Record<string, unknown> = {}) => render(<UploadSaved result={R(r) as never} personName="Asha Synthetic" onDone={noop} />);
-  it('STORY-001 UP-9 the title, "Saved to Asha Synthetic\'s reports.", the removed line again, Done; no count of values, ever', () => {
-    const h = saved(); expect(by(h, 'upload-saved')!.text).toBe(cat.saved); expect(by(h, 'upload-saved-to')!.text).toBe(fmt(cat.savedTo!, { name: 'Asha Synthetic' })); expect(by(h, 'upload-removed-pages')!.text).toBe(fmt(cat.removedPages_other!, { count: 2 })); expect(by(h, 'upload-done')).toBeDefined(); expect(h).not.toMatch(/values (were|added)|added to the charts|Check them/);
+  it('STORY-001 UP-9 the title "Saved to Asha Synthetic\'s reports", the removed line, Done; no count of values, ever', () => {
+    const h = saved(); expect(by(h, 'upload-saved')!.text).toBe(fmt(cat.savedTo!, { name: 'Asha Synthetic' })); expect(by(h, 'upload-saved-to')).toBeUndefined(); expect(by(h, 'upload-removed-pages')!.text).toBe(fmt(cat.blankRemoved_other!, { count: 2 })); expect(by(h, 'upload-done')).toBeDefined(); expect(h).not.toMatch(/values (were|added)|added to the charts|Check them/);
   });
   it('STORY-006 AC10 the chip "Not optimised" only when it was not made smaller; a photo or a scan says the app has not read it', () => {
     expect(by(saved({ kind: 'not_optimised', removedPages: 0 }), 'upload-chip-not-optimised')!.text).toContain(cat.notOptimisedChip); expect(by(saved(), 'upload-chip-not-optimised')).toBeUndefined();

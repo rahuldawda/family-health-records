@@ -55,18 +55,6 @@ export function AppearanceGroups() {
         <div className="appearance-rows">{modes.map(([v, words]) => row('mode', v, words, a.mode === v, () => chooseAppearance('mode', { mode: v })))}</div>
       </fieldset>
       {failed('mode')}
-      <p className="note" data-testid="appearance-note">{t('appearance.noteWeb')}</p>
     </>
   );
-}
-
-/** Line 3 of the Settings row: "Green, same as device". */
-export function useAppearanceLine(): string {
-  const { t } = useTranslation();
-  const names = usePaletteNames();
-  const { palette, mode } = useAppearance();
-  return t('appearance.row.value', {
-    palette: names[palette],
-    mode: mode === 'light' ? t('appearance.mode.light') : mode === 'dark' ? t('appearance.mode.dark') : t('appearance.mode.systemInline'),
-  });
 }

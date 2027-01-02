@@ -6,6 +6,7 @@ import { REVIEW_CONFIG, log, openingStep, padHighlight, rowHidden, rowScrollLeft
 import { radius, radius as corners, size, space, typeCalm, typeLook } from '@fhr/ui';
 import { Button, useColors, useScale } from '../kit.tsx';
 import { asText, useRegular, useRadius } from '../regular-sizes.tsx';
+import { SIGN } from '../signs.tsx';
 import { disabledBox } from '../disabled-look.ts';
 import { PageImage } from '../pages/PageImage.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
@@ -168,18 +169,18 @@ export function CropPicture({ state, alt, onRetry, extra, onHidden, onSettled, o
     <View testID="review-crop" accessibilityLabel={t('review.crop.label')} onLayout={(e) => setW(Math.floor(e.nativeEvent.layout.width))}
       style={{ minHeight: min, justifyContent: 'center', borderRadius: radius.md, backgroundColor: c.surfaceContainer, overflow: 'hidden', ...(sc.look ? { borderRadius: corners.mark, borderWidth: 1, borderColor: c.edge } : null) }}>{children}</View>
   );
-  const small = (label: string, testID: string, off: boolean, onPress: () => void) => (
+  const small = (sign: keyof typeof SIGN, label: string, testID: string, off: boolean, onPress: () => void) => (
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: off }} testID={testID} onPress={() => { if (!off) onPress(); }}
       style={{ minHeight: sc.calm ? size.targetCalm : size.target, justifyContent: 'center', paddingHorizontal: space[4], marginRight: space[3], borderWidth: 2, borderRadius: radius.lg, borderColor: c.primary, ...(off ? disabledBox(c, false) : null), ...(sc.look ? { borderWidth: 0, backgroundColor: c.hover } : null) }}>
-      <Text style={[sc.label, { color: off ? (sc.look ? c.ink3 : c.onSurfaceVariant) : c.primary }]}>{label}</Text>
+      <Text style={[sc.label, { color: off ? (sc.look ? c.ink3 : c.onSurfaceVariant) : c.primary }]}>{sc.calm ? label : SIGN[sign]}</Text>
     </Pressable>
   );
   // "Bigger" and "Smaller" are there from the start, off until there is a picture, so that nothing below moves when it arrives; none when there will be no picture
   const off = state.k !== 'ready';
   const zoom = (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: space[2] }}>
-      {small(t('review.crop.bigger'), 'review-crop-bigger', off || step >= STEPS.length - 1, () => setStep((s) => Math.min(STEPS.length - 1, s + 1)))}
-      {small(t('review.crop.smaller'), 'review-crop-smaller', off || step <= 0, () => setStep((s) => Math.max(0, s - 1)))}
+      {small('bigger', t('review.crop.bigger'), 'review-crop-bigger', off || step >= STEPS.length - 1, () => setStep((s) => Math.min(STEPS.length - 1, s + 1)))}
+      {small('smaller', t('review.crop.smaller'), 'review-crop-smaller', off || step <= 0, () => setStep((s) => Math.max(0, s - 1)))}
     </View>
   );
   if (state.k === 'loading') {

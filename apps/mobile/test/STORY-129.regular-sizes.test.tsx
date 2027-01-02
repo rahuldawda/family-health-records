@@ -74,10 +74,10 @@ describe('STORY-129 the sizes of the Android app', () => {
     const choice = (variant: 'setup' | 'settings', calm = false) => <LookChoiceScreen variant={variant} calm={calm} selected={null} onSelect={() => {}} onSubmit={() => {}} />;
     let at = await draw(choice('setup'));
     expect(texts(at('look-choice-calm')).slice(0, 2)).toMatchObject([want(typeCalm.title), want(typeCalm.body)]);
-    expect(texts(at('look-choice-standard')).slice(0, 2)).toMatchObject([want(type.title), want(type.body)]);
+    expect(texts(at('look-choice-standard')).slice(0, 1)).toMatchObject([want(type.title)]); // no line under the name (STORY-122)
     resetRender();
     at = await draw(<LookSizes calm><ScaleProvider scale="calm">{choice('settings', true)}</ScaleProvider></LookSizes>);
-    for (const id of ['look-choice-calm', 'look-choice-standard']) expect(texts(at(id)).slice(0, 2), id).toMatchObject([want(typeCalm.body), want(typeCalm.body)]);
+    for (const [id, lines] of [['look-choice-calm', 2], ['look-choice-standard', 1]] as const) expect(texts(at(id)).slice(0, lines), id).toMatchObject(Array.from({ length: lines }, () => want(typeCalm.body)));
   });
   it('STORY-129 AC5 no component writes a text size as a number', () => {
     const src = join(import.meta.dirname, '../src');

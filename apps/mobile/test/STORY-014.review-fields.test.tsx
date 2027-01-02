@@ -32,8 +32,8 @@ describe('STORY-014 AC-2 VR-3 the typed value on Android', () => {
     expect(input.kind).toBe('TextInput');
     expect(['decimal-pad', 'numeric']).toContain(input.props.keyboardType);
     expect(input.props.importantForAutofill).toBe('no'); expect(input.props.autoComplete).toBe('off');
-    expect(input.props.accessibilityLabel).toBe('Value');
-    expect(pageText(html)).toContain('Type what is printed on your paper.');
+    expect(input.props.accessibilityLabel).toBe('Value on the paper');
+    expect(pageText(html)).not.toContain('Type what is printed on your paper.');
     expect(elements(html).find((e) => e.id === 'review-change')!.props.accessibilityViewIsModal).toBe(true);
   });
   it('STORY-014 AC-8 the unit rows are the dictionary\'s units for the test, one row each with the id review-change-unit-<unit>, the read unit selected; each row is 56 dp or more', async () => {

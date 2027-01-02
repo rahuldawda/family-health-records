@@ -14,18 +14,18 @@ tags:
 - tapOn:
     id: signin-google
 - runFlow: subflows/about-you.yaml
-# AC1: CM-1 is the first screen after FS-1, nothing is chosen, Continue waits and says why
+# AC1: CM-1 is the first screen after FS-1, nothing is chosen, and Continue asks for a choice
 - extendedWaitUntil:
     visible:
       id: look-title
     timeout: 30000
-- assertVisible: "How would you like the app to look?"
+- assertVisible: "Choose a look"
 - scrollUntilVisible:
     element:
-      text: "Calm (simple, large)"
+      text: "Calm"
     direction: DOWN
     timeout: 20000
-- assertVisible: "Calm (simple, large)"
+- assertVisible: "Calm"
 - scrollUntilVisible:
     element:
       text: "Standard"
@@ -35,6 +35,10 @@ tags:
 - assertNotVisible: "Selected"
 - assertNotVisible:
     id: home-title
+- assertNotVisible:
+    id: look-reason
+- tapOn:
+    id: look-submit
 - assertVisible:
     id: look-reason
     text: "Choose one to continue"
@@ -79,7 +83,7 @@ tags:
     timeout: 30000
 - assertNotVisible:
     id: look-title
-# AC3 AC5: Home, Settings, How the app looks (two taps), switch to Standard, Save, back on Home without signing in again
+# AC3 AC5: Home, Settings, Appearance (two taps), switch to Standard, Save, back on Home without signing in again
 - tapOn:
     id: settings-open
 - scrollUntilVisible:

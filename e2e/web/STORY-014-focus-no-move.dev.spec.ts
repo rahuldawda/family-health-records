@@ -11,7 +11,7 @@ test.beforeEach(() => { requireEnv(); });
 const look = (page: Page) => page.evaluate(() => {
   const field = document.querySelector('[data-testid="review-change-value"]')!;
   const s = getComputedStyle(field);
-  return { height: field.getBoundingClientRect().height, below: document.querySelector('[data-testid="review-change-hint"]')!.getBoundingClientRect().top - document.querySelector('[data-testid="review-change-title"]')!.getBoundingClientRect().top, border: s.borderTopWidth, shadow: s.boxShadow, colour: s.borderTopColor };
+  return { height: field.getBoundingClientRect().height, below: document.querySelector('label[for="review-change-sign"]')!.getBoundingClientRect().top - document.querySelector('[data-testid="review-change-title"]')!.getBoundingClientRect().top, border: s.borderTopWidth, shadow: s.boxShadow, colour: s.borderTopColor };
 });
 
 for (const calm of [false, true]) {

@@ -10,7 +10,7 @@ export function InviteOnlyScreen({ onBack, onUseInviteLink }: { onBack: () => vo
       <PageTitle testId="invite-only-title">{t('signin.inviteOnly.title')}</PageTitle>
       <p>{t('signin.inviteOnly.body')}</p>
       <p>{t('signin.inviteOnly.saved')}</p>
-      <InviteLinkField onUseInviteLink={onUseInviteLink} />
+      <InviteLinkField onUseInviteLink={onUseInviteLink} asked />
       <button type="button" className="btn btn-primary" data-testid="invite-only-back" onClick={onBack}>{t('common.back')}</button>
     </main>
   );
