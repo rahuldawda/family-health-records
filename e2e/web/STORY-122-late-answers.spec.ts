@@ -9,10 +9,10 @@ import { T, docOf, seedReviewWorld, type World } from './support/review.ts';
 test.beforeEach(() => { requireEnv(); test.setTimeout(120_000); });
 
 const SAVE = '/rest/v1/rpc/set_my_person_choice';
-interface Who { id: string; name: string; doc: string }
+interface Who { id: string; name: string; doc: string; /** The ids of the values of that person. */ values: string[] }
 const people = (w: World): { first: Who; second: Who } => ({
-  first: { id: w.fam.owner.profileId, name: w.fam.owner.name, doc: docOf(w, 'A') },
-  second: { id: w.fam.members.member!.profileId, name: w.fam.members.member!.name, doc: w.memberOwn!.docs.A.id },
+  first: { id: w.fam.owner.profileId, name: w.fam.owner.name, doc: docOf(w, 'A'), values: Object.values(w.data.ids) },
+  second: { id: w.fam.members.member!.profileId, name: w.fam.members.member!.name, doc: w.memberOwn!.docs.A.id, values: Object.values(w.memberOwn!.ids) },
 });
 
 /** Holds every read about one person (by the id in its address or body) until `release`, which resolves when each held read has been answered or given up by the page. */
@@ -37,7 +37,7 @@ async function watchForMix(page: Page, name: string, other: string): Promise<() 
     const seen: string[] = [];
     (window as unknown as { __mix: string[] }).__mix = seen;
     const look = () => {
-      const says = [...document.querySelectorAll('[data-testid="whose-button"], [data-testid="review-person"]')].some((e) => (e.textContent ?? '').includes(n));
+      const says = [...document.querySelectorAll('[data-testid="whose-button"], [data-testid="review-person"], [data-testid="check-about"]')].some((e) => (e.textContent ?? '').includes(n));
       const drawn = document.querySelector(o);
       if (says && drawn) seen.push(drawn.getAttribute('data-testid') ?? '');
     };
@@ -103,16 +103,22 @@ test('STORY-122 AC13 "Values to check": the first person\'s answers come after t
   await expect.poll(hold.held, 'a read for the first person is under way').toBeGreaterThan(0);
   // this page has no list of people: Back to Home, the other person, and here again
   await T(page, 'review-back').click();
-  const mixed = await watchForMix(page, second.name, `[data-testid="review-report-${first.doc}"]`);
+  // the second person has one report that waits, so "Check them" opens its page (STORY-127); the first person's would be seen as a report of the list, or as rows
+  const ofFirst = [`[data-testid="review-report-${first.doc}"]`, ...first.values.map((id) => `[data-testid="check-row-${id}"]`)].join(', ');
+  const ofSecond = second.values.map((id) => `check-row-${id}`);
+  const rows = () => page.locator('li[data-testid^="check-row-"]').evaluateAll((e) => e.map((x) => x.getAttribute('data-testid')));
+  const mixed = await watchForMix(page, second.name, ofFirst);
   await openSheet(page);
   await pickPerson(page, second.id, second.name);
   await T(page, 'summary-waiting-check').click();
-  await expect(T(page, `review-report-${second.doc}`)).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/values-to-check/report/${second.doc}$`));
+  await expect.poll(rows).toEqual(ofSecond);
   await hold.release();
   await page.waitForTimeout(500); // the thing tested: what the page does after the late answers
-  await expect(T(page, 'review-person')).toContainText(second.name);
-  await expect(T(page, `review-report-${second.doc}`)).toBeVisible();
-  await expect(T(page, `review-report-${first.doc}`)).toHaveCount(0);
+  await expect(page).toHaveURL(new RegExp(`/values-to-check/report/${second.doc}$`));
+  await expect(T(page, 'check-about')).toContainText(second.name);
+  expect(await rows()).toEqual(ofSecond);
+  await expect(page.locator(ofFirst)).toHaveCount(0);
   expect(await mixed()).toEqual([]);
 });
 

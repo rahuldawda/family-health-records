@@ -23,8 +23,27 @@ async function open(page: Page, w: CheckAllWorld): Promise<void> {
   await expect(T(page, 'check-bar')).toBeVisible({ timeout: 45_000 });
 }
 const drawn = (page: Page) => expect(page.locator('[data-testid^="check-picture-loading-"]')).toHaveCount(0, { timeout: 60_000 });
-/** Every row of a group is brought onto the screen, as a person scrolls through it. */
-async function lookAt(page: Page, ids: string[]): Promise<void> { for (const id of ids) { await T(page, `check-row-${id}`).scrollIntoViewIfNeeded(); await page.waitForTimeout(40); } }
+/**
+ * Every row of a group is brought onto the screen, both its ends, clear of the save bar, as a person scrolls through it; then the page must say that it was seen. Not Playwright's scrollIntoViewIfNeeded: in WebKit it leaves a row
+ * behind the save bar (it knows nothing of the page's scroll margin), and such a row is rightly not seen. When a row is not seen, the error says what the page had: where the row, the bar and the window are, and its picture.
+ */
+async function lookAt(page: Page, ids: string[]): Promise<void> {
+  for (const id of ids) {
+    const at = await T(page, `check-row-${id}`).evaluate(async (row) => {
+      const frame = () => new Promise<void>((done) => { requestAnimationFrame(() => requestAnimationFrame(() => done())); });
+      const bar = document.querySelector('[data-testid="check-bar"]')!;
+      // what lies over the foot of the window: the save bar where it stays, and a phone's tabs
+      const tabs = document.querySelector('.appnav, .calm-tabs')?.getBoundingClientRect().top ?? innerHeight;
+      const foot = () => Math.min(innerHeight, tabs > innerHeight / 2 ? tabs : innerHeight, getComputedStyle(bar).position === 'sticky' ? bar.getBoundingClientRect().top : innerHeight);
+      scrollBy(0, row.getBoundingClientRect().top - 4); await frame();
+      scrollBy(0, row.getBoundingClientRect().bottom - foot() + 4); await frame();
+      const box = row.getBoundingClientRect(); const picture = row.querySelector('[data-testid^="check-picture-"]');
+      return { top: Math.round(box.top), bottom: Math.round(box.bottom), foot: Math.round(foot()), window: [innerWidth, innerHeight], visible: document.visibilityState, observer: typeof IntersectionObserver,
+        picture: picture?.getAttribute('data-testid') ?? 'none', fit: picture?.getAttribute('data-fit') ?? 'none' };
+    });
+    await expect(T(page, `check-row-${id}`), `the row was on the screen, and the page must say so: ${JSON.stringify(at)}`).toHaveAttribute('data-seen', 'true');
+  }
+}
 const few = (r: CheckRowSpec): boolean => ['HGB', 'RBC', 'HCT', 'LDL_C', 'VITB12'].includes(r.code) || r.name === 'MAGNESIUM' || r.name === 'SPECIFIC GRAVITY';
 const idOf = (w: CheckAllWorld, name: string): string => w.rows.find((r) => r.name === name || r.code === name)!.id;
 const count = async (sql: string): Promise<number> => Number((await db().rows(sql))[0]![0]);
@@ -88,7 +107,7 @@ test('STORY-127 the last rows: "All values checked." and the report', async ({ p
 
 test('STORY-127 "Fix" and "Choose test": one form, filled in; the row comes back ticked, at the same place', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  const w = await world();
+  const w = await world({ take: (r) => r.page <= 2 });
   await open(page, w); await drawn(page);
   const id = w.newTests.find((x) => w.rows.find((r) => r.id === x)!.name === 'CREATINE KINASE')!;
   await T(page, `check-fix-${id}`).scrollIntoViewIfNeeded();
@@ -129,6 +148,7 @@ test('STORY-127 the paper does not say if it is blood or urine: the row and its 
   await expect(page.locator('[data-testid^="check-sample-"]')).toHaveCount(1);
   await expect(T(page, `check-name-${serum!}`)).toHaveText('CALCIUM'); await expect(T(page, `check-name-${urine!}`)).toHaveText('CALCIUM, urine');
   await expect(T(page, `check-sample-${id}`)).toContainText('Blood or urine? If your paper says, add it to the name.');
+  await expect(T(page, `check-fix-${id}`)).toHaveText('Fix'); await expect(T(page, `check-fix-${serum!}`)).toHaveText('Choose test');
   await shot(page, 'laptop-1440-sample');
   await T(page, `check-fix-${id}`).click();
   await expect(T(page, 'row-form-sample')).toBeVisible();
@@ -189,18 +209,26 @@ test('STORY-127 leaving with ticks asks: Stay, Save, or leave without saving', a
   await T(page, 'check-leave-save').click();
   await expect(page).toHaveURL(/\/reports$/);
   expect(await statusOf(db(), idOf(w, 'LDL_C'))).toBe('confirmed');
+  // signing out asks nothing, and the address keeps no report (security-s127, 1)
+  await T(page, 'nav-home').click(); await T(page, 'review-card-check').click();
+  await expect(page).toHaveURL(new RegExp(`/values-to-check/report/${w.documentId}$`));
+  await T(page, `check-tick-${idOf(w, 'VITB12')}`).check();
+  await T(page, 'account-open').click(); await T(page, 'account-signout').click();
+  await expect(T(page, 'signin-google')).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe('/');
+  await expect(T(page, 'check-leave-title')).toHaveCount(0);
 });
 
 test('STORY-127 a missing value: the page with ticks beside the rows that are there, typed in, saved at once, and never twice without asking', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  const w = await world();
+  const w = await world({ take: (r) => r.page === 3 });
   await open(page, w); await drawn(page);
   await T(page, `check-tick-${w.newTests[0]!}`).check();
   await T(page, 'check-missing').click();
+  for (let n = 1; n < w.rows[0]!.page; n++) await T(page, 'missing-page-next').click();
   await expect(T(page, 'missing-title')).toHaveText('Add a missing value');
   await expect(T(page, 'missing-page-tick').first()).toBeVisible({ timeout: 20_000 });
   const pageOfIron = w.rows.find((r) => r.heading === MISSED.heading)!.page;
-  for (let n = 1; n < pageOfIron; n++) await T(page, 'missing-page-next').click();
   await expect(T(page, 'missing-page-number')).toHaveText(`Page ${pageOfIron} of ${w.pages}`);
   await T(page, 'missing-test').fill('Zyxin, Serum');
   await expect(T(page, 'missing-test-line')).toHaveText('Not in the list. We keep it with this name.');
@@ -245,19 +273,22 @@ test('STORY-127 a missing value from the report itself, and "Typed by hand" on t
 for (const [name, width, height, calm] of [['1366x650', 1366, 650, false], ['phone', 390, 844, false], ['calm', 390, 844, true], ['320', 320, 640, false]] as const) {
   test(`STORY-127 ${name}: nothing runs out of the window, the letters of the paper are large enough, and nothing is hidden behind the save bar`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    const w = await world({ calm });
+    // the whole report in Calm and in the narrowest window; the narrowest is measured at the two other widths as well. The others have the rows of the first page
+    const whole = calm || name === '320' || SHOTS !== undefined;
+    const w = await world({ calm, ...(whole ? {} : { take: (r) => r.page === 1 }) });
     await open(page, w); await drawn(page);
     await shot(page, `${name}-top`);
     await expectNoHorizontalOverflow(page, name);
+    if (name === '320') for (const size of [{ width: 390, height: 844 }, { width: 1366, height: 650 }, { width, height }]) { await page.setViewportSize(size); await expectNoHorizontalOverflow(page, `the whole report at ${size.width}`); }
     const size = calm ? 3 : width >= 960 ? 8 : 5;
     expect(await T(page, 'check-group-1').locator('li').count()).toBe(size);
     await lookAt(page, w.clear.slice(0, size));
-    await expect(T(page, 'check-group-button-1')).toHaveText(`All ${size} are the same: tick them`);
+    if (!calm) await expect(T(page, 'check-group-button-1')).toHaveText(`All ${size} are the same: tick them`);
     await T(page, 'check-group-button-1').scrollIntoViewIfNeeded();
     await shot(page, `${name}-group`);
     await T(page, `check-fix-${w.newTests[3]!}`).focus();
-    const under = await T(page, `check-fix-${w.newTests[3]!}`).evaluate((e) => { const r = e.getBoundingClientRect(); return !e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); });
-    expect(under).toBe(false);
+    // polled: WebKit scrolls to what has the focus from a timer
+    await expect.poll(() => T(page, `check-fix-${w.newTests[3]!}`).evaluate((e) => { const r = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }), 'the button with the focus is not behind the save bar').toBe(true);
     await shot(page, `${name}-new`);
     if (name !== '320') await expectNoAxeViolations(page, name);
     await T(page, `check-fix-${w.newTests[3]!}`).click();
@@ -266,6 +297,54 @@ for (const [name, width, height, calm] of [['1366x650', 1366, 650, false], ['pho
     await expectNoHorizontalOverflow(page, `${name} form`);
     await T(page, 'row-form-cancel').click();
     await expect(T(page, 'row-form-title')).toHaveCount(0);
+  });
+}
+
+for (const [width, height, size] of [[1366, 650, 8], [390, 844, 5]] as const) {
+  test(`STORY-127 ${width}: when the values come late, the pictures are drawn for the room there really is: a row is on one line where it fits, and in its group`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const w = await world({ take: (r) => r.page === 1 });
+    await signInAs(page, 'owner');
+    await page.route((u) => u.pathname.endsWith('/rest/v1/lab_values') && u.search.includes('document_id=eq.'), async (r) => { await new Promise((done) => { setTimeout(done, 1_000); }); await r.continue(); });
+    await page.goto(`/values-to-check/report/${w.documentId}`);
+    await expect(T(page, 'check-loading')).toBeVisible(); // the page is there before its values
+    await expect(T(page, 'check-bar')).toBeVisible({ timeout: 45_000 }); await drawn(page);
+    const strips = await page.locator('button[data-testid^="check-picture-"]').evaluateAll((all) => all.map((b) => ({ id: b.getAttribute('data-testid'), drawnFor: Number(b.getAttribute('data-width')), room: Math.floor(b.parentElement!.getBoundingClientRect().width),
+      lines: new Set([...b.querySelectorAll('.check-strip-line:last-of-type .picture-cut')].map((c) => Math.round(c.getBoundingClientRect().top))).size })));
+    expect(strips).toHaveLength(w.rows.length);
+    for (const x of strips) { expect(x.drawnFor, `${x.id} is drawn for the room it has`).toBe(x.room); if (width > 960) expect(x.lines, `${x.id} is on one line`).toBe(1); }
+    await lookAt(page, w.clear.slice(0, size));
+    await expect(T(page, 'check-group-button-1')).toHaveText(`All ${size} are the same: tick them`);
+  });
+}
+
+for (const [name, calm, percent, least] of [['Calm', true, 100, 18], ['200% text', false, 200, 24]] as const) {
+  test(`STORY-127 390 wide, ${name}: a row whose printed letters are too small to read is not in the group tick; it has its own, and a way to see it larger`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const w = await world({ calm, take: (r) => ['RBC', 'MCV', 'MCH'].includes(r.code) });
+    await open(page, w);
+    await page.evaluate((pct) => { document.documentElement.style.fontSize = `${pct}%`; window.dispatchEvent(new Event('resize')); }, percent);
+    await drawn(page);
+    const letter = async (id: string): Promise<number> => Number(await T(page, `check-picture-${id}`).getAttribute('data-letter'));
+    const small = idOf(w, 'RBC'); const others = [idOf(w, 'MCV'), idOf(w, 'MCH')];
+    await expect.poll(() => letter(small)).toBeLessThan(least);
+    for (const id of others) expect(await letter(id), id).toBeGreaterThanOrEqual(least);
+    // what is drawn is as large as the box allows, not the whole row squeezed into one line
+    expect(await letter(small)).toBeGreaterThan(least / 2);
+    await expect(T(page, 'check-group-button-1')).toHaveText('Look at all 3 rows first');
+    await lookAt(page, w.clear);
+    await expect(T(page, 'check-group-button-1')).toHaveText('The other 2 are the same: tick them');
+    await T(page, `check-row-${small}`).scrollIntoViewIfNeeded();
+    await shot(page, calm ? 'calm-too-small' : 'phone-200-too-small');
+    await T(page, 'check-group-button-1').click();
+    for (const id of others) await expect(T(page, `check-tick-${id}`)).toBeChecked();
+    await expect(T(page, `check-tick-${small}`)).not.toBeChecked();
+    await expectNoHorizontalOverflow(page, name);
+    await T(page, `check-open-page-${small}`).click();
+    await expect(T(page, 'row-view-page').getByTestId('page-highlight')).toBeVisible({ timeout: 20_000 });
+    await T(page, 'row-view-back').click();
+    await T(page, `check-tick-${small}`).check();
+    await expect(T(page, 'check-count')).toHaveText('3 ticked, 0 left');
   });
 }
 

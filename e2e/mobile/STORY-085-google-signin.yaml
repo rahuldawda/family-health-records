@@ -50,10 +50,10 @@ tags:
     text: "This app is invite-only"
 - scrollUntilVisible:
     element:
-      text: "Ask your family for an invite link"
+      text: "Ask your family for an invite link."
     direction: DOWN
     timeout: 20000
-- assertVisible: "Ask your family for an invite link"
+- assertVisible: "Ask your family for an invite link."
 - assertNotVisible:
     id: home-title
 - tapOn: "Back"
