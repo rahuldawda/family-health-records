@@ -89,7 +89,9 @@ html[data-phone] .look-phone-results > .look-open-note { margin: calc(var(--spac
 html[data-phone] .look-trends { container-type: inline-size; gap: var(--space-6); }
 html[data-phone] .look-cell > .look-chart { overflow: hidden; min-width: 0; }
 html[data-phone] .look-trends__all { min-height: 48px; }
-html[data-phone] .look-icon-button { width: 48px; height: 48px; margin: -12px; margin-inline-start: -8px; } /* "?": a finger's size, without moving the heading */
+/* "?": a finger's size. Its heading is as high, and gives that room back above, so the button lies on no row */
+html[data-phone] .look-icon-button { width: 48px; height: 48px; margin-inline: -8px -12px; }
+html[data-phone] .look-heading:has(> .look-about) { min-height: 48px; margin-block: -12px 0; padding-block: 0; }
 html[data-phone] .look-find { display: grid; gap: 6px; width: auto; margin-block-end: var(--space-5); }
 html[data-phone] .look-find > label { font-size: var(--look-quiet-size); line-height: var(--look-quiet-line); color: var(--color-ink2); }
 html[data-phone] .look-find > .look-icon { display: none; }

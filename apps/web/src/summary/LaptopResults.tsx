@@ -60,8 +60,10 @@ export function LaptopResults(p: LaptopResultsProps) {
   const label = (r: HomeRow) => {
     const c = r.card; if (c.signed) return cardLabel(c, env);
     const out = g.out.includes(r); const other = g.other.includes(r);
-    const words = [r.shortName, c.unverified ? t('status.unverified') : '', c.sourceDeleted ? t('status.sourceDeleted') : '', r.older && (out || other) ? t('look.older', { date: env.formatDate(r.date) }) : '', value(r), c.unit, other ? why(r) : rangeWords(c), out ? word(r) : '', out || other ? '' : t('status.inRange')];
-    return [words.filter((x) => x !== '').join(' '), rowContext(c, r.shortName, env)].join(', ');
+    const paper = reportNote(c, env) ?? ''; const newer = newerSentence(c, env) ?? '';
+    const words = [r.shortName, c.unverified ? t('status.unverified') : '', c.sourceDeleted ? t('status.sourceDeleted') : '', out || other ? paper : '', r.older && (out || other) ? t('look.older', { date: env.formatDate(r.date) }) : '', value(r), c.unit, other ? why(r) : rangeWords(c), out ? word(r) : '', out || other ? '' : paper, newer, out || other ? '' : t('status.inRange')];
+    // what the paper says and the newer result stand in the row, so they are said with its words and not once more after them
+    return [words.filter((x) => x !== '').join(' '), rowContext({ ...c, reportedText: null, newer: undefined }, r.shortName, env)].join(', ');
   };
   /** One stop for Tab in each list: the chosen row, else its first. */
   const option = (r: HomeRow, list: readonly HomeRow[]) => ({
