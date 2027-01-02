@@ -88,7 +88,9 @@ for (const look of LOOKS) {
       await open(page, look, 1280, 320);
       for (const id of ['sidebar-toggle', 'account-open']) await expect(T(page, id)).toBeInViewport({ ratio: 1 });
       const last = T(page, look === 'calm' ? 'calm-tab-trends' : 'nav-more');
-      await last.focus(); await expect(last).toBeInViewport({ ratio: 1 });
+      // scrolled as a hand does it: on focus alone Firefox leaves a row that is already half in view where it is
+      await last.scrollIntoViewIfNeeded(); await expect(last).toBeInViewport({ ratio: 1 });
+      for (const id of ['sidebar-toggle', 'account-open']) await expect(T(page, id), 'it stays while the rows scroll').toBeInViewport({ ratio: 1 });
       await page.setViewportSize({ width: 1280, height: 800 });
       await page.evaluate(() => { document.documentElement.style.fontSize = '130%'; });
       await expectNoHorizontalOverflow(page, `${look} at 130% text`);
