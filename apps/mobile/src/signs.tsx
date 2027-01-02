@@ -1,6 +1,6 @@
 // A line only TalkBack reads, and the buttons whose sign is enough to see (STORY-122).
 import type { ReactNode } from 'react';
-import { Text } from 'react-native';
+import { Text } from './text.tsx';
 import { Button, useScale } from './kit.tsx';
 
 /** STORY-122: what the eye needs no words for, kept for TalkBack: a line of one point that is announced when it changes. */
