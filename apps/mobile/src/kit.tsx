@@ -55,6 +55,9 @@ export function useScale() {
   } as const;
 }
 
+/** A switched-off button of the look has no line, but the room of the line it has when it works: nothing beside or below it moves. */
+const noLine = (side: number) => ({ paddingVertical: space[2] + 1, paddingHorizontal: side + 1 });
+
 const weight = (w: number) => String(w) as TextStyle['fontWeight'];
 /** Titles and headings of Calm are bold, as they were before STORY-132; `useScale` gives only sizes. */
 const calmBold = { fontWeight: weight(typeCalm.title.weight) };
@@ -338,7 +341,7 @@ export function Button({ kind, mark, google, between, label, onPress, testID, di
     <Pressable
       ref={(node) => { ref.current = node; focusRef?.(node); }} accessibilityRole="button" accessibilityLabel={spoken ?? label} accessibilityHint={hint} accessibilityState={{ disabled: disabled ?? false }} testID={testID}
       {...stillPress(disabled && !pressWhenDisabled ? undefined : onPress)}
-      style={[styles.button, { borderRadius: radius.lg }, { minHeight: row ? sc.rowMin : compact && !sc.calm ? size.target : sc.buttonMin, flexDirection: 'row', backgroundColor: bg, borderColor: kind === 'text' ? 'transparent' : kind === 'outlined' && !danger ? c.outline : accent }, kind === 'outlined' ? { borderWidth: strong ? 2 : 1.5, ...(strong ? { borderColor: accent } : null) } : null, flush ? { paddingHorizontal: 0 } : null, tight ? { marginTop: 0 } : null, sc.look ? { borderWidth: 0, paddingVertical: space[2], paddingHorizontal: flush ? 0 : space[4], ...(disabled && kind !== 'text' ? { backgroundColor: c.hover } : google ? { borderWidth: 1, borderColor: googleButton.line } : kind !== 'text' && !filled ? lineBox(c) : null) } : off]}
+      style={[styles.button, { borderRadius: radius.lg }, { minHeight: row ? sc.rowMin : compact && !sc.calm ? size.target : sc.buttonMin, flexDirection: 'row', backgroundColor: bg, borderColor: kind === 'text' ? 'transparent' : kind === 'outlined' && !danger ? c.outline : accent }, kind === 'outlined' ? { borderWidth: strong ? 2 : 1.5, ...(strong ? { borderColor: accent } : null) } : null, flush ? { paddingHorizontal: 0 } : null, tight ? { marginTop: 0 } : null, sc.look ? { borderWidth: 0, paddingVertical: space[2], paddingHorizontal: flush ? 0 : space[4], ...(disabled && kind !== 'text' ? { backgroundColor: c.hover, ...(google || !filled ? noLine(flush ? 0 : space[4]) : null) } : google ? { borderWidth: 1, borderColor: googleButton.line } : kind !== 'text' && !filled ? lineBox(c) : null) } : off]}
     >
       {mark && sc.look ? <View style={{ marginRight: space[2] }}>{mark}</View> : null}
       {icon ? <Text importantForAccessibility="no" accessibilityElementsHidden style={[styles.buttonText, sc.label, { color: fg, marginRight: space[2] }]}>{icon}</Text> : null}
