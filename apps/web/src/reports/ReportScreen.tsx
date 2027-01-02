@@ -14,6 +14,9 @@ import { PageEntries } from './PageEntries.tsx';
 import { Spoken } from '../Spoken.tsx';
 import './reports.css';
 
+// between the two sentences of one notice
+const SP = ' ';
+
 export interface ReportScreenProps {
   report: ReportScreenData;
   status?: 'idle' | 'loading' | 'error' | 'offline' | 'gone' | 'opening' | 'openStarted' | 'openError' | 'openLimit';
@@ -190,7 +193,7 @@ function LaptopReport(p: ReportScreenProps) {
     <>
       {p.onCheck && !r.inTrash ? <button type="button" className="look-button look-button--text" data-testid="report-check" onClick={p.onCheck}>{t('review.card.count', { count: r.values.waiting })}<Icon name="chevron-right" small /></button> : null}
       {r.inTrash ? null : (
-        <button type="button" className="look-button look-button--text" data-testid="report-open" aria-disabled={disabled || undefined} aria-describedby={online ? 'report-open-copy' : 'report-open-copy report-open-offline'} onClick={() => { if (!disabled) p.onOpen(); }}>
+        <button type="button" className="look-button look-button--text" data-testid="report-open" aria-disabled={disabled || undefined} aria-describedby={online ? undefined : 'report-open-offline'} onClick={() => { if (!disabled) p.onOpen(); }}>
           <Icon name="download" />{opening ? <span data-testid="report-opening" role="status">{t('reports.report.gettingWeb')}</span> : t('look.report.download')}
         </button>
       )}
@@ -200,14 +203,13 @@ function LaptopReport(p: ReportScreenProps) {
         {r.handwritten ? <p data-testid="report-chip-handwritten">{t('reports.report.handwritten')}</p> : null}
         {r.removedPages > 0 ? <p data-testid="report-removed-pages">{t('reports.report.removed', { count: r.removedPages })}</p> : null}
         {r.labels.includes('not_optimised') ? <p data-testid="report-not-optimised-line">{t('reports.report.notOptimisedLine')}</p> : null}
-        {r.inTrash ? null : <><p id="report-open-copy" data-testid="report-open-copy">{t('reports.report.copyNote')}</p><p data-testid="report-open-note">{t('reports.report.openNoteWeb')}</p></>}
         {r.mayChange ? <p data-testid="report-remove-ask">{askName ? t('changes.reportRemoveAskNamed', { name: askName }) : t('changes.reportRemoveAsk')}</p> : null}
       </More>
     </>
   );
   const notice = r.inTrash ? <p className="look-notice" data-testid="report-in-trash">{t('reports.report.inTrash', { count: r.inTrash.daysLeft })}</p>
     : !online ? <p className="look-notice" id="report-open-offline" role="status" data-testid="report-open-offline"><Icon name="wifi-off" />{t('family.needsConnection')}</p>
-    : status === 'openStarted' ? <p className="look-notice" role="status" data-testid="report-open-started">{t('export.doneWhere')}</p>
+    : status === 'openStarted' ? <p className="look-notice" role="status"><span><span data-testid="report-open-started">{t('export.doneWhere')}</span>{SP}<span data-testid="report-open-copy">{t('reports.report.copyNote')}</span></span></p>
       : online && status === 'openError' ? <p className="look-notice look-state--error" role="alert" data-testid="report-open-error"><Icon name="circle-alert" />{t('reports.report.getFailedWeb')}</p>
         : online && status === 'openLimit' ? <p className="look-notice look-state--error" role="alert" data-testid="report-open-limit"><Icon name="circle-alert" />{t('reports.report.openLimit')}</p> : null;
   const line = <p className="look-none" data-testid="report-values-none">{lineText}</p>;

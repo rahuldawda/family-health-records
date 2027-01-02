@@ -1,3 +1,5 @@
+import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { hasRangeLine, rangeLineLayout } from '@fhr/core';
 import { RangeLine, type RangeLineProps } from '../RangeLine.tsx';
 import { Spoken } from '../Spoken.tsx';
 import { wholeUnits } from '../Units.tsx';
@@ -23,17 +25,43 @@ export interface ResultRowProps {
 const SP = ' ';
 const COMMA = ', ';
 
+/**
+ * Whether the bar needs a line of its own: beside its name and number there is less room than core needs to draw it. A result with a range never loses its bar (components.md section 9), so it then stands under them,
+ * as wide as the row. The name's width is the one the style sheet gives it, not what it has now: the answer does not change with the place of the bar.
+ */
+type Box = RefObject<HTMLSpanElement | null>;
+function useUnder(row: Box, name: Box, value: Box, bar: RangeLineProps | null): boolean {
+  const [under, setUnder] = useState(false);
+  useLayoutEffect(() => {
+    const el = row.current;
+    if (!el || !bar || !hasRangeLine(bar)) return undefined;
+    const read = () => {
+      if (!name.current || !value.current) return;
+      const all = el.getBoundingClientRect().width; const own = parseFloat(getComputedStyle(name.current).flexBasis) || 0;
+      if (all > 0) setUnder(rangeLineLayout(bar, Math.floor(all - (own > all - 1 ? 0 : own) - value.current.getBoundingClientRect().width), 'table') === null);
+    };
+    read();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(read);
+    for (const e of [el, value.current]) if (e) ro.observe(e);
+    return () => ro.disconnect();
+  }, [row, name, value, bar]);
+  return under && hasRangeLine(bar);
+}
+
 /** One result on a phone (STORY-133; components.md section 9): name, bar and number side by side; with large text they stand under each other (phone.css). The bar is for the eye only. */
 export function ResultRow(p: ResultRowProps) {
+  const row = useRef<HTMLSpanElement>(null); const name = useRef<HTMLSpanElement>(null); const value = useRef<HTMLSpanElement>(null);
+  const under = useUnder(row, name, value, p.small ? null : p.bar);
   return (
-    <span className={p.small ? 'look-result look-result--small' : 'look-result'}>
-      <span className="look-result__name">
+    <span ref={row} className={['look-result', p.small ? 'look-result--small' : '', under ? 'look-result--under' : ''].filter(Boolean).join(' ')}>
+      <span ref={name} className="look-result__name">
         <span data-testid={p.ids('name')}>{p.name}</span>{SP}
         {p.status || p.unverified ? <span className="look-result__state">{p.status ? <span className={`look-mark look-status--${p.side ?? 'none'}`} data-testid={p.ids('status')}>{p.side ? <Glyph status={p.side} hollow={p.hollow ?? p.unverified !== ''} /> : null}{p.status}</span> : null}{SP}{p.unverified ? <span data-testid={p.ids('unverified')}>{p.unverified}</span> : null}</span> : null}{SP}
         {p.notes.map((n) => <span key={n} className="look-result__note">{n}{SP}</span>)}
       </span>
       <span className="look-result__bar">{p.bar ? <RangeLine {...p.bar} look={p.small ? 'small' : 'table'} limits={p.small ? undefined : p.range} width={p.small ? 96 : 128} /> : p.range && !p.small ? <span className="look-result__words" data-testid={p.ids('range')}>{p.range}</span> : null}</span>{SP}
-      <span className="look-result__value"><span data-testid={p.ids('value')}><Spoken spoken={p.said ?? null}>{p.value}</Spoken></span> <span className="look-result__unit" data-testid={p.ids('unit')}>{wholeUnits(p.unit)}</span></span>
+      <span ref={value} className="look-result__value"><span data-testid={p.ids('value')}><Spoken spoken={p.said ?? null}>{p.value}</Spoken></span> <span className="look-result__unit" data-testid={p.ids('unit')}>{wholeUnits(p.unit)}</span></span>
       <span className="visually-hidden">{COMMA}{p.more}</span>
     </span>
   );

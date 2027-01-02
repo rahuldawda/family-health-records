@@ -587,7 +587,7 @@ export function App({ s }: { s: Services }) {
   }
   if (route === 'exportMine') return beside(<ExportPage s={s} scope="mine" />);
   if (route === 'exportFamily') return beside(<ExportPage s={s} scope="family" />);
-  return <UploadHost api={s.family} token={getToken} online={online} look="standard" line bar={phone} frame={laptop ? uploadFrame : undefined} onBusy={setUploading}>{(entry, answered) => <AppNav canAdd={navRole !== 'viewer'} account={account} route={route} online={online}>{withSummary(<HomeScreen laptop={laptop} phone={phone} onAccount={phone ? (to) => navigate(to === 'settings' ? '/settings' : '/activity') : undefined} choice={choice} token={getToken} family={s.family} online={online} onOpenEmergency={openEmergency} upload={entry} uploadAnswered={answered} footer={<Disclaimer />} />)}</AppNav>}</UploadHost>;
+  return <UploadHost api={s.family} token={getToken} online={online} look="standard" line bar={phone} frame={laptop ? uploadFrame : undefined} onBusy={setUploading}>{(entry, answered) => <AppNav canAdd={navRole !== 'viewer'} account={account} route={route} online={online}>{withSummary(<HomeScreen laptop={laptop} phone={phone} canAdd={navRole !== 'viewer' && navRole !== 'loading' && navRole !== null} onAccount={phone ? (to) => navigate(to === 'settings' ? '/settings' : '/activity') : undefined} choice={choice} token={getToken} family={s.family} online={online} onOpenEmergency={openEmergency} upload={entry} uploadAnswered={answered} footer={<Disclaimer />} />)}</AppNav>}</UploadHost>;
 }
 
 function FamilyLoadFailed() {

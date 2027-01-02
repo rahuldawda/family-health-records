@@ -69,7 +69,8 @@ export function CheckPage(p: CheckPageProps) {
   const title = s.status === 'ready' && s.note?.k !== 'done' && waiting > 0 ? t('checkAll.title', { count: waiting }) : t('reports.report.checkValues');
   const live = (rows: readonly { value: { id: string } }[]): number => rows.filter((r) => !s.gone.has(r.value.id)).length;
   const link = (part: Part, n: number, words: string) => (n === 0 ? null : <a className="check-jump" href={`#check-${part}`} data-testid={`check-jump-${part}`} onClick={(e) => { e.preventDefault(); jump(part); }}>{words}</a>);
-  const jumps = s.status !== 'ready' || s.note?.k === 'done' || order.length === 0 ? null : (
+  // one part only: the title has said how many there are, and there is nowhere to go to
+  const jumps = s.status !== 'ready' || s.note?.k === 'done' || [closely, newTests, clear].filter((x) => live(x) > 0).length < 2 ? null : (
     <nav className="check-jumps" aria-label={t('checkAll.jump')}>
       {link('closely', live(closely), t('checkAll.jumpClosely', { count: live(closely) }))}
       {link('newTests', live(newTests), t('checkAll.jumpNew', { count: live(newTests) }))}

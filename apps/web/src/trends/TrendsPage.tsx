@@ -10,6 +10,7 @@ import { useOptionalPersonChoice } from '../person/usePersonChoice.ts';
 import { chartApi, documentApi } from '../chart-api.ts';
 import { SeeOnReport } from '../reports/SeeOnReport.tsx';
 import { mayAnswer, openValuesToCheck, useReviewAccess } from '../review/access.ts';
+import { LoadingRows } from '../look/LoadingRows.tsx';
 import { LaptopTrends } from './LaptopTrends.tsx';
 import { reviewApi } from '../review/api.ts';
 import { TestList, TrendsTab, type WaitingInfo } from './TrendsTab.tsx';
@@ -200,7 +201,7 @@ export function TrendsPage(p: TrendsPageProps) {
     </>);
   }
   const list = (() => {
-    if (listStatus === 'loading' || countsPending) return <p role="status" data-testid="trends-loading">{t('trends.loading')}</p>;
+    if (listStatus === 'loading' || countsPending) return <><p role="status" data-testid="trends-loading">{t('trends.loading')}</p>{calm ? null : <LoadingRows list />}</>;
     if (listStatus === 'error' || listStatus === 'offline') {
       return (
         <div>
@@ -214,7 +215,7 @@ export function TrendsPage(p: TrendsPageProps) {
     if (nav.k === 'all') return <TestList series={data.series} rows={data.rows} query="" calm onOpenTest={(code) => go({ k: 'trend', plan: { kind: 'test', code }, from: `trends-row-${code}` })} />;
     return (
       <TrendsTab
-        calm={calm} series={data.series} rows={data.rows} query={query} onQuery={setQuery} waiting={p.waiting ?? (mine && mine.waiting > 0 ? { count: mine.waiting, by: null, canConfirm: role !== 'loading' && role !== null && mayAnswer(mine.personId), onCheck: () => openValuesToCheck(mine.personId) } : undefined)} emptyKind={p.emptyKind ?? (trendsEmptyKind(data.rows, mine?.reports ?? 0))} addReport={p.addReport}
+        calm={calm} series={data.series} rows={data.rows} query={query} onQuery={setQuery} waiting={p.waiting ?? (mine && mine.waiting > 0 ? { count: mine.waiting, by: null, canConfirm: role !== 'loading' && role !== null && mayAnswer(mine.personId), onCheck: () => openValuesToCheck(mine.personId) } : undefined)} emptyKind={p.emptyKind ?? (trendsEmptyKind(data.rows, mine?.reports ?? 0))} addReport={p.addReport} canAdd={role !== 'loading' && role !== null && role !== 'viewer'}
         onOpenTest={(code) => go({ k: 'trend', plan: { kind: 'test', code }, from: `trends-row-${code}` })} onOpenPreset={(key: PresetKey) => go({ k: 'trend', plan: { kind: 'preset', key }, from: `trends-preset-${key}` })} onMore={() => go({ k: 'all', from: 'trends-more' })}
       />
     );

@@ -64,6 +64,7 @@ export function PhoneValues(p: PhoneValuesProps) {
           {Array.from({ length: p.pages }, (_, i) => i + 1).map((n) => <li key={n}><button type="button" className="look-button look-button--line" data-testid={`report-page-link-${n}`} onClick={() => p.onPage(n, null)}><Icon name="file-text" small />{t('reports.page.title', { n, total: p.pages })}</button></li>)}
         </ul>
       ) : null}
+      {p.pages && !p.inTrash ? <p className="look-open-note" data-testid="report-open-note">{t('reports.report.openNoteWeb')}</p> : null}
       <h2 id="report-values-title" className="visually-hidden" tabIndex={-1} data-testid="report-values-title">{t('reports.values.title')}</h2>
       {p.status === 'loading' ? <p role="status" data-testid="report-values-loading">{t('reports.values.loading')}</p> : null}
       {p.status === 'error' ? <div className="look-center" role="alert" data-testid="report-values-error"><p className="look-state look-state--error"><Icon name="circle-alert" />{t('common.loadFailed')}</p><button type="button" className="look-button look-button--line" data-testid="report-values-retry" onClick={p.onRetry}>{t('common.tryAgain')}</button></div> : null}

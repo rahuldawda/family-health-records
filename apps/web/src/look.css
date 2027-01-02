@@ -3,7 +3,7 @@
 :root {
   /* a shade of the scrim, so that it follows light and dark */
   --shadow-float: 0 0 0 1px var(--color-line), 0 12px 32px -8px color-mix(in srgb, var(--color-scrim) 60%, transparent);
-  --shadow-lift: 0 1px 2px color-mix(in srgb, var(--color-scrim) 25%, transparent), 0 24px 48px -16px color-mix(in srgb, var(--color-scrim) 88%, transparent);
+  --shadow-lift: 0 1px 2px color-mix(in srgb, var(--color-scrim) 25%, transparent), 0 12px 24px -12px color-mix(in srgb, var(--color-scrim) 50%, transparent);
 }
 .look-icon { display: block; flex: none; }
 /* figures of one width everywhere, so numbers stand below each other */
@@ -140,6 +140,8 @@ a.look-panel__name:hover { text-decoration: underline; text-underline-offset: 3p
 .look-top__note, .look-date { flex: 1 1 9rem; max-width: max-content; white-space: normal; }
 .look-top__title { max-width: 100%; }
 @media (max-width: 74.99rem) { .look-top, .look-page { padding-inline-end: var(--space-6); } }
+/* a long name takes two lines of the title; the buttons stay beside it */
+@media (min-width: 60.01rem) { .look-top--home { flex-wrap: nowrap; } .look-top--home > :not(.look-top__title, .look-top__note, .look-date, .look-top__space) { flex: none; } }
 /* the line with the name is full: what can be done stands under it */
 @media (max-width: 60rem) { .look-top--home .look-top__space { flex-basis: 100%; } .look-top--home .look-top__space + :is(.look-button--text, [data-testid='review-card']) { margin-inline-start: calc(-1 * var(--space-3)); } }
 @media (max-width: 47.99rem) { .look-top { padding: var(--space-2) var(--space-5) 0; } .look-page { padding-inline: var(--space-5); } .look-top > .look-button--text:last-child { margin-inline-end: calc(-1 * var(--space-3)); } }
@@ -148,6 +150,10 @@ a.look-panel__name:hover { text-decoration: underline; text-underline-offset: 3p
 @container (max-width: 67.49rem) {
   .look-split { grid-template-columns: minmax(0, 1fr) 21.25rem; column-gap: var(--space-5); }
   .look-panel { padding: 20px; }
+  .look-out { grid-template-columns: minmax(0, 1fr) auto 3.5rem 9.375rem 5.5rem 3.5rem; }
+  .look-columns { column-gap: var(--space-5); }
+}
+@container (max-width: 61.99rem) {
   .look-out { grid-template-columns: minmax(0, 1fr) auto 3.5rem 9.375rem 3.5rem; grid-template-rows: auto auto; row-gap: 2px; min-height: 3.25rem; align-content: center; }
   .look-out > * { grid-row: 1 / 3; }
   .look-out > .look-out__bar { grid-column: 4; grid-row: 1; }
@@ -187,8 +193,7 @@ a.look-panel__name:hover { text-decoration: underline; text-underline-offset: 3p
 /* The engraved lines */
 .look-engraved { position: absolute; inset: 0; display: block; overflow: hidden; border-radius: inherit; pointer-events: none; fill: none; stroke-width: 0.7; }
 .look-engraved__dark { stroke: var(--color-card-dark); }
-.look-engraved__lit { stop-color: var(--color-card-lit); }
-.look-engraved__print { stop-color: var(--color-card-print); }
+.look-engraved__print { stroke: var(--color-card-print); }
 
 /* The emergency card (components.md section 6): one flat colour, a light line on top, a dark side below */
 .ec-page { padding-block-start: var(--space-7); container-type: inline-size; }
@@ -244,6 +249,10 @@ a.look-panel__name:hover { text-decoration: underline; text-underline-offset: 3p
 }
 .ec-page--phone { padding-block-start: var(--space-2); }
 .ec-page--phone .ec-object--long { padding: var(--space-5); }
+/* a long name: the seal goes below it, never over the edge of the card */
+.ec-page--phone .ec-head { flex-wrap: wrap; }
+.ec-page--phone .ec-head .ec-who { flex: 1 1 0; min-width: min-content; }
+.ec-page--phone .ec-seal { margin: -4px 0 -8px; }
 
 
 /* Before signing in (components.md section 9): no theme but the card's own colour; the main button is ink */
@@ -284,6 +293,11 @@ a.look-panel__name:hover { text-decoration: underline; text-underline-offset: 3p
 .look-outside__form .block, .look-outside__main--read .block { margin: 0; background: var(--color-surface-container); }
 .look-outside__main--read { align-items: flex-start; justify-content: flex-start; gap: var(--space-4); width: 100%; max-width: 38rem; margin-inline: auto; padding-block-start: var(--space-9); text-align: start; }
 .look-outside__main--read .block { width: 100%; box-sizing: border-box; }
+/* a low laptop window: both lines under the button stay in view */
+@media (min-width: 48rem) and (max-height: 47.99rem) {
+  .look-blank { width: 220px; height: 139px; margin-block-end: var(--space-6); }
+  .look-line:not(.look-line--small) { font-size: var(--look-hero-size); line-height: 1.07; } /* 56 on 60 */
+}
 @media (max-width: 47.99rem) {
   .look-outside { padding: var(--space-3) var(--space-5) var(--space-5); }
   .look-blank { width: 220px; height: 139px; margin-block-end: 40px; }
@@ -332,7 +346,17 @@ a.look-panel__name:hover { text-decoration: underline; text-underline-offset: 3p
   .look-val > .look-out__range { grid-column: 4; grid-row: 2; padding: 0; text-align: center; color: var(--color-ink3); }
   .look-val > .look-val__state { grid-column: 5; }
 }
-@media (max-width: 64rem) { .look-report { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-6); } .look-report__paper { position: static; } }
+/* what the opening of the file leaves in Activity: one quiet line over the page */
+.look-open-note { margin: 0 0 var(--space-2); color: var(--color-ink3); font-size: var(--look-quiet-size); line-height: var(--look-quiet-line); }
+.look-report__first { display: none; }
+/* the paper below the values: the line and the way to the page stand first */
+@media (max-width: 64rem) {
+  .look-report { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-6); }
+  .look-report__paper { position: static; }
+  .look-report__first { display: grid; justify-items: start; gap: var(--space-2); margin-block-end: calc(-1 * var(--space-2)); }
+  .look-report__first > p { margin: 0; }
+  .look-paper > .look-open-note { display: none; }
+}
 /* no room for columns (a tablet with large text): the name has its own line */
 @container (max-width: 29.99rem) {
   .look-val { display: flex; flex-wrap: wrap; padding-block: var(--space-2); gap: 0 var(--space-3); }
@@ -476,7 +500,7 @@ html:not([data-ui-mode='calm']) .banner:not(:has(> *)) { display: flex; align-it
 @media (max-width: 56rem) { .look-family { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-5); } .look-family__one { position: static; } }
 
 /* Add a report: one place to drop a file */
-.look-drop { box-sizing: border-box; display: grid; place-items: center; align-content: center; gap: var(--space-2); min-height: 25rem; margin-block: var(--space-5) var(--space-4); padding: var(--space-5); border: 1px dashed var(--color-edge); border-radius: var(--radius-surface); text-align: center; }
+.look-drop { box-sizing: border-box; display: grid; place-items: center; align-content: center; gap: var(--space-2); width: 100%; max-width: 40rem; min-height: 17.5rem; margin-block: var(--space-5) var(--space-4); padding: var(--space-5); border: 1px dashed var(--color-edge); border-radius: var(--radius-surface); text-align: center; }
 .look-drop > .look-icon { width: 24px; height: 24px; }
 .look-drop p { margin: 0; }
 .look-drop--over { background: var(--color-hover); border-style: solid; }
@@ -522,7 +546,7 @@ html[data-phone] .look-loading > .look-surface { display: none; } /* there is no
 .look-page .summary-state .look-icon { flex: none; margin-block-start: calc((var(--look-body-line) - 20px) / 2); }
 .look-page [data-testid='summary-error'] .look-icon { color: var(--color-error); }
 .look-nothing { display: grid; justify-items: start; gap: var(--space-4); margin-block-start: var(--space-8); }
-.look-nothing [data-testid='summary-empty'] { font: var(--look-title-weight) var(--look-title-size)/var(--look-title-line) var(--look-title-family); }
+.look-nothing > .look-empty, .look-nothing [data-testid='summary-empty'] { font: var(--look-title-weight) var(--look-title-size)/var(--look-title-line) var(--look-title-family); }
 .look-nothing .look-button--line:not(.look-space) { border-color: transparent; background: var(--color-accent); color: var(--color-on-accent); font-weight: 500; }
 .look-nothing .look-button--line:not(.look-space):hover { background: var(--color-accent-hover); }
 .look-nothing .look-button--line:not(.look-space):active { background: var(--color-accent-pressed); }
@@ -532,3 +556,5 @@ html[data-compact] .review .review-size { font: 500 var(--look-strong-size)/var(
 .look-add-value { justify-self: start; margin: var(--space-4) 0 0 calc(-1 * var(--space-3)); }
 /* `font` above sets the figures back; numbers that stand under each other have one width. */
 :is(.look-hero, .look-title, .look-top__title, .look-out__value, .look-cell__value) { font-variant-numeric: tabular-nums lining-nums; }
+/* "7 out of range", "2 to check" are words; the letters before them added nothing */
+html:not([data-ui-mode='calm']) .report-chip.report-chip::before { content: none; }
