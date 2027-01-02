@@ -51,7 +51,12 @@ tags:
     visible:
       id: report-title
     timeout: 20000
-- assertVisible: "Lab report, 14 Mar 2026"
+- assertVisible:
+    id: report-title
+    text: "Lab report"
+- assertVisible:
+    id: report-date
+    text: "14 Mar 2026"
 - assertNotVisible:
     id: report-open
 - back

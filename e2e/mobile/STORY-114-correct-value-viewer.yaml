@@ -103,7 +103,12 @@ tags:
       ID: disclaimer-footer
 - assertVisible:
     id: disclaimer-footer
-# the whole page was passed on the way down to the footer; here and at its top there is no "Correct"
+# no "Correct" at the end of the page, beside "Add a test" (where a list and its buttons would be), and at the top
+- assertNotVisible: ".*Correct .*"
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-add
 - assertNotVisible: ".*Correct .*"
 - runFlow:
     file: subflows/find-on-home.yaml
