@@ -23,11 +23,14 @@ async function lines(c: Case, look: 'standard' | 'calm'): Promise<[string, strin
 }
 
 describe.each(['standard', 'calm'] as const)('STORY-108 the saved screen says what happened (Android, %s)', (look) => {
+  // Standard (STORY-132): the number read is not said again, and who may not check reads how many wait; Calm keeps its sentences
+  const plain = look === 'standard';
+  const read: [string, string][] = plain ? [] : [['read', SAYS.read2]];
   it('STORY-108 AC14 everything read: the number and where the values are', async () => {
-    expect(await lines({}, look)).toEqual([['read', SAYS.read2], ['trends', SAYS.allInTrends2]]);
+    expect(await lines({}, look)).toEqual([...read, ['trends', SAYS.allInTrends2]]);
   });
   it('STORY-108 AC14 the numbers are what the server stored: when it holds both back, none is said to be in Trends', async () => {
-    expect(await lines({ pending: (sent) => sent }, look)).toEqual([['waiting', SAYS.allWait2]]);
+    expect(await lines({ pending: (sent) => sent }, look)).toEqual([['waiting', plain ? SAYS.check2 : SAYS.allWait2]]);
   });
   it.each(Object.keys(UNDRAWABLE) as (keyof typeof UNDRAWABLE)[])('STORY-108 AC14 a waiting value with %s: the screen promises Trends only if the chart would draw it', async (kind) => {
     const sent: Parameters<typeof drawnOnceChecked>[0][] = [];
@@ -35,11 +38,11 @@ describe.each(['standard', 'calm'] as const)('STORY-108 the saved screen says wh
     const waiting = sent.filter((r) => r.verification_status !== 'auto_accepted');
     expect(waiting, 'the synthetic row waits').toHaveLength(1);
     expect(waiting.some((r) => !drawnOnceChecked(r)), 'and the chart cannot draw it').toBe(true);
-    expect(said).toContainEqual(['waiting', SAYS.waitingMaybe1]);
+    expect(said).toContainEqual(['waiting', plain ? SAYS.check1 : SAYS.waitingMaybe1]);
     expect(said).toContainEqual(['trends', SAYS.someInTrends1]);
   });
   it('STORY-108 AC6 one page cannot be read: the other page is read and the screen says how many were not', async () => {
-    expect(await lines({ pages: [twoRows(), pictureOnly(2)] }, look)).toEqual([['waiting', SAYS.allWait2], ['pages-unread', SAYS.page1], ['own-copy', SAYS.ownCopy]]);
+    expect(await lines({ pages: [twoRows(), pictureOnly(2)] }, look)).toEqual([['waiting', plain ? SAYS.check2 : SAYS.allWait2], ['pages-unread', SAYS.page1], ['own-copy', SAYS.ownCopy]]);
   });
   it('STORY-108 AC7 nothing can be read, which is not the same as no results', async () => {
     expect(await lines({ layoutsFail: true }, look)).toEqual([['unreadable', SAYS.unreadable]]);
@@ -47,7 +50,7 @@ describe.each(['standard', 'calm'] as const)('STORY-108 the saved screen says wh
   });
   it('STORY-108 AC8 a row that does not fit: the others are counted and the screen says some rows were not read', async () => {
     long.on = true;
-    try { expect(await lines({}, look)).toEqual([['read', SAYS.read2], ['trends', SAYS.allInTrends2], ['rows-unread', SAYS.rows], ['own-copy', SAYS.ownCopy]]); } finally { long.on = false; }
+    try { expect(await lines({}, look)).toEqual([...read, ['trends', SAYS.allInTrends2], ['rows-unread', SAYS.rows], ['own-copy', SAYS.ownCopy]]); } finally { long.on = false; }
   });
   it('STORY-108 AC12 the server refuses the values: not saved, never "no results" and no count', async () => {
     expect(await lines({ refuse: true }, look)).toEqual([['not-saved', SAYS.notSaved]]);

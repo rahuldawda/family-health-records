@@ -98,7 +98,8 @@ describe('STORY-103 AC11 disabled buttons (Android)', () => {
       const tree = draw(<WhoseCard rows={rows as never} look={look} onOpen={() => {}} onBack={() => {}} othersOnline />);
       for (const id of ['ec-person-p', 'ec-others-offline']) {
         const row = byId(tree, id);
-        expectDisabled(row, 'outlined', id);
+        // Standard: a row of the look, without a frame (STORY-132)
+        if (look === 'calm') expectDisabled(row, 'outlined', id); else expectOff(row, 'transparent', id);
         for (const x of draw(row.props.children as ReactNode)) expect(red, id).not.toContain(css(x).backgroundColor);
       }
     });

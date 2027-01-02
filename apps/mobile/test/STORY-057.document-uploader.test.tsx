@@ -10,12 +10,14 @@ import { all, byId, pageText, text } from './helpers/html.ts';
 vi.mock('react-native', async () => (await import('./helpers/rn-stub.tsx')).reactNativeStub);
 vi.mock('react-native-safe-area-context', async () => (await import('./helpers/rn-stub.tsx')).safeAreaStub);
 const { ReportScreen } = await import('../src/reports/ReportScreen.tsx');
+const { LookSizes } = await import('../src/regular-sizes.tsx');
 
 const render = (el: React.ReactElement) => renderToString(<I18nextProvider i18n={createI18n({ locale: 'en-IN' }).instance}>{el}</I18nextProvider>);
 const noop = () => {};
 type Props = Parameters<typeof ReportScreen>[0];
 const base = { id: 'd1', type: 'lab_report', documentDate: '2026-06-14', lab: 'Example Diagnostics Lab', doctor: 'Dr. Example Referrer', personName: 'Asha', adder: { kind: 'member' as const, name: 'Ravi' }, addedOn: '2026-06-15', pages: 3, removedPages: 0, labels: [] as string[], handwritten: false, values: { read: 4, checked: 4, waiting: 0 } };
 const screen = (report: Partial<Props['report']> = {}, o: Partial<Props> = {}) => render(<ReportScreen report={{ ...base, ...report } as Props['report']} onBack={noop} onRetry={noop} {...o} />);
+const calmScreen = (report: Partial<Props['report']> = {}) => render(<LookSizes calm><ReportScreen report={{ ...base, ...report } as Props['report']} onBack={noop} onRetry={noop} /></LookSizes>);
 const at = (html: string, id: string) => text(byId(html, id)).replace(/\s+/g, ' ');
 const isControl = (e: { tag: string; attrs: Record<string, string> }) => e.tag === 'a' || e.tag === 'button' || e.attrs.role === 'button' || e.attrs.role === 'link';
 
@@ -38,7 +40,7 @@ describe('STORY-057 AC-6 header, labels, values line (Android)', () => {
     expect(at(undated, 'report-date')).toBe('Date of report: not found');
   });
   it('STORY-057 AC-6 the header texts are in the contract order', () => {
-    const ids = all(screen({ labels: ['not_optimised'], handwritten: true, removedPages: 2 }), (e) => /^report-(title|person|added-by|type|date|lab|doctor|chip-not-optimised|chip-handwritten|pages|removed-pages|values-line)$/.test(e.attrs['data-testid'] ?? '')).map((e) => e.attrs['data-testid']);
+    const ids = all(screen({ labels: ['not_optimised'], handwritten: true, removedPages: 2, values: { read: 3, checked: 3, waiting: 0, notDrawn: 1 } as never }), (e) => /^report-(title|person|added-by|type|date|lab|doctor|chip-not-optimised|chip-handwritten|pages|removed-pages|values-line)$/.test(e.attrs['data-testid'] ?? '')).map((e) => e.attrs['data-testid']);
     expect(ids).toEqual(['report-title', 'report-date', 'report-lab', 'report-doctor', 'report-chip-not-optimised', 'report-chip-handwritten', 'report-added-by', 'report-removed-pages', 'report-values-line']);
   });
   it('STORY-057 AC-6 a report with no date says its values cannot show in Trends, and never that they are on the charts', () => {
@@ -48,10 +50,15 @@ describe('STORY-057 AC-6 header, labels, values line (Android)', () => {
       expect(line).not.toMatch(/on the charts|(is|are) in Trends/);
     }
   });
-  it('STORY-057 AC-6 the values line, five cases', () => {
-    expect(at(screen({ values: { read: 5, checked: 0, waiting: 5 } }), 'report-values-line')).toContain('5 values were read from this report. They are waiting to be checked.');
-    expect(at(screen({ values: { read: 5, checked: 3, waiting: 2 } }), 'report-values-line')).toContain('3 values are in Trends. 2 values are waiting to be checked.');
-    expect(at(screen({ values: { read: 4, checked: 4, waiting: 0 } }), 'report-values-line')).toContain('4 values are in Trends.');
+  it('STORY-057 AC-6 the values line, five cases (the first three in Calm; in Standard the page shows them by itself, STORY-132)', () => {
+    for (const values of [{ read: 5, checked: 0, waiting: 5 }, { read: 5, checked: 3, waiting: 2 }, { read: 4, checked: 4, waiting: 0 }]) {
+      const html = screen({ values });
+      expect(byId(html, 'report-values-line')).toBeNull();
+      if (values.waiting > 0) expect(text(byId(html, 'report-values-waiting'))).toBe(`${values.waiting} values to check`); else expect(byId(html, 'report-values-waiting')).toBeNull();
+    }
+    expect(at(calmScreen({ values: { read: 5, checked: 0, waiting: 5 } }), 'report-values-line')).toContain('5 values were read from this report. They are waiting to be checked.');
+    expect(at(calmScreen({ values: { read: 5, checked: 3, waiting: 2 } }), 'report-values-line')).toContain('3 values are in Trends. 2 values are waiting to be checked.');
+    expect(at(calmScreen({ values: { read: 4, checked: 4, waiting: 0 } }), 'report-values-line')).toContain('4 values are in Trends.');
     expect(at(screen({ values: { read: 0, checked: 0, waiting: 0 } }), 'report-values-line')).toContain('The app has no values from this report. If it has test results, check them on your own copy.');
     expect(at(screen({ photo: true, values: { read: 0, checked: 0, waiting: 0 } }), 'report-values-line')).toContain('The app did not read values from this file. If it has test results, check them on your own copy.');
   });

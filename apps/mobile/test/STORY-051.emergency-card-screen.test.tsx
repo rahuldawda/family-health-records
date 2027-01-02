@@ -17,7 +17,7 @@ import { renderToString } from 'react-dom/server';
 import { I18nextProvider } from 'react-i18next';
 import { describe, expect, it, vi } from 'vitest';
 import { createI18n } from '@fhr/i18n';
-import { size, typeLook } from '@fhr/ui';
+import { color, size, typeLook } from '@fhr/ui';
 
 vi.mock('react-native', async () => (await import('./helpers/recording-rn.tsx')).recordingReactNative);
 vi.mock('react-native-safe-area-context', async () => (await import('./helpers/recording-rn.tsx')).safeAreaStub);
@@ -65,11 +65,12 @@ describe('STORY-051 AC1 and AC3 EC-1 "Whose card?"', () => {
     expect(by(html, 'ec-person-p-asha')!.props.accessibilityLabel).toBe(`Asha Synthetic ${fam.you}, ${fmt(fam.age, { age: 72 })}`);
     expect(by(html, 'ec-person-p-meena')!.props.accessibilityLabel).toBe(`Meena Synthetic, ${fmt(fam.age, { age: 38 })}`);
   });
-  it('STORY-051 AC3 a person whose card is not available offline: the words "Available when online", not pressable, faded, and the label says so', () => {
+  it('STORY-051 AC3 a person whose card is not available offline: the words "Available when online", not pressable, pale, and the label says so', () => {
     expect(cat.availableOnline).toBe('Available when online');
     const r = by(html, 'ec-person-p-ravi')!; expect(by(html, 'ec-person-p-ravi-offline')!.text).toBe(cat.availableOnline);
     expect(r.props.disabled ?? (r.props.accessibilityState as { disabled?: boolean }).disabled).toBe(true); expect((r.props.accessibilityState as { disabled?: boolean }).disabled).toBe(true);
-    expect([Number(r.props.style.opacity ?? 1), Number(r.props.style.borderWidth)]).toEqual([1, 1.5]); expect(String(r.props.accessibilityLabel)).toBe(`Ravi Synthetic, ${fmt(fam.age, { age: 45 })}, ${cat.availableOnline}`);
+    // no frame in Standard (STORY-132): the words are pale and the reason stands under them
+    expect([Number(r.props.style.opacity ?? 1), r.props.style.borderWidth]).toEqual([1, undefined]); expect(elements(html).find((e) => e.kind === 'Text' && e.text === 'Ravi Synthetic')!.props.style.color).toBe(color.light.ink3); expect(String(r.props.accessibilityLabel)).toBe(`Ravi Synthetic, ${fmt(fam.age, { age: 45 })}, ${cat.availableOnline}`);
     expect(by(html, 'ec-person-p-asha-offline')).toBeUndefined(); expect(by(html, 'ec-person-p-meena-offline')).toBeUndefined();
   });
   it('STORY-051 AC4 at 200% a name is never cut: no numberOfLines on any text, font scaling on', () => {
@@ -118,7 +119,7 @@ describe('STORY-051 AC1, AC2, AC4 EC-2 the card', () => {
     expect(by(view({ canDial: true }), 'ec-no-dialler')).toBeUndefined(); expect(by(html, 'ec-call'), 'a phone that cannot call has no Call button').toBeUndefined(); expect(by(view({ canDial: true }), 'ec-call')).toBeDefined();
   });
   it('STORY-051 edge: no edit control on this screen for a viewer or a member on another person\'s card; an editor has "Edit", spoken "Edit card" (Standard only)', () => {
-    expect(by(view({ canEdit: false }), 'ec-edit')).toBeUndefined(); expect(by(view({ canEdit: true }), 'ec-edit')!.text).toBe(''); expect(by(view({ canEdit: true }), 'ec-edit')!.text).not.toContain(cat.edit!); expect(by(view({ canEdit: true }), 'ec-edit')!.props.accessibilityLabel).toBe(cat.edit); expect(by(view({ canEdit: true, look: 'calm' }), 'ec-edit')).toBeUndefined();
+    expect(by(view({ canEdit: false }), 'ec-edit')).toBeUndefined(); expect(by(view({ canEdit: true }), 'ec-edit')!.text).toBe(cat.editShort); expect(by(view({ canEdit: true }), 'ec-edit')!.text).not.toContain(cat.edit!); expect(by(view({ canEdit: true }), 'ec-edit')!.props.accessibilityLabel).toBe(cat.edit); expect(by(view({ canEdit: true, look: 'calm' }), 'ec-edit')).toBeUndefined();
   });
   it('STORY-051 edge: no card yet shows "No emergency card yet" (Standard) and the Calm words with the owner\'s name; no Call button', () => {
     const s = view({ card: null }); expect(by(s, 'ec-empty')!.text).toBe(cat.empty); expect(by(s, 'ec-call')).toBeUndefined();

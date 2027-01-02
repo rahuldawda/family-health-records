@@ -188,7 +188,8 @@ describe('STORY-064 / A3 a member or viewer who reaches FS-3, FS-4 or FS-6 by a 
   it('STORY-064 sees "Only the owner or a caregiver can add a person" with Back', () => {
     const html = render(<NotAllowedNotice onBack={noop} />);
     expect(text(byId(html, 'not-allowed'))).toBe('Only the owner or a caregiver can add a person');
-    expect(text(byId(html, 'not-allowed-back'))).toContain('Back');
+    // Standard draws the arrow; TalkBack says the word (STORY-132)
+    expect(byId(html, 'not-allowed-back')!.attrs['aria-label']).toBe('Back');
   });
 });
 

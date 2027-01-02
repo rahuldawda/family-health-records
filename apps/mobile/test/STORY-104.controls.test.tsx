@@ -15,10 +15,10 @@ describe('STORY-104 controls (Android)', () => {
     expect(num(b['border-radius'])).toBe(radius.lg);
     expect(num(b['min-height'])).toBe(size.targetMain);
   });
-  it('STORY-104 AC5 a second button is grey with no border, and its words are in full ink', () => {
+  it('STORY-104 AC5 a second button is a thin line without a fill, and its words are in full ink', () => {
     const html = render(<Button kind="outlined" testID="b" label="Save" onPress={noop} />);
     const b = byId(html, 'b')!;
-    expect([num(css(b)['border-width'] ?? '0'), css(b)['background-color']]).toEqual([0, color.light.hover]);
+    expect([num(css(b)['border-width'] ?? '0'), css(b)['border-color'], css(b)['background-color']]).toEqual([1, color.light.track, 'transparent']);
     expect(all(b, (e) => css(e)['color'] === color.light.primary).length).toBeGreaterThan(0);
   });
   it('STORY-104 AC5 a field has radius.lg and stays 56 high', () => {
