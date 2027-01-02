@@ -11,6 +11,7 @@ import { useOptionalPersonChoice } from '../person/usePersonChoice.ts';
 import { chartApi, documentApi } from '../chart-api.ts';
 import { SeeOnReport } from '../reports/SeeOnReport.tsx';
 import { mayAnswer, openValuesToCheck, useReviewAccess } from '../review/access.ts';
+import { keepsPlace } from '../look/keeps-place.ts';
 import { LoadingRows } from '../look/LoadingRows.tsx';
 import { FindTest, LaptopTrends } from './LaptopTrends.tsx';
 import { reviewApi } from '../review/api.ts';
@@ -218,7 +219,7 @@ export function TrendsPage(p: TrendsPageProps) {
     </>);
   }
   const list = (() => {
-    if (listStatus === 'loading' || countsPending) return <><p role="status" data-testid="trends-loading">{t('trends.loading')}</p>{calm ? null : <LoadingRows list />}</>;
+    if (listStatus === 'loading' || countsPending) return <><p ref={keepsPlace} role="status" data-testid="trends-loading">{t('trends.loading')}</p>{calm ? null : <LoadingRows list />}</>;
     if (listStatus === 'error' || listStatus === 'offline' || countsFailed) {
       return (
         <LoadFailed

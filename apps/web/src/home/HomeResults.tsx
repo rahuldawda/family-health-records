@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { homeResultsReady, type PersonChoiceController } from '@fhr/core';
 import { useOptionalPersonChoice } from '../person/usePersonChoice.ts';
+import { keepsPlace } from '../look/keeps-place.ts';
 import { LoadingRows } from '../look/LoadingRows.tsx';
 import { useSummary } from '../summary/SummaryProvider.tsx';
 
@@ -23,7 +24,7 @@ export function HomeResults(p: { choice?: PersonChoiceController; hasCard: boole
   const open = ready || (!!p.choice && personId !== null && drawnFor.get(p.choice) === personId);
   return (
     <>
-      {open ? null : <p role="status" className="home-results-loading" data-testid="home-results-loading">{p.laptop ? t('look.loading') : t('summary.loading')}</p>}
+      {open ? null : <p ref={keepsPlace} role="status" className="home-results-loading" data-testid="home-results-loading">{p.laptop ? t('look.loading') : t('summary.loading')}</p>}
       {!open && p.laptop ? <LoadingRows /> : null}
       <div className="home-results" hidden={!open}>{p.children(setCountsFor)}</div>
     </>
