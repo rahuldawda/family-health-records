@@ -101,6 +101,112 @@ const BLOCKS: [string, string, string, string, string[][]][] = PLACES.flatMap(([
     ["STORY-051 the contact sub-labels are h3 under the h2 contact heading, and a line says what to do if the computer cannot call", "STORY-051 STORY-133 AC9 the parts of the card are h3 under the name, what stands beside it is h2, and the number is there to read and copy where the computer cannot call", 1],
     ["const html = view(); expect(html).toMatch(/<h3[^>]*>Emergency contact name<\\/h3>/); expect(html).toMatch(/<h3[^>]*>Phone number<\\/h3>/); expect(html).not.toMatch(/<h2[^>]*>Phone number/);\n    expect(html).toContain('data-testid=\"ec-no-call\"');", "const html = view({ laptop: true }); expect(html).toMatch(/<h2[^>]*data-testid=\"ec-title\"[^>]*>Ravi Synthetic<\\/h2>/);\n    expect([...html.matchAll(/<h3[^>]*>([^<]*)<\\/h3>/g)].map((m) => m[1])).toEqual(['Blood group', 'Allergies', 'Emergency contact']);\n    expect([...html.matchAll(/<h2[^>]*>([^<]*)<\\/h2>/g)].map((m) => m[1])).toEqual(['Ravi Synthetic', 'Conditions', 'Medicines']);\n    expect(html).toMatch(/data-testid=\"ec-contact-phone\"[^>]*>(?:<a[^>]*>)?\\+91 98765 43210</);", 1],
   ]],
+
+  // ------------------------------------------------------------------------------------------------------------ browser tests: the helper of Trends, then file by file
+  ['e2e/web/support/trends.ts', [
+    ["  await expect(page.getByTestId(`trend-chart-${n}`)).toBeVisible();\n", "  await toPoints(page); // STORY-133: one test in Standard is its newest result, a chart and the list of its results\n  await expect(page.getByTestId(`trend-chart-${n}`)).toBeVisible();\n", 1],
+    ["import type { Db } from '../../support/seed.ts';\n", "import type { Db } from '../../support/seed.ts';\nimport { toPoints } from './new-look.ts';\n", 1],
+  ]],
+  ['e2e/web/STORY-008-document-type.spec.ts', [
+    ["`${k} row height`).toBeGreaterThanOrEqual(48);", "`${k} row height`).toBeGreaterThanOrEqual(36); // for a mouse (STORY-128)", 1],
+  ]],
+  ['e2e/web/STORY-009-duplicate-file.spec.ts', [
+    ['the targets are at least 48 (Skip) and 48 (Save anyway) px; the buttons', 'the targets are at least 48 px on a phone and 36 for a mouse; the buttons', 1],
+    ['expect(skip.height).toBeGreaterThanOrEqual(48); expect(save.height).toBeGreaterThanOrEqual(48); if (w === 360)', 'expect(skip.height).toBeGreaterThanOrEqual(w >= 768 ? 36 : 48); expect(save.height).toBeGreaterThanOrEqual(w >= 768 ? 36 : 48); if (w === 360)', 1],
+  ]],
+  ['e2e/web/STORY-011-metadata-confirm.spec.ts', [
+    ['the Change, Change type and banner buttons are at least 48 px high (the banner buttons too), and', 'the Change, Change type and banner buttons are at least 36 px high for a mouse, and', 1],
+    ["for (const id of ['upload-person-change', 'upload-type-change']) expect((await page.getByTestId(id).boundingBox())!.height, id).toBeGreaterThanOrEqual(48);", "for (const id of ['upload-person-change', 'upload-type-change']) expect((await page.getByTestId(id).boundingBox())!.height, id).toBeGreaterThanOrEqual(36);", 1],
+    ["for (const id of ['upload-name-keep', 'upload-name-change', 'upload-save']) expect((await page.getByTestId(id).boundingBox())!.height, id).toBeGreaterThanOrEqual(48);", "for (const id of ['upload-name-keep', 'upload-name-change', 'upload-save']) expect((await page.getByTestId(id).boundingBox())!.height, id).toBeGreaterThanOrEqual(36);", 1],
+  ]],
+  ['e2e/web/STORY-013-routing.spec.ts', [
+    ["  await expect(T(page, 'review-card-title')).toHaveText('Values to check');\n", '', 1],
+    ["  await expect(T(page, 'review-card-check')).toHaveText('Check them');\n", "  await expect(T(page, 'review-card-check')).toHaveText('2 values to check'); // one button in the top line (STORY-133)\n", 1],
+  ]],
+  ['e2e/web/STORY-014-undo-large-text.dev.spec.ts', [
+    ["    await page.getByTestId('home-emergency').click();\n    await page.getByTestId(`ec-person-${a}`).click();\n", "    await page.getByTestId('home-emergency').click(); // straight to the card of the person Home shows (STORY-133)\n    await expect(page.getByTestId('ec-title')).toBeVisible();\n", 1],
+  ]],
+  ['e2e/web/STORY-014-value-review.spec.ts', [
+    ['rows 56 (Calm 72), buttons 48 (Calm 64), small controls 48 (Calm 64), status', 'rows 56 (Calm 72, for a mouse 36), buttons 48 (Calm 64, for a mouse 36), small controls the same, status', 1],
+    ["const big = mode === 'calm' ? 64 : 48; const small = mode === 'calm' ? 64 : 48;", "const big = mode === 'calm' ? 64 : least(vp.width); const small = big;", 1],
+    ["mode === 'calm' ? 72 : 56, `report row ${vp.name} ${mode}`", "mode === 'calm' ? 72 : least(vp.width, 56), `report row ${vp.name} ${mode}`", 1],
+    ['    expect(yes!.height).toBeGreaterThanOrEqual(48);\n', '    expect(yes!.height).toBeGreaterThanOrEqual(least(width));\n', 1],
+    ["expect((await T(page, 'review-more').boundingBox())!.height).toBeGreaterThanOrEqual(48);\n    for (const id of ['review-crop-bigger', 'review-crop-smaller']) expect((await T(page, id).boundingBox())!.height, id).toBeGreaterThanOrEqual(48);", "expect((await T(page, 'review-more').boundingBox())!.height).toBeGreaterThanOrEqual(least(width));\n    for (const id of ['review-crop-bigger', 'review-crop-smaller']) expect((await T(page, id).boundingBox())!.height, id).toBeGreaterThanOrEqual(least(width));", 1],
+    ["import { expect, test", "import { least } from './support/new-look.ts';\nimport { expect, test", 1],
+  ]],
+  ['e2e/web/STORY-014-words-whole.dev.spec.ts', [
+    ["toBe(calm ? 44 : 32);", 'toBe(calm ? 44 : 30);', 1],
+    ["toBe(calm ? 26 : 16);", 'toBe(calm ? 26 : 15);', 1],
+    ["    // Standard keeps the title size (16 px at 100%).", '    // Standard keeps the title size (15 px at 100%).', 1],
+    ["await T(page, `report-value-change-${w.data.ids.HDL!}`).click();", 'await (await correctButton(page, w.data.ids.HDL!)).click();', 1],
+    ["await T(page, `report-value-change-${w.data.ids.TG!}`).click();", 'await (await correctButton(page, w.data.ids.TG!)).click();', 1],
+    [': 16 * text / 100;', ': 15 * text / 100;', 1],
+    ["At 100% the name is bold.", 'At 100% the name is bold in Calm; in Standard it is medium at every size (STORY-133), so its size shows it.', 1],
+    ["await expect.poll(weight).toBe('700');", "await expect.poll(weight).toBe(calm ? '700' : '500');", 1],
+    ["toBe(text === 200 ? '500' : '700');", "toBe(text === 200 || !calm ? '500' : '700');", 1],
+    ["import { expect, test", "import { correctButton } from './support/new-look.ts';\nimport { expect, test", 1],
+  ]],
+  ['e2e/web/STORY-014-zoom-one-spot.dev.spec.ts', [
+    ["await page.locator('[data-testid^=\"report-value-change-\"]').first().click();", 'await (await firstCorrect(page)).click();', 1],
+    ["import { expect, test", "import { firstCorrect } from './support/new-look.ts';\nimport { expect, test", 1],
+  ]],
+  ['e2e/web/STORY-015-report-page-a11y.spec.ts', [
+    ['/** Nothing makes the window scroll sideways (the page picture scrolls inside its own box), and every button is tall enough. */\nasync function fits(page: Page, calm: boolean, scope: string, where: string)', '/** Nothing makes the window scroll sideways (the page picture scrolls inside its own box), and every button is tall enough: 48 px on a phone, 36 for a mouse. */\nasync function fits(page: Page, calm: boolean, scope: string, where: string)', 1],
+    ["calm ? 64 : 48);\n  expect(small, `targets ${where}`)", "calm ? 64 : least(page.viewportSize()!.width));\n  expect(small, `targets ${where}`)", 1],
+    ["await fits(page, calm, '.report-values-section', `report ${at}`);", "await fits(page, calm, calm ? '.report-values-section' : '[data-testid=\"report-values\"]', `report ${at}`);", 1],
+    ["await T(page, `report-value-see-${idOf(w, 'GLU')}`).click();", "await (await seeButton(page, idOf(w, 'GLU'))).click();", 1],
+    ["import { expect, test", "import { least, seeButton } from './support/new-look.ts';\nimport { expect, test", 1],
+  ]],
+  ['e2e/web/STORY-015-report-page-layout.spec.ts', [
+    ["      await T(page, `report-value-see-${idOf(w, 'GLU')}`).click();", "      await (await seeButton(page, idOf(w, 'GLU'))).click();", 1],
+    ["if (offline) { await context.setOffline(true); await expect(T(page, `report-value-see-${idOf(w, 'GLU')}`)).toHaveText('Needs a connection'); }\n      expect(await T(page, 'report-values').evaluate((e) => e.tagName)).toBe(width < 900 ? 'UL' : 'TABLE');", "if (offline) { await context.setOffline(true); await expect(T(page, 'report-open-offline')).toHaveText('Needs a connection'); }\n      await expect(T(page, 'report-values')).toHaveAttribute('role', 'listbox'); // one list to choose from, in the order of the paper (STORY-133)", 1],
+    ["toHaveText('150 to 199 mg/dL');", "toHaveText('150 to 199'); // the unit stands beside the value", 1],
+    ['[data-testid="report-values"] :is(.range-chip, .report-chip)', '[data-testid="report-values"] .look-note', 1],
+    block("test('STORY-015 AC3 360: on a card, the status and the chip under it have a gap'", "test('STORY-015 AC3 each page of a report", `test('STORY-015 AC3 360: in a row, the status and the word "Unverified" do not touch', async ({ page }) => {
+  requireEnv();
+  const w = await seedReviewWorld(db());
+  await page.setViewportSize({ width: 360, height: 800 });
+  await signInAs(page, 'owner');
+  await page.goto(\`/reports/\${docOf(w, 'A')}\`);
+  const id = idOf(w, 'HDL');
+  await expect(T(page, \`report-value-unverified-\${id}\`)).toHaveText('Unverified');
+  const a = (await T(page, \`report-value-status-\${id}\`).boundingBox())!; const b = (await T(page, \`report-value-unverified-\${id}\`).boundingBox())!;
+  expect(b.y >= a.y + a.height - 1 ? b.y - a.y - a.height : b.x - a.x - a.width).toBeGreaterThanOrEqual(0);
+  expect(b.y >= a.y + a.height - 1 || b.x - a.x - a.width >= 3).toBe(true); // a space between them on one line
+});
+
+`),
+    ["  await expect(T(page, 'report-pages-title')).toHaveText('Pages');\n", '', 1],
+    ["'[data-testid=\"report-values\"] .range-chip'", "'[data-testid=\"report-values\"] .look-note'", 1],
+    ["import { expect, test", "import { seeButton } from './support/new-look.ts';\nimport { expect, test", 1],
+  ]],
+  ['e2e/web/STORY-015-report-page-privacy.spec.ts', [
+    ['await T(page, `report-value-see-${row}`).click();', 'await (await seeButton(page, row)).click();', 1],
+    ["import { expect, test", "import { seeButton } from './support/new-look.ts';\nimport { expect, test", 1],
+  ]],
+  ['e2e/web/STORY-015-report-table-width.dev.spec.ts', [
+    ['and the values are a table element (web)', 'and the values are one list to choose from (web)', 1],
+    ["toHaveText('92 mL/min/1.73 m2');\n      if (offline) { await context.setOffline(true); await expect(T(page, `report-value-see-${idOf(w, 'TG')}`)).toHaveText('Needs a connection'); }\n      expect(await T(page, 'report-values').evaluate((e) => e.tagName)).toBe('TABLE');\n      if (width <= 1024) await expect(T(page, 'report-values')).toHaveCSS('display', 'block');\n      if (width >= 1100) await expect(T(page, 'report-values')).toHaveCSS('display', 'table');\n", "toHaveText('92');\n      await expect(T(page, `report-value-${idOf(w, 'LONGUNIT')}`)).toContainText('mL/min/1.73 m2');\n      if (offline) { await context.setOffline(true); await expect(T(page, 'report-open-offline')).toHaveText('Needs a connection'); }\n      await expect(T(page, 'report-values')).toHaveAttribute('role', 'listbox');\n", 1],
+    block('      // drawn as a table it also fits its own box', '    });\n  }\n}', "      // and nothing is wider than its row\n      expect(await T(page, 'report-values').locator('[role=\"option\"]').evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).length)).toBe(0);\n"),
+  ]],
+  ['e2e/web/STORY-015-report-values.spec.ts', [
+    ["      expect(asked, 'reading the report opens no file').toEqual([]);\n      const see = T(page, `report-value-see-${glu}`);\n      await expect(see).toHaveText('See on report');\n      await see.click();\n", "      // in Standard on a laptop the paper stands beside the values, so the file is asked for when the report opens, once (STORY-133)\n      const beside = !calm && width === 1280;\n      if (beside) await expect(T(page, 'report-paper-open')).toBeVisible(); else expect(asked, 'reading the report opens no file').toEqual([]);\n      const see = await seeButton(page, glu);\n      if (!beside) await expect(see).toHaveText('See on report');\n      await see.click();\n", 1],
+    ["await expect.poll(() => focused(page)).toBe(`report-value-see-${glu}`);\n      await see.click();", 'const back = await afterBack(page, glu);\n      await expect.poll(() => focused(page)).toBe(back);\n      await (await seeButton(page, glu)).click();', 1],
+    ["await T(page, `report-value-see-${idOf(w, 'LDL')}`).click();", "await (await seeButton(page, idOf(w, 'LDL'))).click();", 1],
+    ["import { expect, test", "import { afterBack, seeButton } from './support/new-look.ts';\nimport { expect, test", 1],
+  ]],
+  ['e2e/web/STORY-114-report-list-and-signed.spec.ts', [
+    ['  const button = T(page, `report-value-change-${p.id}`);\n  await button.click();\n', '  await (await correctButton(page, p.id)).click();\n', 1],
+    ["import { expect, test", "import { correctButton } from './support/new-look.ts';\nimport { expect, test", 1],
+  ]],
+  ['e2e/web/STORY-114-sheet-picture.dev.spec.ts', [
+    ["await page.locator('[data-testid^=\"report-value-change-\"]').first().click();", 'await (await firstCorrect(page)).click();', 1],
+    ["import { expect, test", "import { firstCorrect } from './support/new-look.ts';\nimport { expect, test", 1],
+  ]],
+  ['e2e/web/STORY-114.dev-report-signed.spec.ts', [
+    ['  const button = T(page, `report-value-change-${p.id}`);\n', '  const button = await correctButton(page, p.id);\n', 1],
+    ["import { expect, test", "import { correctButton } from './support/new-look.ts';\nimport { expect, test", 1],
+  ]],
 ];
 
 const out = [];

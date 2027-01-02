@@ -9,7 +9,7 @@ html[data-phone] .look-top__title--large { font-size: var(--look-title-phone-siz
 @media (max-width: 24.36rem) { html[data-phone] .look-top__title--large { font-size: var(--look-title-phone-narrow-size); line-height: var(--look-title-phone-narrow-line); } }
 html[data-phone] .look-title--button { min-height: 48px; }
 html[data-phone] .look-back { width: 48px; height: 48px; margin-inline-start: -14px; }
-html[data-phone] .look-top__note { white-space: normal; }
+html[data-phone] .look-top:not(:has(> .look-top__title--large)) > .look-top__note { flex: 1 1 100%; max-width: none; margin: 0; } /* a line of its own under the title */
 /* whose page it is, and what the title's line has no room for, under the title */
 html[data-phone] .look-top:has(> .look-top__title--large) > :is(.look-button--text, .look-top__note) { order: 3; flex: 0 1 auto; margin-inline-start: calc(-1 * var(--space-3)); color: var(--color-ink2); }
 html[data-phone] .look-top:not(.look-top--phone):has(> .look-top__title--large) > .look-top__title { flex: 1 1 auto; }
@@ -61,7 +61,7 @@ html[data-phone] .look-top--phone .look-title { overflow-wrap: break-word; }
 .look-result--small:has(.look-result__bar:empty) .look-result__name { flex: 1 1 var(--name); }
 .look-result--small .look-result__bar:empty { display: none; }
 .look-result .range-line { display: block; }
-.range-line--table .range-line__limits { display: block; height: 1.25em; overflow: visible; fill: var(--color-ink2); font-size: var(--look-quiet-size); }
+.range-line--table .range-line__limits { display: block; height: 1.25em; color: var(--color-ink2); font-size: var(--look-quiet-size); }
 .range-line__words { display: block; text-align: center; }
 .look-result-acts { display: flex; flex-wrap: wrap; gap: var(--space-2); padding-block: var(--space-2) var(--space-3); }
 .look-pages { display: flex; flex-wrap: wrap; gap: var(--space-2); }
@@ -125,7 +125,7 @@ html[data-phone] .appnav-item[aria-current='page'] .look-icon { stroke-width: 2;
 
 /* The pages with their own markup */
 html[data-phone] :is(.page, .review) { padding-inline: var(--phone-side); }
-html[data-phone] .btn.btn-back:has(+ h1) { float: inline-start; display: grid; place-items: center; width: 48px; min-height: 48px; margin: -6px var(--space-1) -6px -14px; padding: 0; position: relative; overflow: hidden; color: var(--color-ink); text-indent: 6rem; white-space: nowrap; }
+html[data-phone] .btn.btn-back:has(+ h1) { float: inline-start; display: grid; place-items: center; width: 48px; min-height: 48px; margin: -6px var(--space-1) -6px -14px; padding: 0; position: relative; overflow: hidden; color: var(--color-ink); text-indent: -99rem; white-space: nowrap; }
 html[data-phone] .btn.btn-back:has(+ h1)::before { content: '' / ''; position: absolute; inset: 0; margin: auto; width: 20px; height: 20px; background: currentColor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m12 19-7-7 7-7M19 12H5'/%3E%3C/svg%3E") center / contain no-repeat; }
 html[data-phone] .btn-back + h1 { display: flow-root; padding-block: 3px; }
 html[data-phone] .btn-back + h1 + * { clear: inline-start; }

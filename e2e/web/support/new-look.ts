@@ -1,0 +1,42 @@
+// Playwright helpers for the new look of the web app (STORY-133; docs/design/look/components.md section 9), for tests that were written for the look before. In Standard a value of a report has its ways ("See on report", "Correct")
+// under its row on a phone, and above and in the paper on a laptop; one test has its results as a list, and the chart with points to press is behind "Add a test". Calm is as it was.
+import { expect, type Locator, type Page } from '@playwright/test';
+
+/** Where the layout of a phone ends; the sizes for a mouse begin here in Standard (STORY-128). */
+export const LAPTOP = 768;
+/** The least height of a control in Standard at this width: 48 px on a phone, 36 px for a mouse. */
+export const least = (width: number, phone = 48): number => (width >= LAPTOP ? 36 : phone);
+
+/** Brings the two ways of one value of a report on the screen. Says which layout it is. */
+async function toValue(page: Page, id: string): Promise<'phone' | 'laptop' | 'calm'> {
+  await expect(page.getByTestId('report-values')).toBeVisible();
+  const row = page.getByTestId(`report-value-open-${id}`);
+  if (await row.count()) { if ((await row.getAttribute('aria-expanded')) !== 'true') await row.click(); return 'phone'; }
+  const option = page.locator(`[role="option"][data-testid="report-value-${id}"]`);
+  if (await option.count()) { await option.click(); return 'laptop'; }
+  return 'calm';
+}
+/** "See on report" of one value: the button, or on a laptop the paper itself, which opens large. */
+export async function seeButton(page: Page, id: string): Promise<Locator> {
+  const look = await toValue(page, id);
+  return page.getByTestId(look === 'laptop' ? 'report-paper-open' : `report-value-see-${id}`);
+}
+/** "Correct" of one value. */
+export async function correctButton(page: Page, id: string): Promise<Locator> { await toValue(page, id); return page.getByTestId(`report-value-change-${id}`); }
+/** "Correct" of the first value that has one. */
+export async function firstCorrect(page: Page): Promise<Locator> {
+  await expect(page.getByTestId('report-values')).toBeVisible();
+  const row = page.locator('[data-testid^="report-value-open-"]').first(); if (await row.count()) await row.click();
+  return page.locator('[data-testid^="report-value-change-"]').first();
+}
+/** What has the focus when the person comes back from the page of a value: what opened it, or on a laptop the row. */
+export async function afterBack(page: Page, id: string): Promise<string> {
+  await expect(page.getByTestId('report-values')).toBeVisible();
+  return (await page.locator('[role="option"]').count()) ? `report-value-${id}` : `report-value-see-${id}`;
+}
+/** On the page of one test: to the chart with points to press, where the page is the list of its results. */
+export async function toPoints(page: Page): Promise<void> {
+  if (!(await page.getByTestId('trend-results').count())) return;
+  await page.getByTestId('trend-add').click(); await page.getByTestId('trend-add-close').click();
+  await expect(page.getByTestId('trend-results')).toHaveCount(0);
+}

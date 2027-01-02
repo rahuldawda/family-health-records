@@ -19,6 +19,7 @@ const PROBED = [
   'look.css: (max-width: 51.99rem)',
   'look.css: (max-width: 33.99rem)',
   'look.css: (max-width: 67.99rem)',
+  'look.css: (max-width: 29.99rem)', // the values of a report beside the paper, the same four widths and sizes
   'trends/trends.css: (max-width: 13.5rem)', // the legend and the point details, apart from the list row and the title at 17rem
   'trends/trends.css: (max-width: 17rem)',
   'styles.css: (max-width: 13.5rem)', // marker names on "Check this value": 50 loads at 1x and 4x, both looks at 360, 100 to 200% and back, none stale

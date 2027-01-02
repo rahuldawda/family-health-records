@@ -187,7 +187,7 @@ function LaptopReport(p: ReportScreenProps) {
     <>
       {p.onCheck && !r.inTrash ? <button type="button" className="look-button look-button--text" data-testid="report-check" onClick={p.onCheck}>{t('review.card.count', { count: r.values.waiting })}<Icon name="chevron-right" small /></button> : null}
       {r.inTrash ? null : (
-        <button type="button" className="look-button look-button--text" data-testid="report-open" aria-disabled={disabled || undefined} aria-describedby="report-open-copy" onClick={() => { if (!disabled) p.onOpen(); }}>
+        <button type="button" className="look-button look-button--text" data-testid="report-open" aria-disabled={disabled || undefined} aria-describedby={online ? 'report-open-copy' : 'report-open-copy report-open-offline'} onClick={() => { if (!disabled) p.onOpen(); }}>
           <Icon name="download" />{opening ? <span data-testid="report-opening" role="status">{t('reports.report.gettingWeb')}</span> : t('look.report.download')}
         </button>
       )}
@@ -203,6 +203,7 @@ function LaptopReport(p: ReportScreenProps) {
     </>
   );
   const notice = r.inTrash ? <p className="look-notice" data-testid="report-in-trash">{t('reports.report.inTrash', { count: r.inTrash.daysLeft })}</p>
+    : !online ? <p className="look-notice" id="report-open-offline" role="status" data-testid="report-open-offline"><Icon name="wifi-off" />{t('family.needsConnection')}</p>
     : status === 'openStarted' ? <p className="look-notice" role="status" data-testid="report-open-started">{t('export.doneWhere')}</p>
       : online && status === 'openError' ? <p className="look-notice look-state--error" role="alert" data-testid="report-open-error"><Icon name="circle-alert" />{t('reports.report.getFailedWeb')}</p>
         : online && status === 'openLimit' ? <p className="look-notice look-state--error" role="alert" data-testid="report-open-limit"><Icon name="circle-alert" />{t('reports.report.openLimit')}</p> : null;

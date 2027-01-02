@@ -810,7 +810,10 @@ a.summary-card { cursor: pointer; }
 .range-line { display: block; align-self: stretch; width: 100%; font-size: var(--type-body-small-size); line-height: var(--type-body-small-line); }
 .range-line--calm { font-size: var(--type-calm-body-small-size); line-height: var(--type-calm-body-small-line); }
 .range-line__bar, .range-line__limits { display: block; }
-.range-line__limits { height: 1.25em; fill: var(--color-on-surface-variant); font-variant-numeric: tabular-nums; }
+.range-line__limits { position: relative; height: 1.25em; color: var(--color-on-surface-variant); font-variant-numeric: tabular-nums; line-height: 1.25; }
+.range-line__limit { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+.range-line__limit::before { content: attr(data-limit); }
+.range-line__limit-text { display: none; }
 .range-line__track { fill: none; stroke: var(--color-outline); stroke-width: 2px; }
 .range-line--calm .range-line__track { stroke-width: 3px; }
 .range-line--table .range-line__track { stroke-width: 1px; }
@@ -830,7 +833,7 @@ a.summary-card { cursor: pointer; }
 .range-line-note { margin: 0; color: var(--color-on-surface-variant); font-size: var(--type-body-small-size); line-height: var(--type-body-small-line); }
 html[data-ui-mode='calm'] .range-line-note { font-size: var(--type-calm-body-small-size); line-height: var(--type-calm-body-small-line); }
 @media print { .range-line, .range-line-note { display: none; } }
-@media (forced-colors: active) { .range-line__track, .range-line__segment, .range-line__marker, .range-line__arrow { stroke: CanvasText; } .range-line__limits { fill: CanvasText; } }
+@media (forced-colors: active) { .range-line__track, .range-line__segment, .range-line__marker, .range-line__arrow { stroke: CanvasText; } .range-line__limits { color: CanvasText; } }
 /* S5-B8 Home widths (contract section 2): from 768 the summary needs room for two columns of cards; from 1280 Home is two columns, regions 1 to 4 on the left and the rest beside them. DOM order is unchanged. */
 /* STORY-120: the results sit in `.home-results`, which takes no box (so they are items of the page's own layout), but selectors still see it. The wider layout hangs on that wrapper,
    which is there from the first drawing, so nothing moves when the people or the summary arrive. */

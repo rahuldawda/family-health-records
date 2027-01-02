@@ -21,15 +21,22 @@ export function PhoneValues(p: PhoneValuesProps) {
   const w = useListedWords({ corrected: p.corrected, inTrash: p.inTrash });
   const groups = reportValueGroups(p.values);
   const ready = p.status === 'ready' && groups.length > 0;
-  // back from the page: the button it was opened with
+  // back from the page: the button it was opened with, once the values (and with them the row) are there
+  const back = useRef<string | null>(null);
   useEffect(() => {
-    if (!ready && p.pages === null) return;
+    if (p.status === 'loading' || (!ready && p.pages === null)) return;
     const id = takeValueFocus();
     if (!id) return;
     const value = id.replace(/^report-value-see-/, '');
     if (value !== id) setOpen(value); // eslint-disable-line react-hooks/set-state-in-effect
-    requestAnimationFrame(() => root.current?.querySelector<HTMLElement>(`[data-testid="${CSS.escape(id)}"]`)?.focus());
-  }, [ready, p.pages]);
+    back.current = id;
+  }, [ready, p.status, p.pages]);
+  useEffect(() => {
+    const el = back.current === null ? null : root.current?.querySelector<HTMLElement>(`[data-testid="${CSS.escape(back.current)}"]`);
+    if (!el) return;
+    back.current = null;
+    el.focus();
+  });
   const row = (v: ListedValue) => {
     const on = open === v.id;
     const s = w.state(v);
@@ -43,7 +50,7 @@ export function PhoneValues(p: PhoneValuesProps) {
         </button>
         {on ? (
           <div className="look-result-acts">
-            {v.pageNo !== null && !p.inTrash ? <button type="button" className="look-button look-button--line" data-testid={`report-value-see-${v.id}`} onClick={() => p.onPage(v.pageNo!, v.id)}>{t('trends.details.see')}</button> : null}
+            {v.pageNo !== null && !p.inTrash ? <button type="button" className="look-button look-button--line" data-testid={`report-value-see-${v.id}`} aria-label={p.date ? t('reports.values.seeName', { test: v.name, date: p.date }) : t('reports.values.seeNameUndated', { test: v.name })} onClick={() => p.onPage(v.pageNo!, v.id)}>{t('trends.details.see')}</button> : null}
             {p.onCorrect && !v.waiting ? <button type="button" className="look-button look-button--line" data-testid={`report-value-change-${v.id}`} aria-disabled={!p.online || undefined} aria-label={w.correctLabel(v, p.date)} onClick={() => { if (p.online) p.onCorrect?.(v, `[data-testid="report-value-change-${CSS.escape(v.id)}"]`); }}>{t('changes.correct')}</button> : null}
           </div>
         ) : null}
@@ -54,7 +61,7 @@ export function PhoneValues(p: PhoneValuesProps) {
     <div ref={root} className="look-phone-results">
       {p.pages && !p.inTrash ? (
         <ul className="look-pages" aria-label={t('reports.pages.title')}>
-          {Array.from({ length: p.pages }, (_, i) => i + 1).map((n) => <li key={n}><button type="button" className="look-button look-button--line" data-testid={`report-page-link-${n}`} onClick={() => p.onPage(n, null)}><Icon name="file-text" small />{t('reports.page.titleOnly', { n })}</button></li>)}
+          {Array.from({ length: p.pages }, (_, i) => i + 1).map((n) => <li key={n}><button type="button" className="look-button look-button--line" data-testid={`report-page-link-${n}`} onClick={() => p.onPage(n, null)}><Icon name="file-text" small />{t('reports.page.title', { n, total: p.pages })}</button></li>)}
         </ul>
       ) : null}
       <h2 id="report-values-title" className="visually-hidden" tabIndex={-1} data-testid="report-values-title">{t('reports.values.title')}</h2>

@@ -42,9 +42,10 @@ function Line(p: RangeLineProps) {
         </svg>
       ) : null}
       {words && at ? <span className="range-line__words" data-testid={id('words')}>{words}</span> : limits.length > 0 ? (
-        <svg className="range-line__limits" data-testid={id('limits')} width="100%" aria-hidden="true" focusable="false">
-          {limits.map((l) => <text key={l.side} data-testid={id(`limit-${l.side}`)} x={l.x} y="0.95em" textAnchor="middle">{l.text}</text>)}
-        </svg>
+        // drawn from the attribute: they repeat the range in words beside the bar, so they are no part of what a card says (its name begins with the words that stand in it, WCAG 2.5.3)
+        <span className="range-line__limits" data-testid={id('limits')} aria-hidden="true">
+          {limits.map((l) => <span key={l.side} className="range-line__limit" data-testid={id(`limit-${l.side}`)} data-limit={l.text} ref={(el) => { if (el) el.style.left = `${l.x}px`; }}><span className="range-line__limit-text">{l.text}</span></span>)}
+        </span>
       ) : null}
     </span>
   );
