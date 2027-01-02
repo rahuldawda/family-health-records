@@ -69,6 +69,11 @@ tags:
     file: subflows/find-on-home.yaml
     env:
       ID: check-changed-${CHOL_ID}
+# in Calm the number can stand just above these words, over the edge of the page
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: check-value-${CHOL_ID}
 - assertVisible:
     id: check-value-${CHOL_ID}
     text: "187 mg/dL"
