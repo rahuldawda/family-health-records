@@ -142,7 +142,7 @@ Takes over the colours, the themes, the card's surface, the status marks, the ba
 
 **On the phone as built (Android, 1 January 2027)**, where the drawings left something open:
 - A bar that does not fit beside its number (a long number, or 320 wide) stands on its own line under the row, at the place and in the width section 13 gives. A result with a range never loses its bar.
-- A report: the row of a value opens a sheet with the number, "See on report" and "Correct". Pages are sheets of paper with their number, not small pictures: a page is read only when it is opened.
+- A report: the row of a value opens a sheet with the number, "See on report" and "Correct". Each page is a button, "Page 1 of 3", with the sign of a file; a page is read only when it is opened.
 - Activity keeps its whole sentences, with the initials before them and the date under them.
 - Values are still checked one at a time; the page with ticks for a whole report is not built. Its groups (look closely, new, read clearly) need their own story.
 - The person's page has no way to the emergency card, Reports and Trends yet, and no birth date: the app does not read it there.
