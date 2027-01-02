@@ -1,11 +1,13 @@
 // STORY-132 (Android): what the audit of the built app measured and put right: the page's top edge, the name on Home, "values to check", the rows of Home, the pattern of the emergency card, and the bold of Calm.
 // The real Home, Trends and card; only the reads are faked. Made-up names only.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SummaryReadResult } from '@fhr/core';
 import { createI18n } from '@fhr/i18n';
-import { gapInCalm, palettes, space } from '@fhr/ui';
+import { fontFamily, gapInCalm, palettes, space } from '@fhr/ui';
 import { row } from './helpers/summary-fixtures.ts';
-import { byTestId, renderSettled, resetRender, type Node } from './helpers/mini-render.ts';
+import { byTestId, renderSettled, resetRender, textOf, type Node } from './helpers/mini-render.ts';
 import { rosettePath } from '../src/emergency/rosette.ts';
 
 const win = vi.hoisted(() => ({ width: 390, height: 844, scale: 1, fontScale: 1 }));
@@ -27,7 +29,7 @@ vi.mock('../src/person/PersonBar.tsx', () => ({ PersonBar: 'View', PersonLoadSta
 vi.mock('../src/person/usePersonChoice.ts', () => ({ useOptionalPersonChoice: () => ({ status: 'ready', people: [] }) }));
 const i18n = createI18n({ locale: 'en-IN' });
 const { View } = await import('react-native');
-const { Banner, Heading, ScaleProvider, Screen, Title } = await import('../src/kit.tsx');
+const { BackButton, Banner, Heading, NavRow, ScaleProvider, Screen, Title } = await import('../src/kit.tsx');
 const { LookSizes } = await import('../src/regular-sizes.tsx');
 const { HomeScreen } = await import('../src/HomeScreen.tsx');
 const { SummaryProvider } = await import('../src/summary/SummaryProvider.tsx');
@@ -37,6 +39,10 @@ const { CardFace } = await import('../src/emergency/CardFace.tsx');
 const { EmergencyCard } = await import('../src/emergency/EmergencyCard.tsx');
 const { emptyCard } = await import('@fhr/core');
 
+const { EmergencySlot: RealSlot } = await vi.importActual<typeof import('../src/home/EmergencySlot.tsx')>('../src/home/EmergencySlot.tsx');
+const { LockScreen } = await import('../src/LockScreen.tsx');
+const { UploadSourceSheet } = await import('../src/upload/UploadSourceSheet.tsx');
+const { EmergencyCardView } = await import('../src/emergency/EmergencyCardView.tsx');
 const { TrendsPage } = await import('../src/trends/TrendsPage.tsx');
 
 let tree: (Node | string)[] = [];
@@ -123,4 +129,33 @@ describe('STORY-132 AC8 Calm keeps its bold', () => {
   it('STORY-132 AC8 the title of a page, a heading and the first line of a notice are 700 in Calm', async () => { await draw(three, true); expect(weights()).toEqual(['700', '700', '700']); });
   it('STORY-132 AC8 a page that has no Calm size of its own, for a person in Calm: the same', async () => { await draw(<ScaleProvider scale="standard">{three}</ScaleProvider>, true); expect(weights()).toEqual(['700', '700', '700']); });
   it('STORY-132 in Standard none is 700', async () => { await draw(three); expect(weights()).not.toContain('700'); });
+});
+
+describe('STORY-132 shared parts (components.md section 13)', () => {
+  it('STORY-132 Back is the arrow; a word only when it names a page; "Back" is spoken', async () => {
+    await draw(<BackButton testID="b" onPress={() => {}} />);
+    expect(nodes(el('b').children, (n) => n.type === 'Text')).toEqual([]); expect(el('b').props.accessibilityLabel).toBe('Back'); expect(style('b')).toMatchObject({ minWidth: 48, minHeight: 48 });
+    await draw(<BackButton testID="b" onPress={() => {}} page="Family" />);
+    expect(nodes(el('b').children, (n) => n.type === 'Text')).toHaveLength(1); expect(el('b').props.accessibilityHint).toBe('Family');
+    await draw(<BackButton testID="b" onPress={() => {}} />, true);
+    expect(nodes(el('b').children, (n) => n.type === 'Text').length, 'Calm writes it').toBeGreaterThan(0);
+  });
+  it('STORY-132 the point of a row\'s arrow stands on the page\'s edge, at larger text too', async () => {
+    await draw(<NavRow testID="r" label="A row" onPress={() => {}} />);
+    expect(style('row-chevron').marginRight).toBe(-5);
+  });
+  it('STORY-132 the title of a page with Back is 24 (Settings, a person)', async () => {
+    for (const f of ['SettingsScreen', 'PersonScreen']) expect(readFileSync(join(import.meta.dirname, `../src/${f}.tsx`), 'utf8')).not.toMatch(/<Title [^>]*root/);
+  });
+  it('STORY-132 no pattern behind the words of the small card on Home; no card on the lock; plain icons in "Add a report"; "Edit" in words on the card', async () => {
+    const pattern = () => nodes(tree, (n) => n.type === 'Path' && String(n.props.d).length > 1000).length;
+    await draw(<RealSlot corner onOpen={() => {}} />);
+    expect(el('home-emergency')).toBeTruthy(); expect(pattern()).toBe(0);
+    await draw(<LockScreen onUnlock={() => {}} />);
+    expect(nodes(tree, (n) => flat(n.props.style).backgroundColor === palettes.green.light.card)).toEqual([]);
+    await draw(<UploadSourceSheet onChooseFile={() => {}} onChoosePhotos={() => {}} onCancel={() => {}} />);
+    expect(nodes(tree, (n) => flat(n.props.style).backgroundColor === palettes.green.light.chip)).toEqual([]);
+    await draw(<EmergencyCardView name="Asha Synthetic" age={70} look="standard" entry="direct" card={{ ...emptyCard(), bloodGroup: 'B+' }} updatedAt={null} status="online" canEdit canDial onCall={() => {}} onEdit={() => {}} onRetry={() => {}} onCopyRetry={() => {}} onBack={() => {}} />);
+    expect(textOf(el('ec-edit').children)).toContain('Edit'); expect(flat(nodes(el('ec-back').children, (n) => n.type === 'Text')[0]!.props.style)).toMatchObject({ fontFamily: fontFamily.android.textMedium, color: palettes.green.light.ink });
+  });
 });

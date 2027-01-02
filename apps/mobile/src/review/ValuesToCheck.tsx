@@ -8,7 +8,7 @@ import { Banner, BackButton, Body, Button, Screen, Title, useColors, useScale } 
 import { Snack } from './Notices.tsx';
 import { checkedLine, reportTitle } from './words.ts';
 import { useRegular, useRadius } from '../regular-sizes.tsx';
-import { Icon } from '../Icon.tsx';
+import { EndArrow } from '../Icon.tsx';
 
 const CHECK = '\u2713';
 
@@ -20,7 +20,7 @@ function Row({ testID, children, onPress }: { testID: string; children: ReactNod
   if (sc.look) return (
     <Pressable accessibilityRole="button" testID={testID} onPress={onPress} style={{ minHeight: 64, flexDirection: 'row', alignItems: 'center', paddingVertical: space[2] }}>
       <View style={{ flexGrow: 1, flexShrink: 1 }}>{children}</View>
-      <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ marginLeft: space[3] }}><Icon name="next" small color={c.ink3} /></View>
+      <EndArrow />
     </Pressable>
   );
   return (

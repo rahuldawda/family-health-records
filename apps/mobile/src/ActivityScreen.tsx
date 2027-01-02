@@ -8,7 +8,7 @@ import { formatDate } from '@fhr/i18n';
 import { IconLine } from './reports/IconLine.tsx';
 import { Avatar, Body, Button, Group, Screen, Title, BackButton, useColors, useScale } from './kit.tsx';
 import { useRegular } from './regular-sizes.tsx';
-import { Icon } from './Icon.tsx';
+import { EndArrow } from './Icon.tsx';
 
 // Decorative marks; the words beside them carry the meaning.
 const CROSS = '\u2715';
@@ -87,7 +87,7 @@ export function ActivityScreen(p: ActivityScreenProps) {
         </View>
         {/* drawn after the words, so the words are what the entry starts with */}
         <View style={{ position: 'absolute', left: 0, top: space[3] }}><Avatar name={e.actor.kind === 'member' ? e.actor.name : ''} {...(e.actor.kind === 'member' ? {} : { mark: DOT })} /></View>
-        {o.open ? <View testID="row-chevron" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ marginLeft: space[3] }}><Icon name="next" small color={c.ink3} /></View> : null}
+        {o.open ? <EndArrow testID="row-chevron" /> : null}
       </>
     );
     const box = { minHeight: 64, flexDirection: 'row', alignItems: 'center', paddingVertical: space[2] } as const;

@@ -38,7 +38,7 @@ export function PersonScreen(p: PersonScreenProps) {
   const offline = !online && (showUndo || showWithdraw);
   return (
     <Screen header={header}>
-      <Title root testID="person-title">{x.name}</Title>
+      <Title testID="person-title">{x.name}</Title>
       {status === 'loading' ? <Body muted live>{t('common.loading')}</Body> : null}
       {status === 'error' ? (
         <>

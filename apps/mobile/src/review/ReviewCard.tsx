@@ -4,7 +4,7 @@ import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import { countCardMayWait, countsSending, log, type FamilyApi, type PersonChoiceController } from '@fhr/core';
 import { size, space } from '@fhr/ui';
-import { Icon } from '../Icon.tsx';
+import { EndArrow } from '../Icon.tsx';
 import { useLook } from '../look.ts';
 import { useRadius } from '../regular-sizes.tsx';
 import { Banner, Button, useColors, useScale } from '../kit.tsx';
@@ -91,9 +91,9 @@ export function ReviewCard(p: { look: 'standard' | 'calm'; choice?: PersonChoice
   }
   if (look) return (
     <View testID="review-card">
-      <Pressable testID="review-card-check" accessibilityRole="button" accessibilityLabel={t('look.phone.toCheck', { count: drawn })} onPress={() => openValuesToCheck(personId)} style={{ minHeight: size.target, flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+      <Pressable testID="review-card-check" accessibilityRole="button" accessibilityLabel={t('look.phone.toCheck', { count: drawn })} onPress={() => openValuesToCheck(personId)} style={{ minHeight: size.target, flexDirection: 'row', alignItems: 'center' }}>
         <Text testID="review-card-count" style={{ ...sc.body, color: c.ink }}>{t('look.phone.toCheck', { count: drawn })}</Text>
-        <Icon name="next" small />
+        <EndArrow color={c.ink} gap={space[2]} />
       </Pressable>
     </View>
   );

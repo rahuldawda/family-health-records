@@ -14,8 +14,8 @@ export function Outside({ title, titleId, titleFocus, children, footer, onPrivac
   const c = useColors();
   const sc = useScale();
   const { height, fontScale } = useWindowDimensions();
-  // large text on a short phone: the line and the words come first, the picture goes
-  const picture = height / (fontScale || 1) >= 480;
+  // the lock has no picture (`bare`); large text on a short phone: the line and the words come first, the picture goes
+  const picture = !bare && height / (fontScale || 1) >= 480;
   return (
     <Screen
       center

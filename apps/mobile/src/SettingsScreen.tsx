@@ -18,7 +18,7 @@ export function SettingsScreen(p: Omit<LockSettingsProps, 'top' | 'children'> & 
   const value = uiMode === 'calm' ? t('calm.look.current.calm') : t('calm.look.current.standard');
   if (look) return (
     <LockSettings
-      {...lock} header={<BackButton testID="settings-back" onPress={onBack} />} top={<Title root>{t('settings.title')}</Title>}
+      {...lock} header={<BackButton testID="settings-back" onPress={onBack} />} top={<Title>{t('settings.title')}</Title>}
       first={(
         <View style={{ marginBottom: sc.gap.section }}>
           <AppearanceGroups calm={false} />

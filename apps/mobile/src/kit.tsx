@@ -16,7 +16,7 @@ import { disabledBox } from './disabled-look.ts';
 import { useTitleCap } from './title-cap.ts';
 import { useSide } from './look.ts';
 import { asText, useInCalm, useRadius, useRegular } from './regular-sizes.tsx';
-import { Icon, type IconName } from './Icon.tsx';
+import { EndArrow, Icon, type IconName } from './Icon.tsx';
 import { stillPress } from './still-press.ts';
 import { ScrollOverField } from './scroll-over-field.ts';
 
@@ -158,15 +158,15 @@ function ErrorIcon({ centred }: { /** The row centres it; without it the icon st
 }
 
 /** Labelled Back: arrow icon plus the word, as high as a main button (design-manager B3). */
-export function BackButton({ onPress, testID, disabled, page }: { /** The look: what stands beside the arrow, such as the page's or the person's name. TalkBack says "Back", then those words. */ page?: string; onPress: () => void; testID?: string; disabled?: boolean }) {
+export function BackButton({ onPress, testID, disabled, page, heading }: { /** The look: what stands beside the arrow: the page one goes back to, or whose page this is. TalkBack says "Back", then those words. Without it only the arrow stands there. */ page?: string; /** The word is the page's own title (the emergency card). */ heading?: boolean; onPress: () => void; testID?: string; disabled?: boolean }) {
   const radius = useRadius();
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();
   if (sc.look) return (
-    <Pressable accessibilityRole="button" accessibilityLabel={t('common.back')} accessibilityHint={page} accessibilityState={{ disabled: !!disabled }} testID={testID} onPress={() => { if (!disabled) onPress(); }} style={{ minHeight: size.target, flexDirection: 'row', alignSelf: 'flex-start', alignItems: 'center', gap: space[3], paddingRight: space[3] }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={t('common.back')} accessibilityHint={page} accessibilityState={{ disabled: !!disabled }} testID={testID} onPress={() => { if (!disabled) onPress(); }} style={{ minHeight: size.target, minWidth: size.target, flexDirection: 'row', alignSelf: 'flex-start', alignItems: 'center', gap: space[3], paddingRight: space[3] }}>
       <Icon name="back" color={disabled ? c.disabled : c.ink} />
-      <Text style={{ ...sc.body, color: disabled ? c.disabled : c.ink2, flexShrink: 1 }}>{page ?? t('common.back')}</Text>
+      {page === undefined ? null : <Text style={{ ...sc.body, ...(heading ? { fontWeight: '500' } : null), color: disabled ? c.disabled : heading ? c.ink : c.ink2, flexShrink: 1 }}>{page}</Text>}
     </Pressable>
   );
   return (
@@ -328,9 +328,9 @@ export function Button({ kind, mark, google, between, label, onPress, testID, di
   const accent = danger ? c.error : c.primary;
   const ref = useRef<ComponentRef<typeof View>>(null);
   useEffect(() => { if (focus) focusNode({ handleOf: (n) => findNodeHandle(n as never) ?? null, setFocus: (h) => AccessibilityInfo.setAccessibilityFocus(h) }, ref.current); }, [focus]);
-  // the look: one filled button a page in the theme's colour, a second one on a quiet grey, and danger in the error ink, never filled
+  // the look: one filled button a page in the theme's colour, a second one with a thin line and no fill (grey is only for a button that is switched off), and danger in the error ink, never filled
   const filled = kind === 'primary' && !(sc.look && danger);
-  const bg = filled ? (danger ? c.error : google && sc.look ? googleButton.fill : c.accent) : sc.look && kind !== 'text' ? c.hover : 'transparent';
+  const bg = filled ? (danger ? c.error : google && sc.look ? googleButton.fill : c.accent) : 'transparent';
   const fg = disabled ? (sc.look ? c.ink3 : c.onSurfaceVariant) : filled ? (danger ? c.surface : google && sc.look ? googleButton.words : c.onAccent) : accent;
   // disabled: no primary or error colour; a text button has neither fill nor border
   const off = disabled && kind !== 'text' ? disabledBox(c, kind === 'primary') : null;
@@ -338,7 +338,7 @@ export function Button({ kind, mark, google, between, label, onPress, testID, di
     <Pressable
       ref={(node) => { ref.current = node; focusRef?.(node); }} accessibilityRole="button" accessibilityLabel={spoken ?? label} accessibilityHint={hint} accessibilityState={{ disabled: disabled ?? false }} testID={testID}
       {...stillPress(disabled && !pressWhenDisabled ? undefined : onPress)}
-      style={[styles.button, { borderRadius: radius.lg }, { minHeight: row ? sc.rowMin : compact && !sc.calm ? size.target : sc.buttonMin, flexDirection: 'row', backgroundColor: bg, borderColor: kind === 'text' ? 'transparent' : kind === 'outlined' && !danger ? c.outline : accent }, kind === 'outlined' ? { borderWidth: strong ? 2 : 1.5, ...(strong ? { borderColor: accent } : null) } : null, flush ? { paddingHorizontal: 0 } : null, tight ? { marginTop: 0 } : null, sc.look ? { borderWidth: 0, paddingHorizontal: flush ? 0 : space[4], ...(disabled && kind !== 'text' ? { backgroundColor: c.hover } : google ? { borderWidth: 1, borderColor: googleButton.line } : null) } : off]}
+      style={[styles.button, { borderRadius: radius.lg }, { minHeight: row ? sc.rowMin : compact && !sc.calm ? size.target : sc.buttonMin, flexDirection: 'row', backgroundColor: bg, borderColor: kind === 'text' ? 'transparent' : kind === 'outlined' && !danger ? c.outline : accent }, kind === 'outlined' ? { borderWidth: strong ? 2 : 1.5, ...(strong ? { borderColor: accent } : null) } : null, flush ? { paddingHorizontal: 0 } : null, tight ? { marginTop: 0 } : null, sc.look ? { borderWidth: 0, paddingHorizontal: flush ? 0 : space[4], ...(disabled && kind !== 'text' ? { backgroundColor: c.hover } : google ? { borderWidth: 1, borderColor: googleButton.line } : kind !== 'text' && !filled ? { borderWidth: 1, borderColor: c.track } : null) } : off]}
     >
       {mark && sc.look ? <View style={{ marginRight: space[2] }}>{mark}</View> : null}
       {icon ? <Text importantForAccessibility="no" accessibilityElementsHidden style={[styles.buttonText, sc.label, { color: fg, marginRight: space[2] }]}>{icon}</Text> : null}
@@ -443,7 +443,7 @@ export function NavRow({ label, onPress, testID, icon, name, plain, children, di
     <Pressable ref={focusRef} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} accessibilityState={{ disabled: disabled ?? false }} testID={testID} {...stillPress(disabled ? undefined : onPress)} style={{ minHeight: sc.calm ? sc.rowMin : Math.max(sc.buttonMin, sc.look ? size.row : 56), flexDirection: 'row', alignItems: 'center', paddingVertical: space[3], paddingHorizontal: sc.look ? 0 : space[4] }}>
       {icon ? <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ marginRight: space[3] }}>{typeof icon === 'string' ? <Text style={[sc.body, { color: fg }]}>{icon}</Text> : icon}</View> : name && sc.look ? <View style={{ marginRight: space[3] }}><Icon name={name} color={c.ink2} /></View> : null}
       <View style={styles.flex}>{label ? <Text style={[styles.body, sc.body, { color: fg, marginBottom: 0 }]}>{label}</Text> : null}{children}</View>
-      {sc.look && plain ? null : sc.look ? <View testID="row-chevron" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ marginLeft: space[3] }}><Icon name="next" small color={c.ink3} /></View> : <View testID="row-chevron" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ width: 10, height: 10, marginLeft: space[3], borderTopWidth: 2, borderRightWidth: 2, borderColor: c.onSurfaceVariant, transform: [{ rotate: '45deg' }] }} />}
+      {sc.look && plain ? null : sc.look ? <EndArrow testID="row-chevron" /> : <View testID="row-chevron" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ width: 10, height: 10, marginLeft: space[3], borderTopWidth: 2, borderRightWidth: 2, borderColor: c.onSurfaceVariant, transform: [{ rotate: '45deg' }] }} />}
     </Pressable>
   );
 }
