@@ -104,10 +104,12 @@ name: MEASURE one step
           notVisible:
             id: check-loading
           timeout: 30000
+      # at 200% text the first picture is below the window: give it time to load, then read the page from its top
       - extendedWaitUntil:
           visible:
             id: check-picture-.*
-          timeout: 30000
+          timeout: 15000
+          optional: true
       - waitForAnimationToEnd
 - runFlow:
     when:
