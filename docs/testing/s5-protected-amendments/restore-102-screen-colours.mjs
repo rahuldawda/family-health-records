@@ -10,7 +10,7 @@ const NEW = String.raw`'appearance.tsx': [/useColorScheme/, /palettes\[provided\
 
 const text = fs.readFileSync(FILE, 'utf8');
 const found = text.split(OLD).length - 1;
-if (found !== 1) { console.error(`${FILE}: expected the old text once, found ${found}`); process.exit(1); }
-if (process.argv.includes('--check')) { console.log('ok: 1 old text found exactly once'); process.exit(0); }
+if (found !== 1) { process.stderr.write(`${FILE}: expected the old text once, found ${found}\n`); process.exit(1); }
+if (process.argv.includes('--check')) { process.stdout.write('ok: 1 old text found exactly once\n'); process.exit(0); }
 fs.writeFileSync(FILE, text.replace(OLD, NEW));
-console.log(`restored ${FILE}`);
+process.stdout.write(`restored ${FILE}\n`);
