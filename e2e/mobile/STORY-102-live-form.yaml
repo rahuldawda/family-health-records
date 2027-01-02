@@ -1,4 +1,4 @@
-# STORY-102 AC17, step 1 (group_appearance in run-maestro.sh, which switches the phone's light and dark between the steps): a fresh install reads "cool-system-light"; then words are typed
+# STORY-102 AC17, step 1 (group_appearance in run-maestro.sh, which switches the phone's light and dark between the steps): a fresh install reads "green-system-light"; then words are typed
 # in the emergency card form and the form stays open. Seed: `node e2e/support/seed-s5b.ts seed-emergency-alone` (the owner, one card, no contact). UNRUN when written; CI is the test.
 appId: dev.fhr.app
 name: STORY-102 words typed in a form survive a change of mode
@@ -12,7 +12,7 @@ tags:
 - extendedWaitUntil:
     visible:
       id: appearance-state
-      text: "cool-system-light"
+      text: "green-system-light"
     timeout: 15000
 - runFlow:
     file: subflows/find-on-home.yaml

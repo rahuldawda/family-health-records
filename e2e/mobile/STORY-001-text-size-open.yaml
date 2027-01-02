@@ -1,4 +1,4 @@
-# STORY-001, step 1 of s001_text_size in scripts/ci/run-maestro.sh (which changes the phone's text size between the steps; the app is never started again after this flow). At the normal text size: Home has its tabs in one row,
+# STORY-001, step 1 of s001_text_size in scripts/ci/run-maestro.sh (which changes the phone's text size between the steps; the app is never started again after this flow). At the normal text size: Home has the emergency card beside the name,
 # then the owner picks a file, and types words in the lab field of "Check before saving", which stays open. UNRUN when written; CI is the test. Env: WHO, PERSON_ID, FILE.
 appId: dev.fhr.app
 name: STORY-001 words typed while adding a report (Android)
@@ -10,11 +10,11 @@ tags:
     env:
       WHO: ${WHO}
 - assertVisible:
-    id: tab-more
+    id: home-emergency
 - assertNotVisible:
-    id: tab-more
+    id: home-emergency
     below:
-      id: tab-home
+      id: home-title
 - runFlow:
     file: subflows/open-review.yaml
     env:

@@ -14,6 +14,6 @@ tags:
     id: add-report
 - assertNotVisible: "Add a report"
 - tapOn:
-    id: tab-more
+    id: tab-family
 - assertNotVisible:
     id: add-report

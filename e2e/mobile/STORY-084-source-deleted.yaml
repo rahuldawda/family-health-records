@@ -171,12 +171,7 @@ tags:
       id: trend-details
     timeout: 15000
 # the same in the list: the row says it, and has no button where the other rows have one
-- runFlow:
-    file: subflows/find-on-home.yaml
-    env:
-      ID: trend-list-toggle-1
-- tapOn:
-    id: trend-list-toggle-1
+# one test alone: its list stands under the chart (STORY-132)
 - extendedWaitUntil:
     visible:
       id: trend-table-1
