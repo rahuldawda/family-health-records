@@ -63,6 +63,27 @@ describe('STORY-132 STORY-028 the states of Home in Standard (Calm keeps its own
   });
 });
 
+describe('STORY-132 STORY-028 a converted number on Home says what the paper says', () => {
+  const draw = (rows: Parameters<typeof content>[0], calm = false) => renderToString(<I18nextProvider i18n={i18n}><LookSizes calm={calm}><SummaryRegion look={calm ? 'calm' : 'standard'} view={content(rows)} onOpenCard={noop} /></LookSizes></I18nextProvider>);
+  const mmol = (o: object = {}) => val('GLU_FASTING', '5.8', '2026-12-12', { unit_original: 'mmol/L', value_normalised: 104.5, unit_normalised: 'mg/dL', ref_low: 3.9, ref_high: 5.5, ref_range_text: '3.9 - 5.5', flag: null, ...o } as never);
+  const note = (h: string) => elements(h).filter((e) => e.kind === 'Text' && e.text.startsWith('Report: '));
+  it.each([['out of range', {}], ['in range', { value_original: '5.0', value_normalised: 90 }], ['without a range', { ref_low: null, ref_high: null, ref_range_text: null }]])('STORY-132 STORY-028 %s: in the small line under the name, whole at every size', (_w, o) => {
+    const h = draw([mmol(o)]); const [n, ...more] = note(h); expect(more).toEqual([]);
+    expect(n!.text).toBe(`Report: ${'value_original' in o ? '5.0' : '5.8'} mmol/L`); expect(n!.props.style).toMatchObject({ fontSize: 13, lineHeight: 16 }); expect(n!.props.numberOfLines).toBeUndefined();
+  });
+  it('STORY-132 rows with a note stand 8 above and below, so two notes do not run together; rows without one stay at 4', () => {
+    const h = draw([mmol({ value_original: '5.0', value_normalised: 90 }), fine('MCV', '86', '2026-12-12', 'fL')]);
+    expect(['GLU_FASTING', 'MCV'].map((c) => by(h, `summary-card-${c}`)!.props.style.paddingVertical)).toEqual([8, 4]);
+  });
+  it('STORY-132 STORY-028 another spelling of the unit, and no conversion: no note', () => {
+    for (const r of [val('HGB', '11.6', '2026-12-12', { unit_original: 'gm%', flag: null } as never), val('GLU_FASTING', '105', '2026-12-12', { flag: null })]) { const h = draw([r]); expect(note(h)).toEqual([]); expect(h).not.toContain('Report: '); }
+  });
+  it.each([false, true])('STORY-132 STORY-028 TalkBack hears it once with the row, the unit in words (Calm: %s)', (calm) => {
+    const label = String(by(draw([mmol()], calm), 'summary-card-GLU_FASTING')!.props.accessibilityLabel);
+    expect(label.split('Report: 5.8 millimoles per litre')).toHaveLength(2);
+  });
+});
+
 describe('STORY-132 STORY-057 whose report it is', () => {
   it('STORY-132 the person\'s name stands beside Back and is heard with it', () => {
     const report = { id: 'd', type: 'lab_report', documentDate: '2026-12-12', lab: null, doctor: null, personName: 'Asha Synthetic', adder: { kind: 'you' }, addedOn: '2026-12-13', pages: 1, removedPages: 0, labels: [], handwritten: false, values: { read: 0, checked: 0, waiting: 0 } };

@@ -42,7 +42,7 @@ export const ReportRow = forwardRef<ComponentRef<typeof Pressable>, { r: ReportR
             {/* the lab and how many are out of range share a line while there is room */}
             {r.lab || out ? (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-                {r.lab ? <Text testID={`reports-row-lab-${r.id}`} style={quiet}>{r.lab}</Text> : null}
+                {r.lab ? <Text testID={`reports-row-lab-${r.id}`} style={{ ...quiet, flexShrink: 1 }}>{r.lab}</Text> : null}
                 {r.lab && out ? <Text style={quiet}>{COMMA}</Text> : null}
                 {out ? <Text testID={`reports-row-out-${r.id}`} style={quiet}>{out}</Text> : null}
               </View>
