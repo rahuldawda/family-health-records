@@ -110,7 +110,7 @@ test('STORY-133 AC14 a report on a laptop: its name, whose it is and when in the
   for (const id of ['report-added-by', 'report-values-line']) await expect(T(page, id)).toBeHidden();
   await T(page, 'report-more').click();
   await expect(T(page, 'report-added-by')).toBeVisible();
-  await expect(T(page, 'report-values-line')).toBeVisible();
+  await expect(T(page, 'report-values-line')).toHaveCount(0); // every value of this report is in Trends and on the page, so nothing is left to say
   await expect(T(page, 'report-chip-handwritten')).toContainText('Handwritten');
   await expect(T(page, 'report-removed-pages')).toContainText('2 blank pages removed');
   await expect(T(page, 'report-not-optimised-line')).toBeVisible();
@@ -307,7 +307,7 @@ test('STORY-133 AC25 a large number on a phone keeps its bar and its range at 32
     await page.setViewportSize({ width, height: 844 }); await page.goto('/');
     for (const [code, number, low] of [['CHOL_TOTAL', '12,45,000', '1,50,000'], ['LDL_C', '28,400', '4,000']] as const) {
       const row = T(page, `summary-card-${code}`); const value = T(page, `summary-value-${code}`); const bar = row.locator('.range-line svg');
-      await expect(value).toHaveText(number); await expect(bar, `${code} at ${width} has its bar`).toBeVisible(); await expect(row.locator('.range-line__limits')).toContainText(low);
+      await expect(value).toHaveText(number); await expect(bar, `${code} at ${width} has its bar`).toBeVisible(); await expect(row.locator('.look-result__bar')).toContainText(low);
       const [b, v, r] = [(await bar.boundingBox())!, (await value.boundingBox())!, (await row.boundingBox())!];
       expect(b.width, `${code} at ${width}: wide enough`).toBeGreaterThanOrEqual(125);
       expect(b.x + b.width <= v.x - 8 || b.y >= v.y + v.height, `${code} at ${width}: the number does not touch the bar`).toBe(true);
@@ -365,16 +365,17 @@ test('STORY-133 AC14 AC15 a report says over its page that the family sees the o
   }
 });
 
-test('STORY-133 AC23 with no report at all Home, Reports and Trends say so and have one filled "Add a report", on a laptop and on a phone; a viewer has none', async ({ page }) => {
-  await db().exec(`delete from public.lab_values; delete from public.documents;`);
-  for (const who of ['owner', 'viewer'] as const) {
+for (const who of ['owner', 'viewer'] as const) {
+  test(`STORY-133 AC23 with no report at all Home, Reports and Trends say so, on a laptop and on a phone: ${who === 'owner' ? 'one "Add a report" stands under the words' : 'a viewer has no button'}`, async ({ page }) => {
+    await db().exec(`delete from public.lab_values; delete from public.documents;`);
     await open(page, LAPTOP, 'standard', who);
     for (const size of [LAPTOP, PHONE]) for (const path of ['/', '/reports', '/trends']) {
       await page.setViewportSize(size); await page.goto(path);
-      await expect(page.locator('.look-empty').or(T(page, 'summary-empty')).filter({ visible: true }).first(), `${who} ${path} ${size.width}`).toBeVisible();
-      const add = page.locator('main').getByRole('button', { name: 'Add a report' }).filter({ visible: true }); await expect(add, `${who} ${path} ${size.width}`).toHaveCount(who === 'owner' ? 1 : 0);
-      await expectNoHorizontalOverflow(page, `${path} with nothing at ${size.width}`);
+      const said = T(page, path === '/' ? 'summary-empty' : path === '/reports' ? 'reports-empty' : 'trends-empty'); await expect(said, `${path} ${size.width}`).toBeVisible();
+      const add = page.locator('#root').getByRole('button', { name: 'Add a report' }).filter({ visible: true }); await expect(add, `${path} ${size.width}`).toHaveCount(who === 'owner' ? 1 : 0);
+      if (who === 'owner') expect((await add.boundingBox())!.y, 'under the words').toBeGreaterThan((await said.boundingBox())!.y);
+      await expectNoHorizontalOverflow(page, `${path} with nothing at ${size.width}`); await expectNoAxeViolations(page, `${path} with nothing at ${size.width}`);
+      await page.screenshot({ path: test.info().outputPath(`empty-${who}-${path.slice(1) || 'home'}-${size.width}.png`) });
     }
-    if (who === 'owner') { await page.context().clearCookies(); await page.evaluate(() => localStorage.clear()); }
-  }
-});
+  });
+}
