@@ -25,9 +25,9 @@ for (const look of LOOKS) {
       await open(page, look);
       const toggle = T(page, 'sidebar-toggle');
       const wide = (await page.locator('.sidebar').boundingBox())!.width;
-      expect(wide, 'no wider than before (9rem, Calm 14rem)').toBeLessThan(look === 'calm' ? 224 : 144);
-      await expect(toggle).toHaveText('Hide words');
-      expect(await toggle.locator('.side-words').evaluate((e) => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size; }), 'on one line').toBe(1);
+      expect(wide, 'Calm: narrower than before (14rem); Standard: 13rem (STORY-133)').toBeLessThanOrEqual(look === 'calm' ? 223 : 208);
+      await expect(toggle).toHaveAccessibleName('Hide words');
+      if (look === 'calm') expect(await toggle.locator('.side-words').evaluate((e) => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size; }), 'on one line').toBe(1);
       const starts = await page.locator('.sidebar [data-word]').evaluateAll((words) => words.map((w) => { const r = document.createRange(); r.selectNodeContents(w.firstChild!); return r.getBoundingClientRect().left; }));
       expect(starts.length).toBeGreaterThanOrEqual(3);
       expect(Math.max(...starts) - Math.min(...starts), 'the words start below each other').toBeLessThan(1);
@@ -36,8 +36,8 @@ for (const look of LOOKS) {
       await expect(small(page)).toHaveCount(1);
       await expect(toggle).toBeFocused();
       await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-      expect((await page.locator('.sidebar').boundingBox())!.width).toBeLessThanOrEqual(look === 'calm' ? 82 : 66);
-      const least = look === 'calm' ? 72 : 48;
+      expect((await page.locator('.sidebar').boundingBox())!.width).toBeLessThanOrEqual(look === 'calm' ? 82 : 84);
+      const least = look === 'calm' ? 72 : 36; // Standard: the laptop size (STORY-128)
       for (const id of ['sidebar-toggle', home(look), 'account-open']) { const b = (await T(page, id).boundingBox())!; expect(Math.min(b.width, b.height), id).toBeGreaterThanOrEqual(least - 0.5); }
       await expectNoAxeViolations(page, `${look} sidebar with icons`);
       await page.reload();
@@ -50,7 +50,9 @@ for (const look of LOOKS) {
       await open(page, look);
       await T(page, 'sidebar-toggle').focus(); await page.keyboard.press('Enter');
       const tip = T(page, 'sidebar-tip');
-      for (const name of look === 'calm' ? ['Home', 'Reports', 'Trends'] : ['Home', 'Reports', 'Trends', 'More']) {
+      // Standard: the button stands below the destinations (STORY-133), so the keyboard starts at the first of them
+      if (look === 'standard') { await T(page, 'nav-home').focus(); await page.keyboard.press('Shift+Tab'); }
+      for (const name of look === 'calm' ? ['Home', 'Reports', 'Trends'] : ['Home', 'Reports', 'Trends', 'Family', 'Activity']) {
         await page.keyboard.press('Tab');
         await expect(page.getByRole(look === 'calm' ? 'link' : 'button', { name, exact: true })).toBeFocused();
         await expect(tip).toHaveText(name);
@@ -87,7 +89,7 @@ for (const look of LOOKS) {
     test(`STORY-121 AC5 ${look}: in a short window the pages scroll and the button and the account stay; large text cuts nothing`, async ({ page }) => {
       await open(page, look, 1280, 320);
       for (const id of ['sidebar-toggle', 'account-open']) await expect(T(page, id)).toBeInViewport({ ratio: 1 });
-      const last = T(page, look === 'calm' ? 'calm-tab-trends' : 'nav-more');
+      const last = T(page, look === 'calm' ? 'calm-tab-trends' : 'nav-activity');
       // scrolled as a hand does it: on focus alone Firefox leaves a row that is already half in view where it is
       await last.focus(); await expect(last, 'the keyboard never lands on a row out of sight').toBeInViewport();
       await last.scrollIntoViewIfNeeded(); await expect(last).toBeInViewport({ ratio: 1 });
@@ -112,7 +114,7 @@ for (const look of LOOKS) {
 
     test(`STORY-121 AC7 ${look}: every page starts at one left edge beside the sidebar, in both states`, async ({ page }) => {
       await open(page, look, 1440, 900);
-      const paths = ['/', '/reports', '/trends', '/family', '/emergency', '/values-to-check', '/settings', '/settings/privacy', '/settings/look', '/settings/about', '/settings/privacy/download', ...(look === 'standard' ? ['/more', '/activity', '/family/invite'] : [])];
+      const paths = ['/', '/reports', '/trends', '/family', '/emergency', '/values-to-check', '/settings', '/settings/privacy', '/settings/look', '/settings/about', '/settings/privacy/download', ...(look === 'standard' ? ['/activity', '/family/invite'] : [])];
       for (const icons of [false, true]) {
         if (icons) await T(page, 'sidebar-toggle').click();
         const widths = new Set<number>(); // the current word is bold, and that changes nothing
@@ -123,9 +125,12 @@ for (const look of LOOKS) {
           const edge = () => page.evaluate(() => {
             const h1 = document.querySelector('main h1, .nav-content h1, .calm-page h1'); if (!h1) return null;
             const words = document.createRange(); words.selectNodeContents(h1);
-            return Math.round(words.getBoundingClientRect().left - document.querySelector('.sidebar')!.getBoundingClientRect().right);
+            // an arrow before the title: its picture, 8 px inside its button, stands at the edge (STORY-133)
+            const arrow = document.querySelector('.look-top > .look-back, .btn-back:has(+ h1)');
+            const left = arrow && arrow.getBoundingClientRect().width < 60 ? arrow.getBoundingClientRect().left + 8 : words.getBoundingClientRect().left;
+            return Math.round(left - document.querySelector('.sidebar')!.getBoundingClientRect().right);
           });
-          await expect.poll(edge, { message: `${path} with ${icons ? 'icons' : 'words'}` }).toBe(16);
+          await expect.poll(edge, { message: `${path} with ${icons ? 'icons' : 'words'}` }).toBe(look === 'calm' ? 16 : 24);
           widths.add(Math.round((await page.locator('.sidebar').boundingBox())!.width));
           // Calm's pages are as wide as they were before the sidebar: 38rem with their side room; "Values to check", whose side room is outside `main`, 36rem. Home has two columns.
           if (look === 'calm' && path !== '/') expect((await page.locator('main').first().boundingBox())!.width, `${path} is no wider than before`).toBeLessThanOrEqual((path === '/values-to-check' ? 36 : 38) * 16 + 1);

@@ -10,15 +10,15 @@ import type { StripState } from './useStrips.ts';
  */
 const LEAST = { standard: 12, calm: 18 };
 const MOST = { standard: 15, calm: 20 };
+/** The white at either side of the print, as in check-all.css and look-check.css, and between two pieces. */
 const SIDE = 8;
-/** The white between two pieces that stand side by side, in rem (check-all.css, .check-strip-line). */
-const GAP = 0.75;
+const GAP = 4;
 
 /** How the row's picture is drawn in a space of this width; `small`: it cannot be read there. */
-export function stripFit(cut: StripCut, width: number, rem: number, calm: boolean, columns: boolean): ReturnType<typeof fitStrip> & { box: number; most: number } {
+export function stripFit(cut: StripCut, width: number, rem: number, calm: boolean, columns = false): ReturnType<typeof fitStrip> & { box: number; most: number } {
   const box = Math.max(40, width - 2 * SIDE - 2); const text = rem / 16;
   const most = (calm ? MOST.calm : MOST.standard) * text;
-  return { ...fitStrip(cut, box, (calm ? LEAST.calm : LEAST.standard) * text, most, columns ? GAP * rem : undefined), box, most };
+  return { ...fitStrip(cut, box, (calm ? LEAST.calm : LEAST.standard) * text, most, columns ? GAP : undefined), box, most };
 }
 
 export interface StripProps {
@@ -28,6 +28,8 @@ export interface StripProps {
   rem: number; calm: boolean;
   /** The name on its own line, and the numbers below it. */
   stacked: boolean;
+  /** The heading printed above the row is shown over it; not when the row before has the same one over it. */
+  headed: boolean;
   onOpen: (id: string) => void; onRetry: () => void;
 }
 /**
@@ -49,8 +51,8 @@ export const StripPicture = memo(function StripPicture(p: StripProps) {
   const fit = stripFit(cut, p.width, p.rem, p.calm, !p.stacked);
   const { box, most } = fit;
   const pieces = fit.k === 'whole' ? [{ x: 0, w: cut.w }] : cut.pieces;
-  const parts = pieces.map((c, i) => <Cut key={c.x} src={src} alt={i === 0 ? p.alt : ''} sheet={cut} x={c.x} w={c.w} scale={Math.min(fit.scale, box / c.w)} />);
-  const top = heading ? <span className="check-strip-line"><Cut src={heading.src} alt="" sheet={heading.cut} x={heading.cut.pieces[0]?.x ?? 0} w={heading.cut.pieces[0]?.w ?? heading.cut.w} scale={Math.min(most / heading.cut.letter, box / (heading.cut.pieces[0]?.w ?? heading.cut.w))} /></span> : null;
+  const parts = pieces.map((c, i) => <Cut key={c.x} src={src} alt={i === 0 ? p.alt : ''} sheet={cut} x={c.x} w={c.w} y={cut.line.y} h={cut.line.h} scale={Math.min(fit.scale, box / c.w)} />);
+  const top = heading && p.headed ? <span className="check-strip-line"><Cut src={heading.src} alt="" sheet={heading.cut} x={heading.cut.pieces[0]?.x ?? 0} w={heading.cut.pieces[0]?.w ?? heading.cut.w} y={heading.cut.line.y} h={heading.cut.line.h} scale={Math.min(most / heading.cut.letter, box / (heading.cut.pieces[0]?.w ?? heading.cut.w))} /></span> : null;
   return (
     <>
       <button type="button" className="check-strip" data-testid={`check-picture-${p.id}`} data-fit={fit.k} data-letter={fit.letter.toFixed(1)} data-width={p.width} onClick={() => p.onOpen(p.id)}>

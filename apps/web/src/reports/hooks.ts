@@ -1,17 +1,14 @@
-import { useMemo, useSyncExternalStore } from 'react';
+import { useMemo } from 'react';
 import { createReportScreen, createReportsList, reportScreenPort, reportsPort, type FamilyApi, type ReportScreenController, type ReportsListController } from '@fhr/core';
+import { SIDEWAYS_PHONE, useMedia } from '../sidebar-state.ts';
 
 /** The columns of the list read (the read is `documents?select=...` through RLS): no hash, storage path or file name; `uploaded_by` and `profile_id` are always read (STORY-057 AC-6). */
 const REPORT_LIST_COLUMNS = 'select=id,profile_id,uploaded_by,doc_type,doc_date,lab_or_hospital,doctor,labels,is_handwritten,page_count,removed_page_count,mime_type,created_at,deleted_at'.slice('select='.length);
 
-/** True while the window is at least `rem` wide (it follows browser zoom, so 200% zoom at 1280 reads as 640 px wide). */
+/** True while the window is at least `rem` wide (it follows browser zoom, so 200% zoom at 1280 reads as 640 px wide) and is not a phone held sideways, which keeps its phone layout (STORY-128). */
 export function useMinWidth(rem: number): boolean {
-  const q = `(min-width: ${rem}rem)`;
-  return useSyncExternalStore(
-    (cb) => { const m = window.matchMedia(q); m.addEventListener('change', cb); return () => m.removeEventListener('change', cb); },
-    () => window.matchMedia(q).matches,
-    () => false,
-  );
+  const wide = useMedia(`(min-width: ${rem}rem)`);
+  return !useMedia(SIDEWAYS_PHONE) && wide;
 }
 
 /**

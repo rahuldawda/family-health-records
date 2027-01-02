@@ -3,12 +3,13 @@ import { useTranslation } from 'react-i18next';
 import { CONSENT_VERSIONS } from '@fhr/core';
 import { policySections, policyShort, roleKeys, type PolicyBlock } from '@fhr/ui';
 import { PageTitle } from './Heading.tsx';
+import { PageHead } from './look/PageTop.tsx';
 import { PrivacyContact } from './PrivacyContact.tsx';
 import { hasInAppHistory, navigate, onLinkClick } from './router.ts';
 import { withVersion } from './version.tsx';
 
 /** Header and footer of the public pages. No app shell, no script from anyone else, no request to Google. */
-function PublicFrame({ title, children }: { title: string; children: ReactNode }) {
+function PublicFrame({ title, heading, children }: { title: string; heading: ReactNode; children: ReactNode }) {
   const { t } = useTranslation();
   useEffect(() => { document.title = [title, t('public.home')].join(' - '); }, [title, t]);
   return (
@@ -16,7 +17,7 @@ function PublicFrame({ title, children }: { title: string; children: ReactNode }
       <a className="skip" href="#main">{t('public.skip')}</a>
       <header className="public-header"><a className="link" href="/" onClick={onLinkClick('/')}>{t('public.home')}</a></header>
       <main id="main" className="page">
-        {hasInAppHistory() ? <button type="button" className="btn btn-text btn-back" data-testid="public-back" onClick={() => history.back()}>{t('common.back')}</button> : null}
+        <PageHead onBack={hasInAppHistory() ? () => history.back() : undefined} backTestId="public-back">{heading}</PageHead>
         {children}
       </main>
       <footer className="public-footer">
@@ -46,8 +47,7 @@ function Block({ b }: { b: PolicyBlock }) {
 export function PolicyPage() {
   const { t } = useTranslation();
   return (
-    <PublicFrame title={t('policy.title')}>
-      <PageTitle>{t('policy.title')}</PageTitle>
+    <PublicFrame title={t('policy.title')} heading={<PageTitle>{t('policy.title')}</PageTitle>}>
       <p>{t('policy.updated')}</p>
       <p>{withVersion(t('policy.version', { version: CONSENT_VERSIONS.privacy_notice }), CONSENT_VERSIONS.privacy_notice)}</p>
       <section className="block" aria-labelledby="short-h">
@@ -73,8 +73,7 @@ export function PolicyPage() {
 export function DeleteAccountPage() {
   const { t } = useTranslation();
   return (
-    <PublicFrame title={t('deleteAccount.title')}>
-      <PageTitle>{t('deleteAccount.title')}</PageTitle>
+    <PublicFrame title={t('deleteAccount.title')} heading={<PageTitle>{t('deleteAccount.title')}</PageTitle>}>
       <p>{t('deleteAccount.body')}</p>
       <ul className="list"><li>{t('deleteAccount.b1')}</li><li>{t('deleteAccount.b2')}</li><li>{t('deleteAccount.b3')}</li><li>{t('deleteAccount.b4')}</li></ul>
       <p>{t('deleteAccount.told')}</p>

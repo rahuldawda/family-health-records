@@ -1,8 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { lineRowOf, type Summary, type SummaryCard as Card, type SummarySource, type SummaryView } from '@fhr/core';
+import { LoadFailed } from '../look/Notice.tsx';
+import { lineRowOf, type ChartRow, type Summary, type SummaryCard as Card, type SummarySource, type SummaryView } from '@fhr/core';
 import { RangeLineNote } from '../RangeLineNote.tsx';
+import { LoadingRows } from '../look/LoadingRows.tsx';
 import { SummaryIcon } from './Icons.tsx';
+import { LaptopResults } from './LaptopResults.tsx';
+import { PhoneResults } from './PhoneResults.tsx';
 import { SummaryCardView } from './SummaryCard.tsx';
 import { takeReturnFocus } from './trend-entry.ts';
 import type { SummaryPage } from './SummaryProvider.tsx';
@@ -11,6 +15,10 @@ type Look = 'standard' | 'calm';
 export interface SummaryRegionProps {
   view: SummaryView;
   look?: Look;
+  /** Standard on a laptop: the results as lists with the chosen one large beside them (STORY-133), not as cards. */
+  laptop?: boolean;
+  /** Standard on a phone: the same three groups as rows, each the way to its test (STORY-133). */
+  phone?: boolean;
   /** Replaces the dictionary's plain name of a test (a name is drawn as text, never as markup). */
   names?: Readonly<Record<string, string>>;
   /** True while the Values to check card below shows this person's count: the line under the last section is then not drawn. The one under "No High or Low results" always is. */
@@ -57,9 +65,20 @@ function Section({ id, title, shown, all, hidden, more, moreSpoken, look, props,
   );
 }
 
-function Content({ summary, look, props, focusCode }: { summary: Summary; look: Look; props: SummaryRegionProps; focusCode: string | null }) {
+function Content({ summary, rows, look, props, focusCode }: { summary: Summary; rows?: readonly ChartRow[] | undefined; look: Look; props: SummaryRegionProps; focusCode: string | null }) {
   const { t } = useTranslation();
   const waitingLine = summary.waiting > 0 ? <p className="summary-note" data-testid="summary-waiting-more">{t('summary.waitingMore', { count: summary.waiting })}</p> : null;
+  if (props.laptop || props.phone) {
+    const none = summary.unclear > 0 ? t('summary.outNoneUnclear', { count: summary.unclear }) : t('summary.outNone');
+    return (
+      <>
+        <NotShownFlagged count={summary.notShownFlagged} />
+        {props.phone ? <PhoneResults summary={summary} none={summary.notShownFlagged > 0 ? '' : none} onOpen={props.onOpenCard} hrefOf={props.hrefOf} onSee={props.onSee} focusCode={focusCode} />
+          : <LaptopResults summary={summary} rows={rows} none={summary.notShownFlagged > 0 ? '' : none} onOpen={props.onOpenCard} hrefOf={props.hrefOf} onSee={props.onSee} focusCode={focusCode} />}
+        {props.cardShowsCount ? null : waitingLine}
+      </>
+    );
+  }
   // "No High or Low in the latest results." would mislead beside a High or Low value that is not drawn: that heading and line then go
   return (
     <>
@@ -94,6 +113,7 @@ function NotShownFlagged({ count }: { count: number }) {
 export function SummaryRegion(props: SummaryRegionProps) {
   const { t } = useTranslation();
   const { view: v, look = 'standard', waiting } = props;
+  const modern = props.laptop || props.phone;
   // back from a trend opened with a card: that card is focused, once, when the cards are on screen
   const [focusCode] = useState(() => takeReturnFocus());
   // Focus stays in the summary when what had it goes away: Retry (gone while loading), or a card that a new read moved or removed. React sends no blur for a removed node, so `held` still names it.
@@ -120,20 +140,20 @@ export function SummaryRegion(props: SummaryRegionProps) {
       className={`summary summary--${look}`} data-testid="summary" ref={root}
       onFocus={(e) => { held.current = e.target.getAttribute('data-testid'); }} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) held.current = null; }}
     >
-      {v.kind === 'loading' ? <p role="status" className="summary-note" data-testid="summary-loading">{t('summary.loading')}</p> : null}
+      {v.kind === 'loading' ? <p role="status" className="summary-note" data-testid="summary-loading">{modern ? t('look.loading') : t('summary.loading')}</p> : null}
+      {v.kind === 'loading' && modern ? <LoadingRows /> : null}
       {v.kind === 'error' ? (
-        <div role="alert" className="summary-state" data-testid="summary-error">
-          <p>{t('common.loadFailed')}</p>
-          <button type="button" className="btn btn-outlined" data-testid="summary-retry" onClick={retry}>{t('common.tryAgain')}</button>
-        </div>
+        <LoadFailed calm="panel" testId="summary-error"><button type="button" className="btn btn-outlined" data-testid="summary-retry" onClick={retry}>{t('common.tryAgain')}</button></LoadFailed>
       ) : null}
       {v.kind === 'offline' ? (
         // Calm with the device offline says only "Needs a connection": the shell's own banner carries the rest and the summary reads again by itself when the connection returns.
         // When the device says it is online (the read failed on a weak signal) that return never comes, so Calm offers "Try again".
-        <div className="summary-state" data-testid="summary-offline">
-          <p className="summary-note"><SummaryIcon name="cloud_off" id="summary-offline-icon-cloud_off" /><strong>{t('family.needsConnection')}</strong></p>
+        <LoadFailed
+          offline calm="panel" live={null} testId="summary-offline"
+          words={<>{modern ? null : <SummaryIcon name="cloud_off" id="summary-offline-icon-cloud_off" />}<strong>{t('family.needsConnection')}</strong></>}
+        >
           {look === 'calm' && !props.online ? null : <button type="button" className="btn btn-outlined" data-testid="summary-retry" onClick={retry}>{t('common.tryAgain')}</button>}
-        </div>
+        </LoadFailed>
       ) : null}
       {v.kind === 'empty' ? <p className="summary-note" data-testid="summary-empty">{look === 'calm' ? t('calm.tab.noResults') : t('summary.empty')}</p> : null}
       {v.kind === 'empty_read' ? <p className="summary-note" data-testid="summary-empty-read">{t('summary.emptyRead')}</p> : null}
@@ -146,7 +166,7 @@ export function SummaryRegion(props: SummaryRegionProps) {
           {!waiting?.canConfirm && waiting?.by ? <p data-testid="summary-waiting-by">{t('summary.waitingBy', { name: waiting.by })}</p> : null}
         </div>
       ) : null}
-      {v.kind === 'content' ? <Content summary={v.summary} look={look} props={{ ...props, onSee: props.page ? setSeeing : undefined }} focusCode={focusCode} /> : null}
+      {v.kind === 'content' ? <Content summary={v.summary} rows={v.rows} look={look} props={{ ...props, onSee: props.page ? setSeeing : undefined }} focusCode={focusCode} /> : null}
       {/* a modal dialog: last inside the summary, so focus that returns from it is still the summary's */}
       {seeing && props.page ? props.page(seeing, { close: () => setSeeing(null), opener: null, look, online: props.online !== false }) : null}
     </div>

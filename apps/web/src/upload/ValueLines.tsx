@@ -3,7 +3,7 @@ import { valueLines, type ValueLine } from '@fhr/core';
 import type { UploadResult } from './UploadReview.tsx';
 
 /** UP-9 (S5-A12, STORY-108; design contract S5-A12 section 2): what the app read of this report. Core decides which lines; counts only, so no value, name or date is on this screen. */
-export function ValueLines({ result }: { result: UploadResult }) {
+export function ValueLines({ result, short = false }: { result: UploadResult; /** The Standard look: how many wait is on the button or in its place, and what was read is not said twice (clinical decision of 2 January 2027). */ short?: boolean }) {
   const { t } = useTranslation();
   const line = (testId: string, text: string) => <p key={testId} className="upload-line" data-testid={testId}>{text}</p>;
   const of = (l: ValueLine) => {
@@ -28,7 +28,7 @@ export function ValueLines({ result }: { result: UploadResult }) {
   };
   return (
     <>
-      {valueLines(result).map(of)}
+      {valueLines(result).filter((l) => !short || (l.kind !== 'read' && l.kind !== 'waiting' && l.kind !== 'allWaiting')).map(of)}
     </>
   );
 }

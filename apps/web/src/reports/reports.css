@@ -86,10 +86,10 @@ html[data-ui-mode='calm'] .report-chip--handwritten { flex-wrap: wrap; }
 /* S5-B10: the values of a report (DF-3), the page view (DF-4) and "See on report" over a chart. */
 .report-values-section { max-width: 56rem; }
 .report-page-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
-.report-page-entry { display: flex; box-sizing: border-box; align-items: center; justify-content: center; width: 100%; min-height: var(--size-target-main); margin: 0; text-decoration: none; }
+.btn.report-page-entry { display: flex; box-sizing: border-box; align-items: center; justify-content: center; width: 100%; min-height: var(--size-target-main); margin: 0; text-decoration: none; }
 html[data-ui-mode='calm'] .report-page-entry { min-height: 64px; }
-.report-page-entry[aria-disabled='true'] { border-color: var(--color-outline-variant); color: var(--color-on-surface-variant); cursor: default; }
-@media (min-width: 48rem) { .report-page-entry { width: 24rem; max-width: 100%; } }
+.btn.report-page-entry[aria-disabled='true'] { border-color: var(--color-outline-variant); color: var(--color-on-surface-variant); cursor: default; }
+@media (min-width: 48rem) { .btn.report-page-entry { width: 24rem; max-width: 100%; } }
 .report-value-list { list-style: none; margin: 0; padding: 0; }
 .report-value-card { border: 1px solid var(--color-outline-variant); border-radius: var(--radius-md); padding: var(--space-3) var(--space-4); margin-bottom: var(--space-3); }
 .report-value-card p { margin: var(--space-2) 0 0; }
@@ -114,17 +114,17 @@ html[data-ui-mode='calm'] .report-page-entry { min-height: 64px; }
 /* the table is stacked where its own box is too narrow for it (200% text, a narrow column); rem follows the text size */
 .report-value-wrap { container-type: inline-size; }
 @container (max-width: 53.99rem) {
-  .report-value-table, .report-value-table tbody, .report-value-table tr, .report-value-table th, .report-value-table td { display: block; width: auto; }
-  .report-value-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .report-value-table tr { border: 1px solid var(--color-outline-variant); border-radius: var(--radius-md); margin-bottom: var(--space-3); padding: var(--space-2); }
-  .report-value-table th, .report-value-table td { border-bottom: 0; overflow-wrap: break-word; padding-inline: var(--space-2); }
-  .report-value-table .report-see { padding-inline: var(--space-3); }
-  .report-value-table td:has(.range-line) { width: auto; }
-  .report-value-table .range-line { min-width: 0; }
-  .report-value-table td:empty { display: none; }
-  .report-value-table .report-value-number, .report-value-table .report-see, .report-value-table .range-status, .report-value-table .range-chip, .report-value-table .report-chip { white-space: normal; }
-  .report-value-table td[data-label]:not(:empty)::before { content: attr(data-label) ': '; }
-  .report-value-table .report-see { width: 100%; }
+  html:not([data-compact]) .report-value-table, html:not([data-compact]) .report-value-table tbody, html:not([data-compact]) .report-value-table tr, html:not([data-compact]) .report-value-table th, html:not([data-compact]) .report-value-table td { display: block; width: auto; }
+  html:not([data-compact]) .report-value-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  html:not([data-compact]) .report-value-table tr { border: 1px solid var(--color-outline-variant); border-radius: var(--radius-md); margin-bottom: var(--space-3); padding: var(--space-2); }
+  html:not([data-compact]) .report-value-table th, html:not([data-compact]) .report-value-table td { border-bottom: 0; overflow-wrap: break-word; padding-inline: var(--space-2); }
+  html:not([data-compact]) .report-value-table .report-see { padding-inline: var(--space-3); }
+  html:not([data-compact]) .report-value-table td:has(.range-line) { width: auto; }
+  html:not([data-compact]) .report-value-table .range-line { min-width: 0; }
+  html:not([data-compact]) .report-value-table td:empty { display: none; }
+  html:not([data-compact]) .report-value-table .report-value-number, html:not([data-compact]) .report-value-table .report-see, html:not([data-compact]) .report-value-table .range-status, html:not([data-compact]) .report-value-table .range-chip, html:not([data-compact]) .report-value-table .report-chip { white-space: normal; }
+  html:not([data-compact]) .report-value-table td[data-label]:not(:empty)::before { content: attr(data-label) ': '; }
+  html:not([data-compact]) .report-value-table .report-see { width: 100%; }
 }
 html[data-ui-mode='calm'] .report-value-card { border-width: 2px; min-height: 96px; }
 html[data-ui-mode='calm'] .report-value-head { font-size: min(var(--type-calm-title-size), 11.5vw); line-height: min(var(--type-calm-title-line), 15vw); }

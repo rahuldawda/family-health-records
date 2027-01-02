@@ -1,5 +1,6 @@
 import { useState, type PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Notice } from '../look/Notice.tsx';
 import type { ReviewState, ReviewStore } from '@fhr/core';
 import { snackWords } from './words.ts';
 
@@ -13,9 +14,9 @@ export function SaveNotices({ state, store, online, inDialog = false }: { state:
       {!online ? <p className="note" data-testid="review-offline-reason">{t('review.offline')}</p> : null}
       {pr === 'saveError' ? <div role="alert" className="banner banner-error"><p data-testid="review-save-error">{t('review.saveFailed')}</p><button type="button" className="btn btn-outlined" data-testid="review-save-retry" onClick={() => void store.retrySave()}>{t('common.tryAgain')}</button></div> : null}
       {pr === 'gone' ? <p role="status" data-testid="review-gone">{t('review.gone')}</p> : null}
-      {pr === 'refused' ? <p role="alert" className="banner banner-error" data-testid="review-refused">{t('review.refused')}</p> : null}
-      {pr === 'limit' ? <p role="alert" className="banner banner-error" data-testid="review-limit">{t('review.limit')}</p> : null}
-      {!inDialog && state.lastFailed ? <p role="status" className="banner banner-error" data-testid="review-last-failed">{t('review.lastFailed')}</p> : null}
+      {pr === 'refused' ? <Notice kind="failed" live="alert" testId="review-refused">{t('review.refused')}</Notice> : null}
+      {pr === 'limit' ? <Notice kind="failed" live="alert" testId="review-limit">{t('review.limit')}</Notice> : null}
+      {!inDialog && state.lastFailed ? <Notice kind="failed" live="status" testId="review-last-failed">{t('review.lastFailed')}</Notice> : null}
     </div>
   );
 }

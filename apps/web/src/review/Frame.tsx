@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { REVIEW_CONFIG, dayMonthYear, openingStep, padHighlight, rowHidden, type ReviewState, type ReviewStore, type ReviewValue } from '@fhr/core';
 import { PageImage } from '../pages/PageImage.tsx';
 import { PageTitle } from '../Heading.tsx';
+import { PageHead } from '../look/PageTop.tsx';
 import { SignButton } from '../SignButton.tsx';
 import { CropPicture, useCrop, useSettled, useStill, useWholePage } from './parts.tsx';
 import type { Pictures } from './pictures.ts';
@@ -85,8 +86,7 @@ export function ValueFrame(p: {
   const prog = p.state.progress;
   const progressNode = <p className="review-progress-line" data-testid="review-check-progress" tabIndex={-1} ref={progress}>{prog ? progressLine(t, prog) : ''}</p>;
   const report = <p className="note" data-testid="review-check-report">{p.personName ? t('review.check.report', { report: reportTitle(t, p.docDate), name }) : reportTitle(t, p.docDate)}</p>;
-  const titleNode = <PageTitle testId={p.titleId} docTitle={p.title}>{p.heading ?? p.title}</PageTitle>;
-  const back = <button type="button" className="btn btn-text btn-back" data-testid={p.backId} onClick={p.onBack}>{t('common.back')}</button>;
+  const head = <PageHead onBack={p.onBack} backTestId={p.backId}><PageTitle testId={p.titleId} docTitle={p.title}>{p.heading ?? p.title}</PageTitle></PageHead>;
 
   if (p.wide) {
     const total = whole.k === 'ready' ? whole.page.pageCount : null;
@@ -94,8 +94,7 @@ export function ValueFrame(p: {
     return (
       <div className="page review review-check review-check--wide">
         <a href="#review-yes" className="skip" data-testid="review-skip-to-buttons" onClick={(e) => { e.preventDefault(); document.querySelector<HTMLElement>('[data-testid="review-yes"],[data-testid="unreadable-test"]')?.focus(); }}>{t('review.skipToButtons')}</a>
-        {back}
-        {titleNode}
+        {head}
         <div className="review-wide">
           <section ref={pageBox} onLoadCapture={() => { openRow(); showRow(); look(); setPageLoaded(pageSrc); }} onErrorCapture={() => setPageLoaded(pageSrc)} onScroll={look} className="review-page" data-testid="review-crop" role="region" aria-label={total ? t('review.page.region', { n: pageNo ?? 1, total }) : t('review.crop.label')} tabIndex={0}>
             {whole.k === 'loading' ? <p role="status" data-testid="review-crop-loading">{t('review.crop.loading')}</p> : null}
@@ -123,8 +122,7 @@ export function ValueFrame(p: {
   }
   return (
     <div className="page review review-check">
-      {back}
-      {titleNode}
+      {head}
       {progressNode}
       {report}
       <CropPicture state={crop} alt={alt} plain={p.calm} onHidden={p.onHidden} onSettled={setSettled} onPlace={setCropPlace} onRetry={() => setRetry((n) => n + 1)} />

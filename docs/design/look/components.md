@@ -149,6 +149,16 @@ Takes over the colours, the themes, the card's surface, the status marks, the ba
 - Large text on a short phone (less than 480 high at the person's text size): sign-in and the lock leave the blank card out.
 - Doctor's view is not drawn; it has the old shapes.
 
+**On the web as built (STORY-133, 2 January 2027)**, where the drawings left something open:
+- Phone, a report: its pages are buttons ("Page 1 of 3"), not small pictures. A press on a value opens "See on report" and "Correct" under the row.
+- Laptop, a report: the paper is read when the report opens, so the activity log has one "opened" for each visit. The paper keeps its full brightness in dark mode.
+- "Add a report" is a page on a laptop. Once a file is chosen the sidebar is seen and off, and "Cancel" stands in the top line. The name of the file is not shown.
+- Family: "More" opens the page of the person; there is no count of reports.
+- Trends: no search; the groups are the headings. Inside a report the values stand in the order of the test list, not of the paper.
+- Checking a whole report (STORY-127) is in the look on a laptop and a phone; its words are the ones of that story ("On the paper", "What the app read", "Are they the same?"), which are longer than in the drawings.
+- Calm (OD-068): the card, its way on Home, a status as sign and word, the grey bar the line icons of the tabs, its top line, "Check 6 values" and its lists are as in the drawings 20-calm-*. Kept from before: "See on report" under a result on Home, "7 out of range" on a report in the list, and the chart of a test with its marks, its list and "More". Android keeps its top bar and lists.
+- The colours for lines 2 to 8 of a chart are the ones from before.
+
 ## 10. One word for one thing (phone and laptop)
 | Where | Use | From |
 |---|---|---|
@@ -156,7 +166,7 @@ Takes over the colours, the themes, the card's surface, the status marks, the ba
 | Invite | Title `Invite to join family "Rao"`. Line: "Asha invited you. 4 people have joined." Then "This invite is for someone 18 or older." and "Next: a few short pages about your privacy, then sign in with Google." Buttons "Join", "Not now". No box. No inviter or no number: leave that sentence out | STORY-121; last line less-text F30 |
 | Settings, headings | **Colour**, **Light or dark**, **Size and layout** | design manager |
 | Light or dark | **Same as device**, Light, Dark. Start: Same as device | today's app |
-| Could not load results | "We could not get the results." and "Try again" | laptop pages |
+| Could not load results | "This did not load." and "Try again" | shorter words of 1 Jan 2027 (STORY-122) |
 | No internet | "Offline. This page needs a connection." and "Try again" | today's app |
 | No internet, phone only | "The emergency card opens without it." Only if this person's card is saved on the phone | design manager |
 | No permission | The reason, when known: "Only the owner or a caregiver can add reports for Lakshmi." Else "You cannot see this page" | today's app |

@@ -14,6 +14,9 @@ export interface ActivityRowRaw {
 
 export interface FamilyPersonView {
   id: string; name: string; age: number; isYou?: boolean; hasSignIn: boolean; waiting?: boolean;
+  /** 'YYYY-MM-DD', and the role of a person with a sign-in (STORY-133, the Family page on a laptop). */
+  born?: string;
+  role?: RoleWord;
   /** The relationship word the server holds (parent, spouse_or_partner, child, sibling, grandparent, other), for the person page. */
   relationship?: string;
   /** This account added the profile (managed_by): with the owner, the only people who see a withdrawn profile and may undo it. */
@@ -58,8 +61,9 @@ export function buildFamily(rows: { memberships: MembershipRow[]; profiles: Prof
     const p = m.own_profile_id ? byId.get(m.own_profile_id) : undefined;
     if (p) nameOfAccount.set(m.account_id, p.full_name);
   }
+  const roleOf = new Map(rows.memberships.flatMap((m) => (m.own_profile_id ? [[m.own_profile_id, m.role] as const] : [])));
   const people: FamilyPersonView[] = rows.profiles.map((p) => ({
-    id: p.id, name: p.full_name, age: ageInYears(p.date_of_birth, today), isYou: p.id === mine.own_profile_id || undefined, hasSignIn: p.account_id !== null, relationship: p.relationship ?? undefined, createdByYou: p.managed_by === accountId || undefined,
+    id: p.id, name: p.full_name, age: ageInYears(p.date_of_birth, today), ...(p.date_of_birth ? { born: p.date_of_birth } : {}), ...(roleOf.get(p.id) ? { role: roleOf.get(p.id)! } : {}), isYou: p.id === mine.own_profile_id || undefined, hasSignIn: p.account_id !== null, relationship: p.relationship ?? undefined, createdByYou: p.managed_by === accountId || undefined,
     // A managed profile with no approval stamp is a child waiting for the owner (RLS shows it only to its creator and the owner).
     waiting: p.account_id === null && p.approved_at === null && p.date_of_birth !== null && !isEighteenOrOver(p.date_of_birth, today) || undefined,
   }));

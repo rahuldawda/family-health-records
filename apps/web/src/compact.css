@@ -1,0 +1,95 @@
+/* The Standard look from 768 px: the full width, and the sizes of the look for a mouse (docs/design/look/components.md sections 3 and 9; STORY-128, STORY-133). App.tsx sets `data-compact` on the page only
+   there, inside the app; phones, Calm, a phone held sideways, and the pages before Home never get it. Loaded last. Text sizes, spaces and colours are the look's own tokens, the same at every width. */
+html[data-compact] {
+  --control: var(--control-button); --control-line: var(--control-button-quiet); --row-result: 2rem; --row-list: 2.25rem; --row-group: 1.5rem; --row-sidebar: 40px; --row-account: 44px; --cell-link: 1.75rem;
+}
+@media (pointer: coarse) {
+  html[data-compact] { --control: 48px; --control-line: 48px; --row-result: 3rem; --row-list: 3rem; --row-group: 2rem; --row-sidebar: 48px; --row-account: 48px; --cell-link: 3rem; }
+}
+/* On the body, because tokens-css.ts sets the usual ones on <html> itself. */
+html[data-compact] body { --size-target: var(--control); --size-target-main: var(--control); --radius-md: var(--radius-control); }
+
+/* Width: a page fills the window up to 90rem from its left edge; only running text and forms keep 38rem. */
+html[data-compact] .nav-content :is(.home, .page, .home-bar, .review, .family-notice), html[data-compact] .upload-page:not(.look-check__fields) { max-width: none; padding: var(--space-6) var(--space-7) var(--space-6) var(--space-5); }
+html[data-compact] .nav-content .home-bar { padding-bottom: 0; }
+html[data-compact] .nav-content :is(.trends, .report-screen, .report-page) { max-width: none; }
+html[data-compact] .nav-content .home-bar.trends-bar { max-width: none; }
+html[data-compact] :is(.home, .page, .review, .look-reports) :is(p, form, .form-col, .list, dl, .banner, .field, .check-row, .radio-row, .radio-rows, .appearance-set, .look-cards) { max-width: var(--max-line-length); }
+/* A menu (Settings, More) keeps its arrow near its words; people and tests take the width. */
+html[data-compact] .nav-content .rows:not(.trends-rows):not(:has(.person-row)) { max-width: var(--max-line-length); }
+
+/* Text */
+html[data-compact] :is(.home, .page, .review, .upload-page) h2 { font-size: var(--type-title-size); line-height: var(--type-title-line); margin: var(--space-4) 0 var(--space-1); }
+html[data-compact] :is(.page-title, .home-title) { margin-bottom: var(--space-2); }
+html[data-compact] .home .home-tagline { margin: 0 0 var(--space-2); }
+html[data-compact] :is(.home, .page, .review) p { margin-block: var(--space-2); }
+html[data-compact] .disclaimer-footer { padding-block: var(--space-3); }
+
+/* Controls */
+html[data-compact] :is(.btn, .report-open, .field, .ec-input, .ec-select, .ec-button, .ec-home, .ec-call, .trends-search, .report-page-entry, .review-row, .whose-button, .whose-close, .whose-gone-dismiss) { min-height: var(--control); }
+html[data-compact] :is(.btn, .report-open) { width: fit-content; margin-top: var(--space-2); padding: var(--space-1) var(--space-4); border-width: 1px; border-radius: var(--radius-control); font-size: var(--type-label-size); line-height: var(--type-label-line); }
+html[data-compact] .btn.btn-back { margin-top: 0; }
+html[data-compact] .btn-text { padding-inline: var(--space-3); }
+html[data-compact] :is(.field, .ec-input, .ec-select) { padding: var(--space-1) var(--space-2); border-radius: var(--radius-control); }
+html[data-compact] .field-label, html[data-compact] .ec-label { margin: var(--space-2) 0 var(--space-1); }
+html[data-compact] :is(.check-row, .radio-row, .appearance-row, .upload-row, .upload-person) { min-height: var(--row-list); padding: var(--space-1) var(--space-3); border-width: 1px; }
+html[data-compact] .check-row { box-sizing: border-box; margin-top: var(--space-2); }
+html[data-compact] .date-day, html[data-compact] .date-month { width: 3.5rem; }
+html[data-compact] .date-year { width: 5rem; }
+html[data-compact] :is(.chip, .range-status, .range-chip) { padding: 0 var(--space-2); }
+html[data-compact] .chip { margin-block: 0; }
+html[data-compact] .link { min-height: var(--control); padding: 0; }
+html[data-compact] .block { margin-top: var(--space-3); padding: var(--space-3); }
+
+/* Lists */
+html[data-compact] :is(.row, .whose-row, .ec-item, .review-option) { min-height: 3rem; padding-block: var(--space-1); }
+html[data-compact] .person-row, html[data-compact] .row.person-row, html[data-compact] .ec-person { min-height: 3rem; padding-block: var(--space-1); }
+html[data-compact] .person-row > br { display: none; }
+html[data-compact] .whose-initials { width: 1.5rem; height: 1.5rem; font-size: var(--type-body-small-size); }
+html[data-compact] .ec-initial { width: 2rem; height: 2rem; }
+html[data-compact] .row-chevron { width: 8px; height: 8px; }
+
+/* Reports: a list on the page itself, a year as a heading (look/components.md section 9) */
+html[data-compact] .look-reports .reports-table { width: calc(100% + 2 * var(--space-3)); max-width: none; margin: 0 calc(-1 * var(--space-3)); border-collapse: separate; border-spacing: 0; background: none; }
+html[data-compact] .reports-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+html[data-compact] .reports-table :is(th, td) { padding: 0 var(--space-3); border: 0; color: var(--color-ink2); font-weight: 400; }
+html[data-compact] .reports-table .reports-group-row th { padding-block: 20px var(--space-1); background: none; }
+html[data-compact] .reports-table tbody:first-of-type .reports-group-row th { padding-block-start: 0; }
+html[data-compact] .reports-table .reports-year { margin: 0; padding: 0; color: var(--color-ink); font-size: var(--look-strong-size); line-height: var(--look-strong-line); font-weight: 500; }
+html[data-compact] .reports-table .report-tr { cursor: pointer; }
+html[data-compact] .reports-table .report-tr td { height: var(--row-list); }
+html[data-compact] .reports-table .report-tr td:nth-child(2) { color: var(--color-ink); }
+html[data-compact] .reports-table .report-tr:hover td { background: var(--color-hover); }
+html[data-compact] .reports-table .report-tr > :first-child { width: 8rem; border-start-start-radius: var(--radius-control); border-end-start-radius: var(--radius-control); }
+html[data-compact] .reports-table .report-tr > :last-child { border-start-end-radius: var(--radius-control); border-end-end-radius: var(--radius-control); text-align: end; }
+html[data-compact] .report-row-link { min-height: var(--row-list); padding: 0; color: inherit; text-decoration: none; white-space: nowrap; }
+html[data-compact] .reports-table .report-chip { padding: 0; background: none; color: var(--color-ink2); font-size: var(--look-quiet-size); line-height: var(--look-quiet-line); }
+html[data-compact] .reports-years { gap: 0 var(--space-4); margin: 0 0 var(--space-3); }
+html[data-compact] .reports-year-link { padding: 0; color: var(--color-ink2); }
+html[data-compact] .reports-count { margin: 0 0 var(--space-3); color: var(--color-ink3); font-size: var(--look-quiet-size); }
+
+/* The rows touch, so the focus ring is drawn inside. */
+html[data-compact] :is(.reports-table, .report-value-table, .trends-rows, .rows) :is(a, button):focus-visible { outline-offset: calc(-1 * var(--focus-width)); }
+
+/* The chart of several tests (a preset, "Add a test") */
+html[data-compact] .btn.trends-preset, html[data-compact] .btn.trends-more, html[data-compact] .btn.trend-see, html[data-compact] .btn.trend-correct, html[data-compact] .btn.trend-close, html[data-compact] .trend-buttons .btn, html[data-compact] .trend-moves .btn { min-height: var(--control); }
+html[data-compact] .btn.trends-preset { margin: 0; }
+html[data-compact] .trend-group { padding: var(--space-3); }
+html[data-compact] .trend-legend-entry { min-height: var(--control); padding-block: 2px; }
+html[data-compact] .trend-table :is(th, td) { padding-block: 2px; vertical-align: middle; }
+html[data-compact] .trend-add-row { min-height: var(--row-list); padding-block: var(--space-1); }
+
+/* Values to check */
+html[data-compact] .btn.review-small, html[data-compact] .btn.review-more-button { min-height: var(--control); }
+html[data-compact] .review-read-value { font-size: var(--type-hero-size); line-height: var(--type-hero-line); }
+html[data-compact] .review-table :is(th, td) { padding: var(--space-1) var(--space-2); }
+
+/* One value's sheet and the dialogs are in the page, so they have the same sizes. */
+html[data-compact] .value-sheet :is(.btn, .field), html[data-compact] .value-sheet .btn.btn-back, html[data-compact] .btn.correct-word { min-height: var(--control); margin-top: var(--space-2); }
+html[data-compact] .value-sheet h2 { margin-block: var(--space-2); }
+html[data-compact] .dialog-native, html[data-compact] .upload-dialog, html[data-compact] .dialog-card { padding: var(--space-4); }
+html[data-compact] .dialog-actions { margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-4)) calc(-1 * var(--space-4)); padding: 0 var(--space-4) var(--space-4); bottom: calc(-1 * var(--space-4)); }
+
+/* two answers, one size */
+html[data-compact] .review-actions { grid-template-columns: repeat(2, minmax(0, 11rem)); gap: var(--space-3); }
+html[data-compact] .review-actions .btn { width: 100%; }
