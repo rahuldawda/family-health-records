@@ -1,6 +1,7 @@
 // STORY-025 AC-5 (web, S5-B9): the Reports tab (DF-1) in the browser: year groups newest first, only the chosen person's reports, each row with date, type and lab. Plus the contract's states, paging,
 // "Go to year", Everyone, Calm, keyboard and axe. Plan: docs/testing/s5/S5-B9.md. Contract: docs/design/contracts/S5-B9.md (ids `reports-*`). Needs local Supabase and the stand-in (as STORY-071).
 // Expected values are read from the seed (e2e/support/seed-s5b.ts yearsSeed), never typed. No real data.
+import { least } from './support/new-look.ts';
 import { expect, test } from '@playwright/test';
 import { db, expectNoAxeViolations, requireEnv } from './support/app.ts';
 import { VIEWPORTS, expectNoHorizontalOverflow, must, seedFamily, signInAs, type Family } from './support/family.ts';
@@ -206,7 +207,7 @@ test.describe('STORY-025 timeline (web)', () => {
       await page.keyboard.press('Tab');
       const id = await page.evaluate(() => document.activeElement?.closest('[data-testid]')?.getAttribute('data-testid') ?? '');
       if (id.startsWith('reports-row-') || id === 'add-report' || id === 'reports-years' || id.startsWith('reports-years-option-')) stops.push(id);
-      if (id === 'add-report') break;
+      if (id === `reports-row-${reportId('undated')}`) break; // the last row; "Add a report" stands in the top line, before the list (STORY-133)
     }
     expect(stops.filter((s) => /^reports-row-[0-9a-f-]{36}$/.test(s))).toEqual(['y2026-new', 'y2024-b', 'y2024-a', 'y2019-late', 'y2019-early', 'y2016', 'undated'].map((k) => `reports-row-${reportId(k)}`));
     expect(stops.some((s) => s.startsWith('reports-year-') || s === 'reports-count')).toBe(false);
@@ -255,7 +256,7 @@ test.describe('STORY-025 timeline (web)', () => {
         await expectNoAxeViolations(page, `reports ${vp.name} ${look}`);
         await expectNoHorizontalOverflow(page, `reports ${vp.name} ${look}`);
         const row = await page.getByTestId(`reports-row-${reportId('y2026-new')}`).boundingBox();
-        expect(row!.height).toBeGreaterThanOrEqual(look === 'calm' ? 96 : 56);
+        expect(row!.height).toBeGreaterThanOrEqual(look === 'calm' ? 96 : least(vp.width, 56));
         if (vp.width === 360) { await page.getByTestId('reports-go-year').click(); await expectNoAxeViolations(page, `years sheet ${look}`); }
       });
     }

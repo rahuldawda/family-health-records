@@ -11,6 +11,7 @@ import { expect, type Locator, type Page } from '@playwright/test';
 import { mainTrendData, otherTrendData, readTrendDocs, trendDataSql, trendId, waitingTrendData, NS, type SeedValue } from '../../support/seed-trends-data.ts';
 import { addManagedAdult, OLD_DOB, seedFamily, type Family, type Role } from './family.ts';
 import type { Db } from '../../support/seed.ts';
+import { toPoints } from './new-look.ts';
 
 /** The series limit, read from the one place it is written (packages/core/src/insights/chart-config.json). */
 export const maxSeries = (): number => (JSON.parse(readFileSync(resolve(import.meta.dirname, '../../../packages/core/src/insights/chart-config.json'), 'utf8')) as { maxSeries: number }).maxSeries;
@@ -94,6 +95,7 @@ export async function openPreset(page: Page, key: 'cholesterol' | 'sugar' | 'thy
 export async function chartReady(page: Page, n = 1): Promise<void> {
   await expect(page.getByTestId('trend-title')).toBeVisible();
   await expect(page.getByTestId('trend-loading')).toHaveCount(0);
+  await toPoints(page); // STORY-133: one test in Standard is its newest result, a chart and the list of its results
   await expect(page.getByTestId(`trend-chart-${n}`)).toBeVisible();
   await expect(page.getByTestId(`trend-summary-${n}`)).toBeAttached();
 }

@@ -1,4 +1,5 @@
 // STORY-015 AC3 (S5-B10): "See on report" from a report's values and from a chart, for every role, with one opening of the file for each visit. Developer spec. Synthetic people only.
+import { afterBack, seeButton } from './support/new-look.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { db, requireEnv } from './support/app.ts';
 import { signInAs } from './support/family.ts';
@@ -32,9 +33,11 @@ for (const calm of [false, true]) {
       const asked = signs(page);
       await page.goto(`/reports/${doc}`);
       await expect(T(page, 'report-values-title')).toHaveText('Values');
-      expect(asked, 'reading the report opens no file').toEqual([]);
-      const see = T(page, `report-value-see-${glu}`);
-      await expect(see).toHaveText('See on report');
+      // in Standard on a laptop the paper stands beside the values, so the file is asked for when the report opens, once (STORY-133)
+      const beside = !calm && width === 1280;
+      if (beside) await expect(T(page, 'report-paper-open')).toBeVisible(); else expect(asked, 'reading the report opens no file').toEqual([]);
+      const see = await seeButton(page, glu);
+      if (!beside) await expect(see).toHaveText('See on report');
       await see.click();
       await expect(T(page, 'report-page-title')).toHaveText('Page 2 of 2');
       await expect(T(page, 'report-page-row')).not.toContainText('Row for'); await expect(T(page, 'report-page-row'), 'it names its test').toHaveText(/glucose/i);
@@ -49,8 +52,9 @@ for (const calm of [false, true]) {
       await expect(T(page, 'report-page-region').locator('img')).toBeVisible();
       await expect(T(page, 'page-highlight')).toHaveCount(0);
       await T(page, 'report-page-back').click();
-      await expect.poll(() => focused(page)).toBe(`report-value-see-${glu}`);
-      await see.click();
+      const back = await afterBack(page, glu);
+      await expect.poll(() => focused(page)).toBe(back);
+      await (await seeButton(page, glu)).click();
       await rowShown(page);
       expect(asked.length, 'one opening of the file for the visit').toBe(1);
     });
@@ -87,7 +91,7 @@ test('STORY-015 AC3 a viewer sees the values and the page', async ({ page }) => 
   const w = await seedReviewWorld(db());
   await signInAs(page, 'viewer');
   await page.goto(`/reports/${docOf(w, 'A')}`);
-  await T(page, `report-value-see-${idOf(w, 'LDL')}`).click();
+  await (await seeButton(page, idOf(w, 'LDL'))).click();
   await expect(T(page, 'report-page-title')).toHaveText('Page 1 of 2');
   await rowShown(page);
 });

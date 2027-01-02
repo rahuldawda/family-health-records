@@ -14,7 +14,7 @@ const words = (s: string) => s.replace(/&quot;/g, '"').replace(/&#x27;/g, "'");
 const text = (html: string, id: string) => { const m = new RegExp(`data-testid="${id}"[^>]*>([^<]*)<`).exec(html); return m ? words(m[1]!) : undefined; };
 const noop = () => {};
 const R = (values: Record<string, unknown>) => ({ kind: 'made_smaller', beforeBytes: 2, afterBytes: 1, keptPages: 1, removedPages: 0, hasText: true, values: { state: 'saved', count: 3, toCheck: 1, unreadPages: 0, unreadRows: 0, dated: true, ...values } });
-const saved = (values: Record<string, unknown> = {}) => render(<UploadSaved result={R(values) as never} personName="Asha Synthetic" onDone={noop} />);
+const saved = (values: Record<string, unknown> = {}) => render(<UploadSaved look="calm" result={R(values) as never} personName="Asha Synthetic" onDone={noop} />);
 const n = (s: string, count: number) => s.replace('{{count}}', String(count));
 
 describe('STORY-108 AC14 UP-9 on the web', () => {
@@ -34,7 +34,7 @@ describe('STORY-108 AC14 UP-9 on the web', () => {
   it('STORY-108 AC14 one value uses the singular', () => {
     const h = saved({ count: 1, toCheck: 0 });
     expect(text(h, 'upload-values-read')).toBe(n(cat.values.read_one!, 1));
-    expect(text(h, 'upload-values-trends')).toBe(cat.values.allInTrends_one);
+    expect(text(h, 'upload-values-trends')).toBe(n(cat.values.allInTrends_one!, 1));
   });
   it('STORY-108 AC14 without a date nothing says the values are in Trends', () => {
     const h = saved({ dated: false });
@@ -77,7 +77,7 @@ describe('STORY-108 UP-7 on the web', () => {
 });
 
 describe('STORY-108 AC14 UP-9 "Check them" on the web', () => {
-  const offered = (values: Record<string, unknown> = {}) => render(<UploadSaved result={R(values) as never} personName="Asha Synthetic" onDone={noop} onCheck={noop} />);
+  const offered = (values: Record<string, unknown> = {}) => render(<UploadSaved look="calm" result={R(values) as never} personName="Asha Synthetic" onDone={noop} onCheck={noop} />);
   const button = (h: string, id: string) => new RegExp(`<button[^>]*data-testid="${id}"[^>]*>`).exec(h)?.[0] ?? '';
   it.each([{}, { dated: false }, { undrawable: true }])('STORY-108 AC14 values wait and the person may check it (%o): an outlined "Check it" before "Done", which stays the main button', (values) => {
     const h = offered(values);

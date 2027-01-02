@@ -30,24 +30,26 @@ for (const [look, width] of [['standard', 360], ['standard', 768], ['calm', 360]
     await seed(look);
     await signInAs(page, 'owner');
     await home(page);
-    await expect(T(page, 'review-card-count')).toHaveText('1 value to check');
+    await expect(T(page, 'review-card-count')).toHaveText(look === 'calm' ? 'Check 1 value' : '1 value to check');
     const [emergency, card, summary] = [await box(page, 'home-emergency'), await box(page, 'review-card'), await box(page, 'summary')];
-    expect(emergency.y + emergency.height).toBeLessThanOrEqual(card.y);
+    // from 768 px in Standard it stands in the top line, left of "Emergency card" (STORY-133)
+    const line = look === 'standard' && width === 768;
+    if (!line) expect(emergency.y + emergency.height).toBeLessThanOrEqual(card.y);
     expect(card.y + card.height).toBeLessThanOrEqual(summary.y);
-    expect(await readsBefore(page, 'home-emergency', 'review-card')).toBe(true);
+    expect(await readsBefore(page, 'home-emergency', 'review-card')).toBe(!line);
     expect(await readsBefore(page, 'review-card', 'summary')).toBe(true);
   });
 }
 
-test('STORY-120 OD-046 wide Standard Home at 1280: the card is beside the results and level with them, and neither the results nor "Emergency card" move or grow for it; when nothing waits it is gone', async ({ page }) => {
+test('STORY-120 OD-046 wide Standard Home at 1280: the card is in the top line, left of "Emergency card", and neither the results nor "Emergency card" move or grow for it; when nothing waits it is gone', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   const w = await seed('standard');
   await signInAs(page, 'owner');
   await home(page);
   await expect(T(page, 'review-card')).toBeVisible();
   const [card, summary, emergency] = [await box(page, 'review-card'), await box(page, 'summary'), await box(page, 'home-emergency')];
-  expect(card.x).toBeGreaterThanOrEqual(summary.x + summary.width);
-  expect(Math.abs(card.y - summary.y)).toBeLessThanOrEqual(1);
+  expect(card.x + card.width).toBeLessThanOrEqual(emergency.x);
+  expect(card.y + card.height).toBeLessThanOrEqual(summary.y);
   expect(await readsBefore(page, 'review-card', 'summary')).toBe(true);
   await db().exec(`update public.lab_values set verification_status = 'confirmed', verified_by = '${w.fam.owner.userId}', verified_at = now() where id = '${idOf(w, 'LDL')}'`);
   await page.reload();
@@ -134,7 +136,7 @@ for (const look of ['standard', 'calm'] as const) {
     const got = await leaveAndSettle(page, () => T(page, 'review-done-close').click());
     expect(refused).toBeGreaterThan(0);
     expect(got.filter((f) => f.top !== null && !f.card), 'frames with results and no card').toEqual([]);
-    await expect(T(page, 'review-card-count')).toHaveText('1 value to check');
+    await expect(T(page, 'review-card-count')).toHaveText(look === 'calm' ? 'Check 1 value' : '1 value to check');
   });
 }
 

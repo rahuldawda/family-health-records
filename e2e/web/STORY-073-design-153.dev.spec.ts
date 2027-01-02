@@ -66,6 +66,7 @@ for (const calm of [false, true]) {
     await page.setViewportSize({ width: 320, height: 740 });
     await signInAs(page, 'owner');
     await page.goto(`/reports/${w.data.docs.A.id}`);
+    if (!calm) { await expect(page.getByTestId('report-values')).toBeVisible(); for (const t of [100, 200, 100]) { await text(page, t); await expect.poll(() => split(page, '[data-testid^="report-value-name-"]'), { message: `${t}%` }).toEqual([]); } return; }
     await expect(page.locator('.report-value-head strong').first()).toBeVisible();
     for (const t of [100, 200, 100]) {
       await text(page, t);
@@ -78,6 +79,7 @@ for (const calm of [false, true]) {
     if (calm) await db().exec(chooseLookSql(w.mainUserId, 'calm'));
     await page.setViewportSize({ width: calm ? 1024 : 768, height: 800 });
     await signInAs(page, 'owner');
+    if (!calm) { await expect(page.locator('[data-testid^="summary-name-"]').first()).toBeVisible(); for (const width of [768, 360, 320]) for (const t of [100, 200, 100]) { await page.setViewportSize({ width, height: 800 }); await text(page, t); await expect.poll(() => split(page, '[data-testid^="summary-name-"]'), { message: `${width} ${t}%` }).toEqual([]); } return; }
     await expect(page.locator('.summary-name').first()).toBeVisible();
     for (const t of [100, 200, 100]) {
       await text(page, t);
@@ -96,9 +98,10 @@ for (const calm of [false, true]) {
       await page.setViewportSize({ width, height: 740 });
       await signInAs(page, 'owner');
       await page.getByTestId('home-emergency').click();
-      await expect(page.getByTestId('ec-whose-title')).toBeVisible();
+      const title = calm ? 'ec-whose-title' : 'ec-page-title'; // STORY-133: in Standard the card opens at once
+      await expect(page.getByTestId(title)).toBeVisible();
       await text(page, 200);
-      await expect.poll(() => split(page, '[data-testid="ec-whose-title"]')).toEqual([]);
+      await expect.poll(() => split(page, `[data-testid="${title}"]`)).toEqual([]);
     });
   }
 

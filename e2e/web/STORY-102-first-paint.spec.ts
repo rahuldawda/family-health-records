@@ -2,7 +2,7 @@
 import { expect, test } from '@playwright/test';
 import { SETS, KEY } from './support/layout-c.ts';
 
-for (const palette of ['cool', 'warm'] as const) for (const mode of ['system', 'light', 'dark'] as const) for (const device of ['light', 'dark'] as const) {
+for (const palette of ['green', 'wine'] as const) for (const mode of ['system', 'light', 'dark'] as const) for (const device of ['light', 'dark'] as const) {
   test(`STORY-102 AC11 ${palette} ${mode}, device ${device}: first paint with the app script blocked (web)`, async ({ page }) => {
     const resolved = mode === 'system' ? device : mode;
     const want = SETS.find((s) => s.palette === palette && s.mode === resolved)!;

@@ -2,6 +2,7 @@
 // Own row first with "(you)"; the chip "No phone", and none for someone with a sign-in; no consent chip ever (A1); "Only you are here so far"; the owner rows for the owner only;
 // "Add a person" for the owner and caregivers only; "Leave the family" for everyone but the owner. A control the role may not use is absent, not greyed.
 // Synthetic people only. Needs local Supabase and the stand-in.
+import { ROLE_WORD } from './support/new-look.ts';
 import { expect, test } from '@playwright/test';
 import { db, requireEnv } from './support/app.ts';
 import { CHILD_DOB, OLD_DOB, WHO, addChild, addManagedAdult, openFamily, personRow, seedFamily, signInAs, type Family, type Role } from './support/family.ts';
@@ -29,10 +30,10 @@ for (const role of ['owner', 'caregiver', 'member', 'viewer'] as const) {
       const rows = page.locator('[data-testid^="family-person-"]');
       await expect(rows.first()).toContainText(WHO[role].name);
       await expect(rows.first()).toContainText('(you)');
-      await expect(rows.first()).not.toContainText(/sign-in|No phone/);
+      await expect(rows.first()).toContainText(ROLE_WORD[role]);
       await expect(page.getByText('(you)')).toHaveCount(1);
       for (const other of (['owner', 'caregiver', 'member', 'viewer'] as const).filter((r) => r !== role)) {
-        await expect(personRow(page, WHO[other].name), `${role} sees ${other}`).not.toContainText(/sign-in|No phone/);
+        await expect(personRow(page, WHO[other].name), `${role} sees ${other}`).toContainText(ROLE_WORD[other]);
       }
       await expect(personRow(page, 'Zed Elder')).toContainText('No phone');
       await expect(personRow(page, 'Kiran Kid')).toContainText('No phone');

@@ -7,6 +7,7 @@
 // One signed-in session walks a role's screens, so a failure names the screen in its message (axe checks are soft: every screen is reported, not only the first).
 // Read-only except for the invites that SI-8 creates. Needs local Supabase and the stand-in. Synthetic people only.
 import AxeBuilder from '@axe-core/playwright';
+import { openApproval } from './support/new-look.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { db, requireEnv } from './support/app.ts';
 import {
@@ -123,7 +124,7 @@ for (const locale of LOCALES) {
         // approval and decline confirm
         await home(page);
         await openFamily(page);
-        await page.locator('[data-testid^="family-approve-"]').first().click();
+        await openApproval(page);
         await expect(page.getByTestId('approval-name')).toBeVisible();
         await check(page, locale, 'approval dialog');
         await page.getByTestId('approval-decline').click();

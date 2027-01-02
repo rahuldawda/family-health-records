@@ -2,6 +2,7 @@
 // Plan: docs/testing/s5/S5-B7.md (TC-1 to TC-14). Ids and words: docs/design/contracts/S5-B7.md. Seeds: e2e/support/seed-s5b.ts (`mainTrendData`: the owner's own person "Olive Owner", lipids 2014 to 2026; `otherTrendData`:
 // "Xavier Xtra"). Synthetic people only. Needs local Supabase and the stand-in. Waits are on state (an id, a count), never on time.
 // Not here: the multi-series chart and the add sheet (STORY-027-multi-marker.spec.ts), the deleted-source point (STORY-084-source-deleted.spec.ts).
+import { least } from './support/new-look.ts';
 import { expect, test } from '@playwright/test';
 import { db, requireEnv } from './support/app.ts';
 import { signInAs } from './support/family.ts';
@@ -58,9 +59,10 @@ test('STORY-026 AC-6 triglycerides: a confirmed, a high and an unverified point 
   const names = await Promise.all(tg.map((p) => point(page, p.id).evaluate((e) => e.getAttribute('aria-label') ?? e.textContent ?? '')));
   expect(names[1]).toMatch(/, High/); expect(names[0]).toMatch(/, In range/);
   expect(names[2]).toMatch(/, unverified$/); expect(names[0]).not.toMatch(/unverified/);
-  // the key row has the six fixed words (contract section 2), and each explains a shape in words
+  // the key row explains in words each shape that is in the chart, and no other (STORY-133)
   const key = await textOf(T(page, 'trend-key-1'));
-  for (const s of ['Circle: in range', 'Triangle up: High', 'Triangle down: Low', 'Diamond: No range on report', 'Hollow: Unverified', 'Broken link: Source deleted']) expect(key, s).toContain(s);
+  for (const s of ['Circle: in range', 'Triangle up: High', 'Hollow: Unverified']) expect(key, s).toContain(s);
+  for (const s of ['Triangle down: Low', 'Diamond: No range on report', 'Broken link: Source deleted']) expect(key, s).not.toContain(s);
   await expect(T(page, 'trend-key-1').locator('svg, img, [aria-hidden="true"]').first(), 'each key word has its drawn icon').toBeAttached();
   // the legend names the series and is not colour only
   await expect(legendEntries(page)).toHaveCount(1);
@@ -329,14 +331,14 @@ test('STORY-026 AC-8 whose chart it is: with two people to choose from the perso
   await signInAs(page, 'owner');
   await openTrends(page); await expectTabState(page, 'content');
   await openTest(page, 'LDL_C');
-  await expect(T(page, 'trend-person')).toHaveText('For Olive Owner (you)');
+  await expect(T(page, 'trend-person')).toHaveText('Olive Owner'); // beside the title (STORY-133)
   expect(await textOf(T(page, 'trend-summary-1'))).toMatch(/^Olive Owner, /);
   await T(page, 'trend-back').click();
   await expectTabState(page, 'content');
   await openSheet(page); await pickPerson(page, w.other, NAMES.other);
   await expectTabState(page, 'content');
   await openTest(page, 'LDL_C');
-  await expect(T(page, 'trend-person')).toHaveText(`For ${NAMES.other}`);
+  await expect(T(page, 'trend-person')).toHaveText(NAMES.other);
   expect(await textOf(T(page, 'trend-summary-1'))).toMatch(new RegExp(`^${NAMES.other}, `));
   expect(await pointIds(page)).toEqual(otherPoints('LDL_C').map((p) => p.id));
 });
@@ -489,6 +491,8 @@ test('STORY-026 AC-8 Calm: presets as cards for the tests that have results, "Mo
   await expect(T(page, 'trends-list')).toHaveCount(0);
   await expectBox(T(page, 'trends-preset-cholesterol'), 72, 'preset card');
   await openPreset(page, 'cholesterol');
+  const key = await textOf(T(page, 'trend-key-1')); // Calm has all six words (STORY-026 AC-6)
+  for (const s of ['Circle: in range', 'Triangle up: High', 'Triangle down: Low', 'Diamond: No range on report', 'Hollow: Unverified', 'Broken link: Source deleted']) expect(key, s).toContain(s);
   const box = await chart(page).boundingBox();
   expect(box!.height, 'Calm chart height').toBeGreaterThanOrEqual(320);
   const firstId = (await pointIds(page))[0]!;
@@ -601,8 +605,8 @@ for (const v of VIEWPORTS) {
     await expectNoAxe(page, `a chart at ${v.name}`);
     const ids = await pointIds(page);
     for (const id of ids.slice(0, 6)) await expectBox(point(page, id), 48, `marker ${id.slice(-4)}`);
-    for (const id of ['trend-list-toggle-1', 'trend-add', 'trend-back']) await expectBox(T(page, id), 44, id);
-    for (const e of await legendEntries(page).all()) await expectBox(e, 44, 'legend entry');
+    for (const id of ['trend-list-toggle-1', 'trend-add', 'trend-back']) await expectBox(T(page, id), least(v.width, 44), id);
+    for (const e of await legendEntries(page).all()) await expectBox(e, least(v.width, 44), 'legend entry');
     const small = await T(page, 'trend-chart-1').locator('text, [data-text]').evaluateAll((els) => els.map((e) => parseFloat(getComputedStyle(e).fontSize)).filter((s) => s < 12));
     expect(small, 'no chart text under 12 px').toEqual([]);
     await openDetails(page, LDL()[0]!.id); await expectNoAxe(page, `the details at ${v.name}`); await closeDetails(page);

@@ -1,5 +1,6 @@
 // STORY-114 AC1, AC6, AC8, AC14 (qa-lead acceptance): "Correct" from a report's value list, and a signed result through three corrections against the real stack:
 // the database, the list, the history and the chart's list must agree, and no plain number is stored while a sign is meant. Made-up people and values only.
+import { correctButton } from './support/new-look.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { db, requireEnv } from './support/app.ts';
 import { signInAs } from './support/family.ts';
@@ -26,8 +27,7 @@ test('STORY-114 from a report\'s list: "< 5" to 5, 5 to "< 5", "< 5" to "< 8" (w
   const doc = (await db().rows(`select document_id from public.lab_values where id = '${p.id}'`))[0]![0]!;
   await signInAs(page, 'owner');
   await page.goto(`/reports/${doc}`);
-  const button = T(page, `report-value-change-${p.id}`);
-  await button.click();
+  await (await correctButton(page, p.id)).click();
 
   await correct(page, { sign: '' });
   expect(await stored(p.id)).toEqual(['5', '5']);

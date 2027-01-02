@@ -2,6 +2,7 @@
 // AC7 (a caregiver's child waits for the owner; only the creator and the owner see it; the owner approves), AC8 (only the owner approves), AC9 (decline
 // deletes everything and tells nobody), AC12 (Cancel saves nothing), the "not the parent" path, error and offline states, and a keyboard-only decline.
 // Synthetic people only. Needs local Supabase and the stand-in.
+import { chooseWaitingByKeys, openApproval } from './support/new-look.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { consentEntries } from '../../apps/web/test/helpers/consent-text.ts';
 import { db, expectNoAxeViolations, requireEnv } from './support/app.ts';
@@ -110,7 +111,7 @@ test.describe('STORY-092 add a child (web)', () => {
     const owner = await newSessionAs(browser, baseURL, 'owner');
     await openFamily(owner);
     await expect(owner.locator('[data-testid^="family-waiting-"]')).toContainText('Waiting for the owner to approve');
-    await waitingRow(owner, KID).click();
+    await openApproval(owner);
     await expect(owner.getByTestId('approval-name')).toHaveText(KID);
     await expect(owner.getByTestId('approval-age')).toContainText('10');
     await expect(owner.getByTestId('approval-by')).toContainText(must(fam, 'caregiver').name);
@@ -130,7 +131,7 @@ test.describe('STORY-092 add a child (web)', () => {
     const kidId = await addChild(db(), fam, { name: KID, dob: CHILD_DOB(), by: 'caregiver', approved: false });
     await signInAs(page, 'owner');
     await openFamily(page);
-    await waitingRow(page, KID).click();
+    await openApproval(page);
     await page.getByTestId('approval-decline').click();
     const confirm = page.getByTestId('approval-confirm-text');
     await expect(confirm).toContainText(`Decline and delete? ${KID}'s profile and the parent's agreement will be deleted. This cannot be undone.`);
@@ -141,7 +142,7 @@ test.describe('STORY-092 add a child (web)', () => {
     expect(await profilesNamed(KID)).toBe(1);
     await expect(page.getByTestId('approval-confirm-text')).toHaveCount(0);
     // Decline for real: only profiles and consent_records lose one row each; nothing is added anywhere (no notice, no log entry)
-    if (!(await page.getByTestId('approval-decline').isVisible())) await waitingRow(page, KID).click();
+    if (!(await page.getByTestId('approval-decline').isVisible())) await openApproval(page);
     await page.getByTestId('approval-decline').click();
     const before = await tableCounts(db());
     await page.getByTestId('approval-confirm-yes').click();
@@ -197,7 +198,7 @@ test.describe('STORY-092 add a child (web)', () => {
     await addChild(db(), fam, { name: KID, dob: CHILD_DOB(), by: 'caregiver', approved: false });
     await signInAs(page, 'owner');
     await openFamily(page);
-    await waitingRow(page, KID).click();
+    await openApproval(page);
     const restore = await failWrites(page);
     await page.getByTestId('approval-approve').click();
     await expect(page.getByTestId('approval-banner')).toHaveText('Nothing was changed. Try again.');
@@ -209,7 +210,7 @@ test.describe('STORY-092 add a child (web)', () => {
     await addChild(db(), fam, { name: KID, dob: CHILD_DOB(), by: 'caregiver', approved: false });
     await signInAs(page, 'owner');
     await openFamily(page);
-    await waitingRow(page, KID).click();
+    await openApproval(page);
     await context.setOffline(true);
     await expect(page.getByTestId('approval-approve')).toHaveAttribute('aria-disabled', 'true');
     await expect(page.getByTestId('approval-decline')).toHaveAttribute('aria-disabled', 'true');
@@ -222,7 +223,7 @@ test.describe('STORY-092 add a child (web)', () => {
     await addChild(db(), fam, { name: KID, dob: CHILD_DOB(), by: 'caregiver', approved: false });
     await signInAs(page, 'owner');
     await openFamily(page);
-    await tabTo(page, (await page.locator('[data-testid^="family-approve-"]').first().getAttribute('data-testid'))!);
+    await tabTo(page, await chooseWaitingByKeys(page, tabTo));
     await page.keyboard.press('Enter');
     await expect(page.getByTestId('approval-name')).toBeVisible();
     await tabTo(page, 'approval-decline');
@@ -249,7 +250,7 @@ test.describe('STORY-092 accessibility of the child screens (web)', () => {
       const owner = await newSessionAs(browser, baseURL, 'owner');
       await owner.setViewportSize({ width: vp.width, height: vp.height });
       await openFamily(owner);
-      await waitingRow(owner, 'Waiting Kid').click();
+      await openApproval(owner);
       await expect(owner.getByTestId('approval-name')).toBeVisible();
       await expectNoAxeViolations(owner, `approval dialog ${vp.name}`);
       await owner.getByTestId('approval-decline').click();

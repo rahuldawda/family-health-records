@@ -27,7 +27,7 @@ for (const look of ['standard', 'calm'] as const) {
     const button = T(page, 'whose-button');
     await expect(button).toContainText('Krishnamurthy');
     await expect(T(page, 'home-results-loading')).toHaveCount(0);
-    expect((await button.boundingBox())!.height).toBe(room.height);
+    if (look === 'calm') expect((await button.boundingBox())!.height).toBe(room.height); // in Standard the name is the title, and a long one takes a second line; the card beside it stays
     expect(await card.boundingBox()).toEqual(before);
   });
 }

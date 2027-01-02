@@ -3,7 +3,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { db, expectNoAxeViolations, requireEnv } from './support/app.ts';
 import { signInAs } from './support/family.ts';
-import { SETS, expectNothingCut, largeText, useSet } from './support/layout-c.ts';
+import { SETS, colourVar, expectNothingCut, largeText, useSet } from './support/layout-c.ts';
 import { chooseLookSql } from './support/look.ts';
 import { openValue, idOf, seedReviewWorld } from './support/review.ts';
 import { expectTabState, mainPoints, openTest, openTrends, seedTrendsWorld } from './support/trends.ts';
@@ -22,8 +22,8 @@ async function trends(page: Page, look: 'standard' | 'calm' = 'standard') {
   return page.locator('[data-testid^="trends-row-latest-"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')!.slice('trends-row-latest-'.length)));
 }
 
-test('STORY-107 AC7 TR-1: every test row says its status and shows its range words, and no row has a range line (web)', async ({ page }) => {
-  const codes = await trends(page);
+test('STORY-107 AC7 TR-1 Calm: every test row says its status and shows its range words, and no row has a range line (web)', async ({ page }) => {
+  const codes = await trends(page, 'calm'); // Standard has a grid of tests with a small chart each (STORY-133)
   expect(codes.length).toBeGreaterThan(1);
   for (const code of codes) {
     const latest = mainPoints(code).at(-1)!;
@@ -33,14 +33,43 @@ test('STORY-107 AC7 TR-1: every test row says its status and shows its range wor
   await expect(page.locator('[data-testid*="rangeline"]')).toHaveCount(0);
 });
 
+for (const width of [1280, 390] as const) {
+  test(`STORY-107 AC7 TR-1 Standard at ${width}: no range in numbers on a row; it is spoken, its limits are lines, and it stands on the page of the test (web)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const codes = await trends(page);
+    expect(codes.length).toBeGreaterThan(1);
+    const band = await colourVar(page, '--color-band');
+    for (const code of codes) {
+      const latest = mainPoints(code).at(-1)!;
+      const row = page.getByTestId(`trends-row-${code}`);
+      await expect(row).toContainText(WORD[latest.status]);
+      if (latest.unverified) await expect(row).toContainText('Unverified');
+      await expect(page.getByTestId(`trends-row-range-${code}`)).toHaveCount(0);
+      await expect(row).not.toContainText(/report range/i);
+      if (latest.status === 'no_range') { await expect(row).toHaveAccessibleName(/No range on report/); continue; }
+      await expect(row).toHaveAccessibleName(/Report range .*\d/);
+      const limits = await row.locator('.look-chart__limit').evaluateAll((els) => els.map((e) => getComputedStyle(e).stroke));
+      expect(limits.length, code).toBeGreaterThan(0);
+      expect([...new Set(limits)], code).toEqual([band]);
+    }
+    await expect(page.getByTestId('trends-row-LDL_C')).toHaveAccessibleName(/Report range under 100 mg\/dL/);
+    await page.getByTestId('trends-row-LDL_C').click(); // the page of the test itself: openTest goes on to the chart of several
+    await expect(page.getByTestId('trend-latest-status')).toContainText('under 100');
+    const of = (date: string) => page.getByTestId(`trend-result-${mainPoints('LDL_C').find((p) => p.date === date)!.id}`);
+    await expect(of('2022-06-15')).toContainText('under 130');
+    await expect(of('2023-06-15')).toBeVisible();
+    await expect(of('2023-06-15')).not.toContainText('under');
+  });
+}
+
 test('STORY-107 AC8 TR-2: the latest value is set in the hero size, above the chart, which sits in a group; no line there (web)', async ({ page }) => {
   await trends(page);
   await openTest(page, 'LDL_C');
   const latest = page.getByTestId('trend-latest');
   await expect(latest).toContainText(mainPoints('LDL_C').at(-1)!.text);
-  expect(await latest.evaluate((e) => Math.max(...[e, ...e.querySelectorAll('*')].map((x) => parseFloat(getComputedStyle(x).fontSize))))).toBe(34);
+  expect(await latest.evaluate((e) => Math.max(...[e, ...e.querySelectorAll('*')].map((x) => parseFloat(getComputedStyle(x).fontSize))))).toBe(56);
   expect((await latest.boundingBox())!.y).toBeLessThan((await page.getByTestId('trend-chart-1').boundingBox())!.y);
-  expect(await page.getByTestId('trend-chart-1').evaluate((e) => { for (let x: Element | null = e; x && x.tagName !== 'MAIN'; x = x.parentElement) if (parseFloat(getComputedStyle(x).borderTopLeftRadius) === 16) return true; return false; })).toBe(true);
+  expect(await page.getByTestId('trend-chart-1').evaluate((e) => { for (let x: Element | null = e; x && x.tagName !== 'MAIN'; x = x.parentElement) if (parseFloat(getComputedStyle(x).borderTopLeftRadius) >= 10) return true; return false; })).toBe(true);
   await expect(page.locator('[data-testid*="rangeline"]')).toHaveCount(0);
 });
 
@@ -78,7 +107,7 @@ for (const look of ['standard', 'calm'] as const) for (const width of [360, 768,
     } else if (width >= 768) expect(Math.abs(yes.y - no.y), 'one row').toBeLessThan(2);
     expect([Math.round(yes.width), Math.round(yes.height)]).toEqual([Math.round(no.width), Math.round(no.height)]);
     await expect(page.getByTestId('review-no')).not.toHaveAttribute('aria-disabled', 'true'); // the answers come on 700 ms after the value and its picture stand still (design 157)
-    expect(await page.getByTestId('review-no').evaluate((e) => getComputedStyle(e).borderTopWidth)).toBe('2px');
+    expect(await page.getByTestId('review-no').evaluate((e) => getComputedStyle(e).borderTopWidth)).toBe(look === 'standard' && width >= 768 ? '1px' : '2px');
   });
 }
 

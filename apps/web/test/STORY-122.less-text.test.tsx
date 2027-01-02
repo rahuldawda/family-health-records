@@ -106,14 +106,14 @@ describe('STORY-122 AC16 the emergency contact has one heading, and a missing pa
   const NONE = { name: '', relationship: '', phone: '', told: true };
   const card = (contact: Record<string, unknown>) => draw(<EmergencyCardView {...({ name: 'Asha', age: 41, look: 'standard', card: { bloodGroup: 'O+', allergies: ['Dust'], conditions: ['None'], medicines: ['None'], contact: { ...NONE, ...contact } }, updatedAt: '2026-12-19T08:30:00.000Z', status: 'online', canEdit: false, onEdit: noop, onRetry: noop, onBack: noop } as unknown as Parameters<typeof EmergencyCardView>[0])} />);
   const seen = (html: string) => words(html.replace(/<span class="visually-hidden">[^<]*<\/span>/g, '')).replace(/^.*Emergency contact\|/, '');
-  it('STORY-122 AC16 the name, the relationship and the number, which is a link to call; their labels are only spoken', () => {
+  it('STORY-122 AC16 STORY-133 AC9 the name, the relationship and the number, which is a link to call, need no label', () => {
     const all = card({ name: 'Ravi', relationship: 'Son', phone: '+91 98765 43210' });
-    expect(seen(all)).toMatch(/^Ravi\|Son\|\+91 98765 43210\|/); expect(seen(all)).not.toMatch(/Name|Relationship|Phone/);
-    expect(words(all)).toMatch(/Name \|Ravi\|Relationship \|Son\|Phone \|\+91/); expect(all).toMatch(/<a [^>]*data-testid="ec-contact-phone"[^>]*href="tel:/);
+    expect(seen(all)).toMatch(/^Ravi, Son\|\+91 98765 43210\|/); expect(seen(all)).not.toMatch(/Name|Relationship|Phone/);
+    expect(all).toMatch(/data-testid="ec-contact-phone"[^>]*><a href="tel:/);
   });
-  it('STORY-122 AC16 a part that is missing says what is missing, with its label', () => {
-    expect(seen(card({ name: 'Ravi', phone: '+91 98765 43210' }))).toMatch(/^Ravi\|Relationship\|Not recorded\|\+91/);
-    expect(seen(card({ relationship: 'Son', phone: '+91 98765 43210' }))).toMatch(/^Son\|Name\|Not recorded\|\+91/);
-    expect(seen(card({ name: 'Ravi', relationship: 'Son' }))).toMatch(/^Ravi\|Son\|Phone\|Not recorded/);
+  it('STORY-122 AC16 STORY-133 AC9 a missing relationship leaves no gap; a missing name or number is said', () => {
+    expect(seen(card({ name: 'Ravi', phone: '+91 98765 43210' }))).toMatch(/^Ravi\|\+91/);
+    expect(seen(card({ phone: '+91 98765 43210' }))).toMatch(/^Not recorded\|\+91/);
+    expect(seen(card({ name: 'Ravi', relationship: 'Son' }))).toMatch(/^Ravi, Son\|Not recorded/);
   });
 });

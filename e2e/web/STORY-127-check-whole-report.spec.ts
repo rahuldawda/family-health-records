@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { db, expectNoAxeViolations, requireEnv } from './support/app.ts';
 import { expectNoHorizontalOverflow, seedFamily, signInAs } from './support/family.ts';
 import { chooseLookSql } from './support/look.ts';
+import { seeButton } from './support/new-look.ts';
 import { T, cspViolations, statusOf, text, watch } from './support/review.ts';
 import { MISSED, seedCheckAll, type CheckAllWorld, type CheckRowSpec } from '../support/seed-check-all.ts';
 
@@ -197,7 +198,7 @@ test('STORY-127 leaving with ticks asks: Stay, Save, or leave without saving', a
   await drawn(page);
   await T(page, `check-tick-${idOf(w, 'LDL_C')}`).check();
   await T(page, 'nav-reports').click();
-  await expect(T(page, 'check-leave-title')).toHaveText('You have 1 ticked value.');
+  await expect(T(page, 'check-leave-title')).toHaveText('1 ticked value is not saved.');
   await shot(page, 'laptop-1366-leave');
   await T(page, 'check-leave-stay').click();
   await expect(T(page, `check-tick-${idOf(w, 'LDL_C')}`)).toBeChecked();
@@ -260,14 +261,13 @@ test('STORY-127 a missing value from the report itself, and "Typed by hand" on t
   await expect(T(page, 'missing-saved')).toBeVisible();
   await T(page, 'missing-back').click();
   const id = (await db().rows(`select id from public.lab_values where origin = 'manual'`))[0]![0]!;
-  await expect(T(page, `report-value-status-${id}-chip-typed`)).toHaveText('Typed by hand');
+  await expect(T(page, `report-value-${id}`)).toContainText('Typed by hand');
   await shot(page, 'laptop-1440-report-typed', true);
-  await T(page, `report-value-see-${id}`).click();
+  await (await seeButton(page, id)).click();
   await expect(T(page, 'report-page-chip-typed')).toHaveText('Typed by hand');
   await page.goto('/trends');
   await T(page, 'trends-row-TSH').click();
-  await T(page, 'trend-list-toggle-1').click();
-  await expect(T(page, `trend-table-status-${id}-chip-typed`)).toHaveText('Typed by hand');
+  await expect(T(page, `trend-result-${id}`)).toContainText('Typed by hand');
 });
 
 for (const [name, width, height, calm] of [['1366x650', 1366, 650, false], ['phone', 390, 844, false], ['calm', 390, 844, true], ['320', 320, 640, false]] as const) {

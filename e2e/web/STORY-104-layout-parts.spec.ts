@@ -1,4 +1,5 @@
 // STORY-104 AC3, AC4, AC7, AC9 (web): grouped lists in the browser. Synthetic people only.
+import { inCalm } from './support/new-look.ts';
 import { expect, test } from '@playwright/test';
 import { db, expectNoAxeViolations, requireEnv } from './support/app.ts';
 import { seedFamily, signInAs } from './support/family.ts';
@@ -8,7 +9,8 @@ import { chooseLookSql } from './support/look.ts';
 test.beforeEach(async () => { requireEnv(); });
 
 test('STORY-104 AC3 AC4 a Settings row is one 56 px target without underline, in a block with no shadow (web)', async ({ page }) => {
-  await seedFamily(db(), ['caregiver']);
+  const f = await seedFamily(db(), ['caregiver']);
+  await inCalm(db(), f.owner.userId); // STORY-133: Standard has lines without a block
   await signInAs(page, 'owner');
   await page.goto('/settings');
   const row = page.getByTestId('settings-look');
@@ -29,11 +31,11 @@ test('STORY-104 AC7 keyboard focus on a row shows a ring of 2 px or more in the 
   await page.goto('/settings');
   for (const s of SETS) {
     await useSet(page, s);
-    await page.getByTestId('settings-look').focus();
+    await page.getByTestId('settings-about').focus();
     await page.keyboard.press('Shift+Tab');
     await page.keyboard.press('Tab');
-    await expect(page.getByTestId('settings-look')).toBeFocused();
-    const ring = await page.getByTestId('settings-look').evaluate((e) => { const c = getComputedStyle(e); return { width: parseFloat(c.outlineWidth), style: c.outlineStyle, colour: c.outlineColor, offset: parseFloat(c.outlineOffset) }; });
+    await expect(page.getByTestId('settings-about')).toBeFocused();
+    const ring = await page.getByTestId('settings-about').evaluate((e) => { const c = getComputedStyle(e); return { width: parseFloat(c.outlineWidth), style: c.outlineStyle, colour: c.outlineColor, offset: parseFloat(c.outlineOffset) }; });
     expect(ring.style).not.toBe('none');
     expect(ring.width).toBeGreaterThanOrEqual(2);
     expect(ring.offset, 'inset, so no neighbour or corner cuts it').toBeLessThanOrEqual(0);

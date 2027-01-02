@@ -83,7 +83,7 @@ for (const calm of [false, true]) for (const width of [320, 360]) {
     await expect(page.getByTestId('trends-row-LDL_C')).toBeVisible();
     await large(page);
     await whole(page, '[data-testid="trends-list"]', 'Trends list');
-    await everyName(page, '.trends-row-name', 'Trends list');
+    await everyName(page, calm ? '.trends-row-name' : '.look-cell__name', 'Trends list'); // STORY-133
     for (const code of ['LDL_C', 'CHOL_TOTAL', 'HBA1C']) {
       await page.goto('/trends');
       if (calm) await page.getByTestId('trends-more').click();
@@ -119,7 +119,7 @@ for (const calm of [false, true]) for (const width of [320, 360]) {
     await page.goto(`/reports/${w.data.docs.A.id}`);
     await expect(page.locator('[data-testid^="report-value-name-"]').first()).toBeVisible();
     await large(page);
-    await whole(page, '.report-values-section', 'report value cards');
-    await everyName(page, '.report-value-head strong', 'report value cards');
+    await whole(page, calm ? '.report-values-section' : '[data-testid="report-values"]', 'report value cards');
+    await everyName(page, calm ? '.report-value-head strong' : '[data-testid^="report-value-name-"]', 'report value cards');
   });
 }

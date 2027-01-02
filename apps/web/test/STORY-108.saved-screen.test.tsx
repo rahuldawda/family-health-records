@@ -15,7 +15,7 @@ vi.mock('../../../packages/core/src/extraction/values.ts', async (actual) => {
 
 /** Every value line on the screen, in the order shown. */
 async function lines(c: Case): Promise<[string, string][]> {
-  const html = renderToString(<I18nextProvider i18n={createI18n({ locale: 'en-IN' }).instance}><UploadSaved result={(await savedResult(c)) as never} personName="Asha Synthetic" onDone={() => {}} /></I18nextProvider>).replace(/<!-- -->/g, '');
+  const html = renderToString(<I18nextProvider i18n={createI18n({ locale: 'en-IN' }).instance}><UploadSaved look="calm" result={(await savedResult(c)) as never} personName="Asha Synthetic" onDone={() => {}} /></I18nextProvider>).replace(/<!-- -->/g, '');
   return [...html.matchAll(/data-testid="upload-values-([a-z-]+)"[^>]*>([^<]*)</g)].map((m): [string, string] => [m[1]!, m[2]!.replace(/&quot;/g, '"').replace(/&#x27;/g, "'")]);
 }
 

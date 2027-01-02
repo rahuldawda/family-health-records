@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { db, requireEnv } from './support/app.ts';
 import { openSheet, pickPerson } from './support/person.ts';
-import { FX, fxFolder, reviewOf, save, seedWorld, word } from './support/suggestions.ts';
+import { FX, fxFolder, reviewOf, save, seedWorld } from './support/suggestions.ts';
 
 const shipped = JSON.parse(readFileSync(resolve(import.meta.dirname, '../../packages/core/src/extraction/thresholds.json'), 'utf8')) as { autoAcceptOn?: boolean };
 
@@ -23,7 +23,7 @@ test('STORY-108 AC4 with the server switch off every value of a digital report i
   const rows = await db().rows('select document_id, verification_status from public.lab_values');
   expect(rows.length).toBeGreaterThan(0);
   expect(rows.filter((r) => r[1] !== 'pending')).toEqual([]);
-  await expect(page.getByTestId('upload-values-waiting')).toHaveText(word('upload.values.allWait_other', { count: rows.length }));
+  await expect(page.getByTestId('upload-check-values')).toHaveText(`Check ${rows.length} values`);
   await expect(page.getByTestId('upload-values-trends')).toHaveCount(0);
 
   // the report is for Test Patient A: choose them once, the choice is kept across the screens below
@@ -33,7 +33,8 @@ test('STORY-108 AC4 with the server switch off every value of a digital report i
   await expect(page.getByTestId(`review-report-${rows[0]![0]}`)).toContainText(String(rows.length));
 
   await page.goto(`/reports/${rows[0]![0]}`);
-  await expect(page.getByTestId('report-values-line')).toHaveText(word('reports.report.valuesRead_other', { count: rows.length }));
+  await expect(page.getByTestId('report-check')).toHaveText(`${rows.length} values to check`);
+  await expect(page.locator('main')).not.toContainText(/\b(is|are) in Trends|values? in Trends, unverified/);
 
   await page.goto('/trends');
   await expect(page.getByTestId('trends-waiting')).toContainText(`${rows.length} values`);

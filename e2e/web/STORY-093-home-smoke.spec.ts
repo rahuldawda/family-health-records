@@ -31,11 +31,10 @@ for (const locale of ['en-US', 'en-IN']) {
   test.describe(`STORY-093 home screen in ${locale}`, () => {
     test.use({ locale });
 
-    test(`STORY-093 ${locale} the page heading is "Home" and the tab names the page and the app`, async ({ page }) => {
+    test(`STORY-093 ${locale} the page heading says whose results these are, and the tab names the page and the app`, async ({ page }) => {
       await page.goto('/');
       await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
-      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Home');
-      await expect(page.getByTestId('home-title')).toHaveText('Home');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName(/^Showing: .+ \(you\)$/); // STORY-133
       await expect(page).toHaveTitle('Home - Family Health Records');
     });
 
@@ -46,7 +45,7 @@ for (const locale of ['en-US', 'en-IN']) {
       await expect(page.getByRole('main').getByText('2 pages', { exact: true })).toHaveCount(0);
     });
 
-    test(`STORY-093 ${locale} has a main landmark with no tagline and no console errors`, async ({ page }) => {
+    test(`STORY-093 ${locale} has a main landmark that ends with what the app is not, no tagline and no console errors`, async ({ page }) => {
       const errors: string[] = [];
       page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
       page.on('pageerror', (e) => errors.push(String(e)));
@@ -55,7 +54,7 @@ for (const locale of ['en-US', 'en-IN']) {
       await expect(main).toBeVisible();
       await expect(page.getByTestId('home-title')).toBeVisible();   // Home is ready (S5-B5: the disclaimer checking screen is a `main` too)
       const text = (await main.innerText()).replace(/\s+/g, ' ').trim();
-      expect(text).toContain('Home');
+      expect(text).toContain('Not a medical device. Numbers can be wrong. Always consult a doctor.');
       expect(text, 'no tagline').not.toContain('medical documents safe');
       expect(errors).toEqual([]);
     });
@@ -75,12 +74,13 @@ for (const locale of ['en-US', 'en-IN']) {
 test.describe('STORY-093 home screen in the pseudo-locale en-XA', () => {
   test.use({ locale: 'en-XA' });
 
-  test('STORY-093 en-XA shows accented text that is longer than the English title', async ({ page }) => {
+  test('STORY-093 en-XA shows accented text that is longer than the English text', async ({ page }) => {
     await page.goto('/');
-    const title = (await page.getByTestId('home-title').innerText()).trim();
-    expect(title).not.toBe('Home');
-    expect(title).toMatch(/[\u00C0-\u024F]/);
-    expect(title.length).toBeGreaterThanOrEqual(Math.ceil('Home'.length * 1.25));
+    await expect(page.getByTestId('home-title')).toBeVisible();
+    const footer = (await page.getByTestId('disclaimer-footer').innerText()).trim();
+    expect(footer).toMatch(/[\u00C0-\u024F]/);
+    expect(footer).not.toContain('{{');
+    expect(footer.length).toBeGreaterThanOrEqual(Math.ceil('Not a medical device. Numbers can be wrong. Always consult a doctor. Read more'.length * 1.25));
   });
 
   test('STORY-093 en-XA leaves no hard-coded English word on the screen (every word of 3+ letters is accented)', async ({ page }) => {

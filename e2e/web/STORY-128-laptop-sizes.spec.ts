@@ -24,10 +24,10 @@ const height = async (page: Page, css: string) => Math.round((await page.locator
 const smallest = (page: Page) => page.evaluate(() => Math.min(...[...document.querySelectorAll('body *')].filter((e) => e.getClientRects().length && [...e.childNodes].some((c) => c.nodeType === 3 && c.textContent!.trim())).map((e) => parseFloat(getComputedStyle(e).fontSize))));
 const compactOn = (page: Page) => page.evaluate(() => document.documentElement.hasAttribute('data-compact'));
 
-test('STORY-128 AC1 the sizes at 1366 px: text 15 and never under 13, buttons 36 and 40, sidebar rows 40, report rows about 36, result rows 44 and 28', async ({ page }) => {
+test('STORY-128 AC1 the sizes at 1366 px: text 15 and never under 13, buttons 40, sidebar rows 40, report rows about 36, result rows 44 and 28', async ({ page }) => {
   await open(page, 1366);
   expect(await page.evaluate(() => getComputedStyle(document.body).fontSize)).toBe('15px');
-  expect(await height(page, '[data-testid=add-report]')).toBe(36); expect(await height(page, '[data-testid=home-emergency]')).toBe(40);
+  expect(await height(page, '[data-testid=add-report]')).toBe(40); expect(await height(page, '[data-testid=home-emergency]')).toBe(40);
   for (const id of ['nav-home', 'nav-activity', 'sidebar-toggle']) expect(await height(page, `[data-testid=${id}]`), id).toBe(40);
   expect(await height(page, '[data-testid=account-open]')).toBe(44);
   expect(await height(page, '.look-out')).toBeGreaterThanOrEqual(44); expect(await height(page, '.look-out')).toBeLessThanOrEqual(52);

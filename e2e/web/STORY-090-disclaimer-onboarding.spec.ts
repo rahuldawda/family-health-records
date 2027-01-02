@@ -283,11 +283,11 @@ test('STORY-090 About works with the network blocked (the text is bundled) (web)
   await context.setOffline(false);
 });
 
-test('STORY-090 the web footer is plain text: it holds the disclaimer and no link (web)', async ({ page }) => {
+test('STORY-090 the web footer is plain text: it holds the short disclaimer and one way to the whole text (web)', async ({ page }) => {
   await db().exec(acknowledgeSql(memberId()));
   await signInAs(page, 'member');
   const footer = page.getByTestId('disclaimer-footer');
   await expect(footer).toBeVisible();
-  expect(await footer.locator('a, button').count()).toBe(0);
+  await expect(footer.locator('a, button')).toHaveText(['Read more']); // the one way in it goes to the whole text (STORY-133)
   expect((await footer.innerText()).toLowerCase()).toContain('not a medical device');
 });

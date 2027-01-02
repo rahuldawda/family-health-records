@@ -1,6 +1,7 @@
 // STORY-015 AC3 and AC7 (S5-B10, design review of 6f18a105, 23 Dec 2026): the framed row is seen on a phone, buttons stay in their pairs, the page view is as wide as the contract says,
 // the values table keeps its words whole, and a report's pages have their own entries. Developer spec. Synthetic people only.
 // With SHOTS=<folder> it also saves what the person first sees (the window, not the whole page).
+import { seeButton } from './support/new-look.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { db, requireEnv } from './support/app.ts';
 import { signInAs } from './support/family.ts';
@@ -30,7 +31,7 @@ for (const [width, height] of [[360, 640], [320, 568]] as const) for (const calm
       await page.goto(`/reports/${docOf(w, 'A')}`);
       await expect(T(page, 'report-values')).toBeVisible();
       if (percent === 200) await bigText(page);
-      await T(page, `report-value-see-${idOf(w, 'GLU')}`).click();
+      await (await seeButton(page, idOf(w, 'GLU'))).click();
       await expect(T(page, 'page-highlight')).toBeVisible();
       await expect.poll(() => rowSeen(page, false), { message: 'the framed row is in view' }).toBe(true);
       await shot(page, `${look}-${width}x${height}-${percent}`);
@@ -86,9 +87,9 @@ for (const width of [768, 800, 900]) {
       await signInAs(page, 'owner');
       await page.goto(`/reports/${docOf(w, 'A')}`);
       await expect(T(page, 'report-values')).toBeVisible();
-      if (offline) { await context.setOffline(true); await expect(T(page, `report-value-see-${idOf(w, 'GLU')}`)).toHaveText('Needs a connection'); }
-      expect(await T(page, 'report-values').evaluate((e) => e.tagName)).toBe(width < 900 ? 'UL' : 'TABLE');
-      const tall = await page.locator('[data-testid="report-values"] .range-chip').evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().height > 44).length);
+      if (offline) { await context.setOffline(true); await expect(T(page, 'report-open-offline')).toHaveText('Needs a connection'); }
+      await expect(T(page, 'report-values')).toHaveAttribute('role', 'listbox'); // one list to choose from, in the order of the paper (STORY-133)
+      const tall = await page.locator('[data-testid="report-values"] .look-note').evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().height > 44).length);
       expect(tall).toBe(0);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
     });
@@ -117,25 +118,24 @@ for (const width of [1280]) {
     await signInAs(page, 'owner');
     await page.goto(`/reports/${docOf(w, 'A')}`);
     await expect(T(page, 'report-values')).toBeVisible();
-    await expect(T(page, `report-value-range-${idOf(w, 'LDL')}`)).toHaveText('150 to 199 mg/dL');
-    const tall = await page.locator('[data-testid="report-values"] :is(.range-chip, .report-chip)').evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().height > 44).map((e) => e.textContent));
+    await expect(T(page, `report-value-range-${idOf(w, 'LDL')}`)).toHaveText('150 to 199'); // the unit stands beside the value
+    const tall = await page.locator('[data-testid="report-values"] .look-note').evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().height > 44).map((e) => e.textContent));
     expect(tall).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   });
 }
 
-test('STORY-015 AC3 360: on a card, the status and the chip under it have a gap', async ({ page }) => {
+test('STORY-015 AC3 360: in a row, the status and the word "Unverified" do not touch', async ({ page }) => {
   requireEnv();
   const w = await seedReviewWorld(db());
   await page.setViewportSize({ width: 360, height: 800 });
   await signInAs(page, 'owner');
   await page.goto(`/reports/${docOf(w, 'A')}`);
   const id = idOf(w, 'HDL');
-  const gap = await T(page, `report-value-status-${id}`).first().evaluate((e) => {
-    const a = e.getBoundingClientRect(); const b = e.parentElement!.querySelector('[data-testid$="unverified-' + e.getAttribute('data-testid')!.replace('report-value-status-', '') + '"] .range-chip')!.getBoundingClientRect();
-    return Math.round(b.top >= a.bottom - 1 ? b.top - a.bottom : b.left - a.right);
-  });
-  expect(gap).toBeGreaterThanOrEqual(8);
+  await expect(T(page, `report-value-unverified-${id}`)).toHaveText('Unverified');
+  const a = (await T(page, `report-value-status-${id}`).boundingBox())!; const b = (await T(page, `report-value-unverified-${id}`).boundingBox())!;
+  expect(b.y >= a.y + a.height - 1 ? b.y - a.y - a.height : b.x - a.x - a.width).toBeGreaterThanOrEqual(0);
+  expect(b.y >= a.y + a.height - 1 || b.x - a.x - a.width >= 3).toBe(true); // a space between them on one line
 });
 
 test('STORY-015 AC3 each page of a report has its own entry; it opens that page with no frame, and Back returns to the entry', async ({ page }) => {
@@ -144,7 +144,6 @@ test('STORY-015 AC3 each page of a report has its own entry; it opens that page 
   await page.setViewportSize({ width: 360, height: 800 });
   await signInAs(page, 'viewer');
   await page.goto(`/reports/${docOf(w, 'A')}`);
-  await expect(T(page, 'report-pages-title')).toHaveText('Pages');
   await expect(T(page, 'report-page-link-2')).toHaveText('Page 2 of 2');
   await T(page, 'report-page-link-2').click();
   await expect(T(page, 'report-page-title')).toHaveText('Page 2 of 2');

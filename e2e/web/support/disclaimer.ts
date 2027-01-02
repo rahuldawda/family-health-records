@@ -1,6 +1,7 @@
 // Playwright helpers for STORY-090 (qa-lead, S5-B5). NEW file; the protected helpers are used, never edited. Ids: docs/design/contracts/S5-B5.md. Synthetic people only.
 // HARNESS NOTE for the builder: once the gate exists, every account the existing specs sign in with meets "Please read" unless it already has a `disclaimer` record for the current version. The harness seeds
 // (e2e/web/support/family.ts `seedFamily`, e2e/support/seed.ts) are protected: the PR carries an amend script that gives every seeded account the current acknowledgement (see `acknowledgeSql` below for the row).
+import { openSettingsByMore } from './settings.ts';
 import { expect, type Page } from '@playwright/test';
 import { CONSENT_VERSIONS } from '../../../packages/core/src/consent-versions.ts';
 import type { Db } from '../../support/seed.ts';
@@ -47,6 +48,5 @@ export const queued = (page: Page): Promise<string | null> => page.evaluate((k) 
 export async function openSettings(page: Page): Promise<void> {
   const direct = page.getByTestId('settings-open');
   if (await direct.isVisible()) { await direct.click(); return; }
-  await page.getByTestId('nav-more').click();
-  await page.getByTestId('more-settings').click();
+  await openSettingsByMore(page); // STORY-133: in the account of the sidebar, or behind the name on Home
 }

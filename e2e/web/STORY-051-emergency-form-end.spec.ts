@@ -13,7 +13,7 @@ async function openCard(page: Page, card: string) {
   await db().exec(`insert into public.emergency_cards (profile_id, allergies, contact_name, contact_phone, contact_told_at) values ('${a}', '{"${card}"}', 'Test Person', '+919800000000', now());`);
   await signInAs(page, 'owner');
   await page.getByTestId('home-emergency').click();
-  await page.getByTestId(`ec-person-${a}`).click();
+  await expect(page.getByTestId('ec-title')).toBeVisible(); // STORY-133: straight to the card of the person Home shows
   await large(page);
   await page.getByTestId('ec-edit').click();
   return a;

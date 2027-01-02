@@ -10,8 +10,10 @@ test.beforeEach(async () => { requireEnv(); });
 
 async function openLook(page: Page) {
   await openSettings(page);
-  await page.getByTestId('settings-look').click();
-  await expect(page.locator('input[name="palette"][value="cool"]')).toBeVisible();
+  const row = page.getByTestId('settings-look'); const green = page.locator('input[name="palette"][value="green"]');
+  await expect(row.or(green).first()).toBeVisible(); // Standard has the choices in Settings itself (STORY-133)
+  if (await row.isVisible()) await row.click();
+  await expect(green).toBeVisible();
 }
 const radio = (page: Page, name: 'palette' | 'mode', value: string) => page.locator(`input[name="${name}"][value="${value}"]`);
 
@@ -20,19 +22,19 @@ test('STORY-102 AC5 AC9 a choice applies at once, keeps focus, is stored and sur
   await seedFamily(db());
   await signInAs(page, 'owner');
   await openLook(page);
-  await radio(page, 'palette', 'warm').check();
-  await expect(radio(page, 'palette', 'warm')).toBeFocused();
+  await radio(page, 'palette', 'wine').check();
+  await expect(radio(page, 'palette', 'wine')).toBeFocused();
   await expect(radio(page, 'mode', 'system')).toBeChecked();
-  expect(await colourVar(page, '--color-surface')).toBe(SETS[2].surface);
+  expect(await colourVar(page, '--color-accent')).toBe(SETS[2].accent);
   await radio(page, 'mode', 'dark').check();
-  expect(await colourVar(page, '--color-surface')).toBe(SETS[3].surface);
-  expect(JSON.parse((await stored(page))!)).toEqual({ palette: 'warm', mode: 'dark' });
+  expect(await colourVar(page, '--color-accent')).toBe(SETS[3].accent);
+  expect(JSON.parse((await stored(page))!)).toEqual({ palette: 'wine', mode: 'dark' });
   await page.reload();
-  expect(await colourVar(page, '--color-surface')).toBe(SETS[3].surface);
-  await expect(radio(page, 'palette', 'cool')).toBeVisible(); // the reload keeps the address: the look screen, which has no navigation
-  await radio(page, 'palette', 'cool').check();
+  expect(await colourVar(page, '--color-accent')).toBe(SETS[3].accent);
+  await expect(radio(page, 'palette', 'green')).toBeVisible(); // the reload keeps the address: the look screen, which has no navigation
+  await radio(page, 'palette', 'green').check();
   await radio(page, 'mode', 'system').check();
-  expect(await colourVar(page, '--color-surface')).toBe(SETS[0].surface);
+  expect(await colourVar(page, '--color-accent')).toBe(SETS[0].accent);
 });
 
 test('STORY-102 AC6 Same as device follows the device while open; Light and Dark ignore it (web)', async ({ page }) => {
@@ -40,14 +42,14 @@ test('STORY-102 AC6 Same as device follows the device while open; Light and Dark
   await seedFamily(db());
   await signInAs(page, 'owner');
   await openLook(page);
-  expect(await colourVar(page, '--color-surface')).toBe(SETS[0].surface);
+  expect(await colourVar(page, '--color-accent')).toBe(SETS[0].accent);
   await page.emulateMedia({ colorScheme: 'dark' });
-  await expect.poll(() => colourVar(page, '--color-surface')).toBe(SETS[1].surface);
+  await expect.poll(() => colourVar(page, '--color-accent')).toBe(SETS[1].accent);
   await radio(page, 'mode', 'light').check();
-  expect(await colourVar(page, '--color-surface')).toBe(SETS[0].surface);
+  expect(await colourVar(page, '--color-accent')).toBe(SETS[0].accent);
   await radio(page, 'mode', 'dark').check();
   await page.emulateMedia({ colorScheme: 'light' });
-  expect(await colourVar(page, '--color-surface')).toBe(SETS[1].surface);
+  expect(await colourVar(page, '--color-accent')).toBe(SETS[1].accent);
 });
 
 test('STORY-102 AC8 choosing colours or mode makes no request and works offline; a look choice is not saved by it (web)', async ({ page, context }) => {
@@ -56,11 +58,11 @@ test('STORY-102 AC8 choosing colours or mode makes no request and works offline;
   await openLook(page);
   const requests: string[] = [];
   page.on('request', (r) => requests.push(`${r.method()} ${new URL(r.url()).pathname}`));
-  await radio(page, 'palette', 'warm').check();
+  await radio(page, 'palette', 'wine').check();
   await radio(page, 'mode', 'dark').check();
   await context.setOffline(true);
   await radio(page, 'mode', 'light').check();
-  expect(await colourVar(page, '--color-surface')).toBe(SETS[2].surface);
+  expect(await colourVar(page, '--color-accent')).toBe(SETS[2].accent);
   expect(requests).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.dataset.uiMode)).toBe('standard');
 });
@@ -69,17 +71,17 @@ test('STORY-102 AC10 AC21 the choice is still there after sign-out, on the sign-
   await page.emulateMedia({ colorScheme: 'light' });
   await seedFamily(db(), ['member']);
   await signInAs(page, 'owner');
-  await useSet(page, { palette: 'warm', mode: 'dark' });
+  await useSet(page, { palette: 'wine', mode: 'dark' });
   await openSettings(page);
   await page.getByTestId('signout-button').click();
   await expect(page.getByTestId('signin-google')).toBeVisible();
-  expect(await colourVar(page, '--color-surface')).toBe(SETS[3].surface);
+  expect(await colourVar(page, '--color-accent')).toBe(SETS[3].accent);
   // the page already has the stand-in (signInAs installs it once): the second person signs in on the screen that sign-out left
   await setIdentity(WHO.member.identity);
   await page.getByTestId('signin-google').click();
   await expect(page.getByTestId('home-title')).toBeVisible();
-  expect(await colourVar(page, '--color-surface')).toBe(SETS[3].surface);
-  expect(JSON.parse((await stored(page))!)).toEqual({ palette: 'warm', mode: 'dark' });
+  expect(await colourVar(page, '--color-accent')).toBe(SETS[3].accent);
+  expect(JSON.parse((await stored(page))!)).toEqual({ palette: 'wine', mode: 'dark' });
 });
 
 test('STORY-102 AC13 another open tab follows without a reload (web)', async ({ page, context }) => {
@@ -91,8 +93,8 @@ test('STORY-102 AC13 another open tab follows without a reload (web)', async ({ 
   await other.goto('/');
   await expect(other.getByTestId('home-title')).toBeVisible();
   await openLook(page);
-  await radio(page, 'palette', 'warm').check();
-  await expect.poll(() => colourVar(other, '--color-surface')).toBe(SETS[2].surface);
+  await radio(page, 'palette', 'wine').check();
+  await expect.poll(() => colourVar(other, '--color-accent')).toBe(SETS[2].accent);
 });
 
 test('STORY-102 AC18 storage refuses to write: the choice applies for now and the person is told (web)', async ({ page }) => {
@@ -101,11 +103,11 @@ test('STORY-102 AC18 storage refuses to write: the choice applies for now and th
   await seedFamily(db());
   await signInAs(page, 'owner');
   await openLook(page);
-  await radio(page, 'palette', 'warm').check();
+  await radio(page, 'palette', 'wine').check();
   await expect(page.getByRole('status').filter({ hasText: 'We could not save this choice. It will change back when you close the app.' })).toBeVisible();
-  expect(await colourVar(page, '--color-surface')).toBe(SETS[2].surface);
+  expect(await colourVar(page, '--color-accent')).toBe(SETS[2].accent);
   await page.reload();
-  expect(await colourVar(page, '--color-surface')).toBe(SETS[0].surface);
+  expect(await colourVar(page, '--color-accent')).toBe(SETS[0].accent);
 });
 
 for (const look of ['standard', 'calm'] as const) {
@@ -115,13 +117,13 @@ for (const look of ['standard', 'calm'] as const) {
     await db().exec(chooseLookSql(f.owner.userId, look));
     await signInAs(page, 'owner');
     await openLook(page);
-    await radio(page, 'palette', 'cool').focus();
+    await radio(page, 'palette', 'green').focus();
     await page.keyboard.press('ArrowDown');
-    await expect(radio(page, 'palette', 'warm')).toBeChecked();
+    await expect(radio(page, 'palette', 'wine')).toBeChecked();
     await page.keyboard.press('Tab');
     await expect(radio(page, 'mode', 'system')).toBeFocused();
     await page.keyboard.press('Tab');
-    await expect(page.getByTestId('look-submit')).toBeFocused();
+    await expect(page.getByTestId(look === 'calm' ? 'look-submit' : 'look-choice-standard')).toBeFocused(); // Standard has no Save: the next group follows
     for (const s of SETS) {
       await radio(page, 'palette', s.palette).check();
       await radio(page, 'mode', s.mode).check();

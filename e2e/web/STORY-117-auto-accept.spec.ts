@@ -1,6 +1,7 @@
 // STORY-117 AC3 and AC4 (web acceptance, OD-036, OD-040): a made-up digital report with one value the app is sure of and one it doubts is added through the real UI. With no other step the sure one is in
 // the chart, "Unverified"; the doubtful one is in "Values to check" and in no chart. The sure one is then corrected with a reason and is no longer "Unverified". Synthetic people and values only.
 // The spec never sets the server switch: AC1 says it is on after the migrations alone, and this is the browser proof of that. With the switch off it fails at the first stored status.
+import { correctButton } from './support/new-look.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { db, expectNoAxeViolations, requireEnv } from './support/app.ts';
 import { seedFamily, signInAs } from './support/family.ts';
@@ -46,19 +47,27 @@ for (const look of ['standard', 'calm'] as const) for (const width of [360, 1280
     expect([sure!.marker, sure!.value, sure!.status]).toEqual(['HGB', '13.2', 'auto_accepted']);
     expect([doubt!.marker, doubt!.value, doubt!.status]).toEqual(['TSH', '<0.5', 'pending']);
     await expect(T(page, 'upload-values-trends')).toContainText('in Trends');
-    await expect(T(page, 'upload-values-waiting')).toContainText('1 value');
+    await expect(T(page, look === 'calm' ? 'upload-values-waiting' : 'upload-check-values')).toContainText('1 value');
     await expectNoAxeViolations(page, `saved ${look} ${width}`);
     expect((await chartValues(fam.owner.profileId)).map((v) => [v.marker_code, v.value_original, v.verification_status])).toEqual([['HGB', '13.2', 'auto_accepted']]);
 
     await page.goto('/trends');
     await openTrends(page);
     await expectTabState(page, 'content');
-    await openTest(page, 'HGB');
-    await expect(point(page, sure!.id)).toHaveAttribute('aria-label', /, 13\.2 .*, unverified$/);
-    await expect(point(page, doubt!.id)).toHaveCount(0);
-    await expect(T(page, 'trend-latest-status')).toContainText('Unverified');
-    await T(page, 'trend-list-toggle-1').click();
-    await expect(T(page, `trend-row-${sure!.id}`)).toContainText('Unverified');
+    if (look === 'calm') {
+      await openTest(page, 'HGB');
+      await expect(point(page, sure!.id)).toHaveAttribute('aria-label', /, 13\.2 .*, unverified$/);
+      await expect(point(page, doubt!.id)).toHaveCount(0);
+      await expect(T(page, 'trend-latest-status')).toContainText('Unverified');
+      await T(page, 'trend-list-toggle-1').click();
+      await expect(T(page, `trend-row-${sure!.id}`)).toContainText('Unverified');
+    } else {
+      await T(page, 'trends-row-HGB').click();
+      await expect(T(page, `trend-result-${sure!.id}`)).toContainText('13.2');
+      await expect(T(page, `trend-result-${sure!.id}`)).toContainText('Unverified');
+      await expect(T(page, `trend-result-${doubt!.id}`)).toHaveCount(0);
+      await expect(T(page, 'trend-latest-status')).toContainText('Unverified');
+    }
     await expectNoAxeViolations(page, `chart ${look} ${width}`);
     await page.goto('/trends');
     await expectTabState(page, 'content');
@@ -73,11 +82,16 @@ for (const look of ['standard', 'calm'] as const) for (const width of [360, 1280
     await expect(T(page, 'review-read')).toContainText('<0.5');
 
     // AC4: correct the sure value from its point, with a reason
-    await page.goto('/trends');
-    await expectTabState(page, 'content');
-    await openTest(page, 'HGB');
-    await openDetails(page, sure!.id);
-    await T(page, `trend-change-${sure!.id}`).click();
+    if (look === 'calm') {
+      await page.goto('/trends');
+      await expectTabState(page, 'content');
+      await openTest(page, 'HGB');
+      await openDetails(page, sure!.id);
+      await T(page, `trend-change-${sure!.id}`).click();
+    } else {
+      await page.goto(`/reports/${sure!.documentId}`);
+      await (await correctButton(page, sure!.id)).click();
+    }
     await expect(T(page, 'value-sheet')).toBeVisible();
     await T(page, 'value-correct').click();
     await expect(T(page, 'correct-title')).toBeFocused();
@@ -91,8 +105,16 @@ for (const look of ['standard', 'calm'] as const) for (const width of [360, 1280
     await T(page, 'value-back').click();
     await expect(T(page, 'value-sheet')).toHaveCount(0);
 
-    await expect(point(page, sure!.id)).toHaveAttribute('aria-label', /, 12\.4 .*, corrected$/);
-    await expect(point(page, sure!.id)).not.toHaveAttribute('aria-label', /unverified/);
+    if (look === 'calm') {
+      await expect(point(page, sure!.id)).toHaveAttribute('aria-label', /, 12\.4 .*, corrected$/);
+      await expect(point(page, sure!.id)).not.toHaveAttribute('aria-label', /unverified/);
+    } else {
+      await page.goto('/trends');
+      await T(page, 'trends-row-HGB').click();
+      await expect(T(page, `trend-result-${sure!.id}`)).toContainText('12.4');
+      await expect(T(page, `trend-result-${sure!.id}`)).toContainText('Corrected');
+      await expect(T(page, `trend-result-${sure!.id}`)).not.toContainText('Unverified');
+    }
     await expect(T(page, 'trend-latest-status')).not.toContainText('Unverified');
     expect((await stored()).map((v) => [v.marker, v.value, v.status])).toEqual([['HGB', '12.4', 'confirmed'], ['TSH', '<0.5', 'pending']]);
     expect((await db().rows(`select reason_code from public.change_history where lab_value_id = '${sure!.id}'`)).map((r) => r[0])).toEqual(['read_wrong']);

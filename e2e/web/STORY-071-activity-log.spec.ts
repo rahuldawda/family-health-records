@@ -130,8 +130,10 @@ test.describe('STORY-071 activity (web)', () => {
     await openMore(page, 'activity');
     await expect(entries(page)).toHaveCount(3);
     await context.setOffline(true); // the screen was open: the connection goes
-    await expect(page.getByText('Activity is available when online')).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'Activity is available when online' })).toHaveCount(1);
+    await expect(page.getByTestId('activity-retry')).toBeVisible();
     await expect(entries(page)).toHaveCount(0);
+    await expect(page.getByTestId('offline-banner')).toBeVisible();
     await expect(page.getByTestId('offline-banner')).toHaveText('Offline. This page needs a connection.');
     await context.setOffline(false);
     await expect(entries(page)).toHaveCount(3);

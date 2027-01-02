@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { db, requireEnv } from './support/app.ts';
 import { signInAs } from './support/family.ts';
 import { chooseLookSql } from './support/look.ts';
-import { chartReady, expectTabState, seedTrendsWorld } from './support/trends.ts';
+import { expectTabState, seedTrendsWorld } from './support/trends.ts';
 
 test.beforeEach(async () => { requireEnv(); });
 const SIZES = [{ width: 320, height: 568 }, { width: 1280, height: 800 }] as const;
@@ -47,7 +47,7 @@ for (const look of ['standard', 'calm'] as const) {
       const rows = page.locator('[data-testid^="trends-row-"][role="button"], button[data-testid^="trends-row-"]');
       await expect(rows.first()).toBeVisible();
       const last = (await rows.last().getAttribute('data-testid'))!;
-      scrolled += await there(page, last, () => chartReady(page), 'trend-back', at);
+      scrolled += await there(page, last, async () => { await expect(page.getByTestId('trend-title')).toBeVisible(); await expect(page.getByTestId('trend-loading')).toHaveCount(0); }, 'trend-back', at);
     }
     expect(scrolled, 'at least one list was scrolled, or this test shows nothing').toBeGreaterThan(0);
   });

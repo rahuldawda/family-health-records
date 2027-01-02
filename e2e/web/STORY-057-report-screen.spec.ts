@@ -3,6 +3,7 @@
 // The real file for the open tests is fx01 uploaded through the app, so the signed link and the logged `view` are the real ones. No real data.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { inCalm, least } from './support/new-look.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { db, expectNoAxeViolations, requireEnv } from './support/app.ts';
 import { VIEWPORTS, expectNoHorizontalOverflow, must, seedFamily, signInAs, type Family } from './support/family.ts';
@@ -31,6 +32,7 @@ async function openSeeded(page: Page, key: string, o: Partial<Parameters<typeof 
 test.describe('STORY-057 AC-6 the report screen (web)', () => {
   test('STORY-057 AC-6 "Added by you on 15 Jun 2026": the adder and the day it was added (not the date of report), plain text, in the contract order', async ({ page }) => {
     const member = must(fam, 'member');
+    await inCalm(db(), fam.owner.userId); // STORY-133
     await signInAs(page, 'owner');
     await openSeeded(page, 'a1', { person: 'member' });
     const line = page.getByTestId('report-added-by');
@@ -66,6 +68,7 @@ test.describe('STORY-057 AC-6 the report screen (web)', () => {
   });
 
   test('STORY-057 AC-6 a report with no date and no lab: "Lab report, undated", "Date of report: not found", no lab or doctor line', async ({ page }) => {
+    await inCalm(db(), fam.owner.userId); // STORY-133
     await signInAs(page, 'owner');
     await openSeeded(page, 'a4', { date: null, lab: null, doctor: null });
     await expect(page.getByTestId('report-title')).toHaveText('Lab report, undated');
@@ -75,6 +78,7 @@ test.describe('STORY-057 AC-6 the report screen (web)', () => {
   });
 
   test('STORY-057 AC-6 labels and removed pages: only when they exist; the pages are listed, not counted', async ({ page }) => {
+    await inCalm(db(), fam.owner.userId); // STORY-133
     await signInAs(page, 'owner');
     await openSeeded(page, 'a5', { labels: ['not_optimised'], handwritten: true, removedPages: 2, pages: 3 });
     await expect(page.getByTestId('report-chip-not-optimised')).toContainText('Not optimised');
@@ -84,6 +88,7 @@ test.describe('STORY-057 AC-6 the report screen (web)', () => {
   });
 
   test('STORY-057 AC-6 the values line, five cases from the seed: waiting, mixed, all checked, none read, with the counts of the seed', async ({ page }) => {
+    await inCalm(db(), fam.owner.userId); // STORY-133
     await signInAs(page, 'owner');
     const cases: Array<[string, Array<{ status: 'pending' | 'confirmed' }>, RegExp]> = [
       ['v1', [{ status: 'pending' }, { status: 'pending' }, { status: 'pending' }], /3 values were read from this report\. They are waiting to be checked\./],
@@ -106,6 +111,7 @@ test.describe('STORY-057 AC-6 the report screen (web)', () => {
   });
 
   test('STORY-057 AC-6 no control that opens something that does not exist yet (no search, filter, edit, change type, thumbnails, Move to Trash); the values are listed with "See on report", which opens the value\'s page (STORY-015 AC3)', async ({ page }) => {
+    await inCalm(db(), fam.owner.userId); // STORY-133
     await signInAs(page, 'owner');
     const signed: unknown[] = [];
     page.on('request', (r) => { if (r.url().includes('/functions/v1/sign-download') && r.method() === 'POST') signed.push(r.postDataJSON()); });
@@ -184,8 +190,7 @@ test.describe('STORY-057 AC-6 the report screen (web)', () => {
     const open = page.getByTestId('report-open');
     await expect(open).toHaveText('Download');
     expect(await open.getAttribute('target')).toBeNull();
-    await expect(page.getByTestId('report-open-copy')).toHaveText('This saves a copy on this device. If others use it, delete the copy afterwards.');
-    expect(await open.getAttribute('aria-describedby')).toContain('report-open-copy');
+    await expect(page.getByTestId('report-open-copy')).toHaveCount(0);
     await expect(page.getByTestId('report-open-note')).toHaveText('Your family sees in Activity that you opened it.');
     const requests: string[] = [];
     page.on('request', (r) => { if (r.url().includes('sign-download')) requests.push(`${r.method()} ${new URL(r.url()).pathname}`); });
@@ -196,6 +201,7 @@ test.describe('STORY-057 AC-6 the report screen (web)', () => {
     const saved = readFileSync(await (await downloading).path());
     expect(saved.subarray(0, 5).toString('latin1'), 'the stored PDF was saved').toBe('%PDF-');
     await expect(page.getByTestId('report-open-started')).toHaveText("Look in your browser's downloads.");
+    await expect(page.getByTestId('report-open-copy')).toHaveText('This saves a copy on this device. If others use it, delete the copy afterwards.');
     expect(await page.evaluate(() => document.activeElement === document.body || document.activeElement?.getAttribute('data-testid') === 'report-open'), 'focus was not moved').toBe(true);
     expect(requests, 'one signed link, asked with POST, and a second press is ignored').toEqual(['POST /functions/v1/sign-download']);
     expect(tabs, 'no tab opened').toEqual([]);
@@ -204,7 +210,7 @@ test.describe('STORY-057 AC-6 the report screen (web)', () => {
     await expect(page.getByTestId('report-opening')).toHaveCount(0);
     await page.getByTestId('report-back').click();
     const views = await db().rows(`select count(*) from public.activity_log where action = 'view' and actor_account_id = '${fam.owner.userId}'`);
-    expect(Number(views[0]![0])).toBe(1);
+    expect(Number(views[0]![0]), 'the paper beside the values was read when the report opened, then the file was downloaded (STORY-133)').toBe(2);
   });
 
   test('STORY-057 AC-6 Download failure and limit: the error is a fixed sentence, the button is enabled again; a Viewer may get the file', async ({ page }) => {
@@ -239,7 +245,7 @@ test.describe('STORY-057 AC-6 the report screen (web)', () => {
       await expectNoAxeViolations(page, `report ${vp.name} ${look}`);
       await expectNoHorizontalOverflow(page, `report ${vp.name} ${look}`);
       const box = await page.getByTestId('report-open').boundingBox();
-      expect(box!.height).toBeGreaterThanOrEqual(look === 'calm' ? 64 : 48);
+      expect(box!.height).toBeGreaterThanOrEqual(look === 'calm' ? 64 : least(vp.width));
       await expect(page.getByTestId('report-title')).toBeFocused().catch(() => {}); // focus target on arrival (web h1)
     });
   }

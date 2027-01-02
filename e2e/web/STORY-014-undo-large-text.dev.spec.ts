@@ -56,8 +56,8 @@ for (const look of ['standard', 'calm'] as const) {
     await db().exec(chooseLookSql(fam.owner.userId, look));
     await db().exec(`insert into public.emergency_cards (profile_id, allergies, contact_name, contact_phone, contact_told_at) values ('${a}', '{"Penicillin antibiotics"}', 'Test Person', '+919800000000', now());`);
     await signInAs(page, 'owner');
-    await page.getByTestId('home-emergency').click();
-    await page.getByTestId(`ec-person-${a}`).click();
+    await page.getByTestId('home-emergency').click(); // straight to the card of the person Home shows (STORY-133)
+    await expect(page.getByTestId('ec-title')).toBeVisible();
     await large(page);
     await page.getByTestId('ec-edit').click();
     await page.getByTestId('ec-remove-allergy-0').click();

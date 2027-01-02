@@ -39,8 +39,8 @@ test('STORY-108 AC1 AC4 AC14 a digital report: its values are stored on their pa
   await reviewOf(page, FX(fxFolder('fx01')), w.patientA);
   await save(page);
   await expect(page.getByTestId('upload-saved')).toHaveText(word('upload.savedTo', { name: 'Test Patient A' }));
-  if (DEVICE_AUTO) await expect(page.getByTestId('upload-values-read')).toHaveText(word('upload.values.read_other', { count: e.values.length }));
-  else { await expect(page.getByTestId('upload-values-waiting')).toHaveText(word('upload.values.allWait_other', { count: e.values.length })); await expect(page.getByTestId('upload-values-read')).toHaveCount(0); }
+  for (const id of ['upload-values-read', 'upload-values-waiting']) await expect(page.getByTestId(id)).toHaveCount(0);
+  if (!DEVICE_AUTO) await expect(page.getByTestId('upload-check-values')).toHaveText(`Check ${e.values.length} values`);
 
   const rows = await stored();
   expect(pairs(rows)).toEqual(e.values.map((v) => `${v.marker_code} ${v.value_text}`).sort());
@@ -48,10 +48,10 @@ test('STORY-108 AC1 AC4 AC14 a digital report: its values are stored on their pa
   if (DEVICE_AUTO) expect(accepted.length).toBeGreaterThan(0); else expect(accepted).toEqual([]);
   expect(pairs(await charted(w.patientA))).toEqual(pairs(accepted));
   if (!DEVICE_AUTO) await expect(page.getByTestId('upload-values-trends')).toHaveCount(0);
-  else if (accepted.length === rows.length) await expect(page.getByTestId('upload-values-trends')).toHaveText(word('upload.values.allInTrends_other'));
+  else if (accepted.length === rows.length) await expect(page.getByTestId('upload-values-trends')).toHaveText(word('upload.values.allInTrends_other', { count: accepted.length }));
   else {
-    await expect(page.getByTestId('upload-values-trends')).toContainText('in Trends');
-    await expect(page.getByTestId('upload-values-waiting')).toContainText('waiting to be checked');
+    await expect(page.getByTestId('upload-values-trends')).toHaveText(word(`upload.values.someInTrends_${accepted.length === 1 ? 'one' : 'other'}`, { count: accepted.length }));
+    const wait = rows.length - accepted.length; await expect(page.getByTestId('upload-check-values')).toHaveText(`Check ${wait} ${wait === 1 ? 'value' : 'values'}`);
   }
 });
 
@@ -61,7 +61,7 @@ test('STORY-108 AC4 with the server switch off every value waits, the screen say
   const e = fixture('fx01');
   await reviewOf(page, FX(fxFolder('fx01')), w.patientA);
   await save(page);
-  await expect(page.getByTestId('upload-values-waiting')).toHaveText(word('upload.values.allWait_other', { count: e.values.length }));
+  await expect(page.getByTestId('upload-check-values')).toHaveText(`Check ${e.values.length} values`);
   await expect(page.getByTestId('upload-values-read')).toHaveCount(0);
   await expect(page.getByTestId('upload-values-trends')).toHaveCount(0);
   expect((await stored()).every((r) => r[3] === 'pending')).toBe(true);

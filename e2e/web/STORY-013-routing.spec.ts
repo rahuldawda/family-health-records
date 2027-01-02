@@ -33,9 +33,8 @@ test('STORY-013 AC-8 Home shows "2 values to check" with the card, and the 10 ac
   await signInAs(page, 'owner');
   await expect(T(page, 'summary-loading')).toHaveCount(0);
   await expect(T(page, 'review-card')).toBeVisible();
-  await expect(T(page, 'review-card').getByRole('heading')).toHaveText('2 values to check'); // the count is the heading
   await expect(T(page, 'review-card-count')).toHaveText('2 values to check');
-  await expect(T(page, 'review-card-check')).toHaveText('Check them');
+  await expect(T(page, 'review-card-check')).toHaveText('2 values to check'); // one button in the top line (STORY-133)
   await expect(T(page, 'review-card-check')).not.toHaveAttribute('aria-disabled', 'true');
   // never together with the waiting panel: some values are chart-eligible, so Home is the normal screen
   await expect(T(page, 'summary-waiting')).toHaveCount(0);

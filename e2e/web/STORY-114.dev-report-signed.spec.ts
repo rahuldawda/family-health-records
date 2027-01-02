@@ -1,4 +1,5 @@
 // STORY-114 (developer tests): "Correct" in a report's list (AC1), and a result with a sign against the real stack (OD-037). Made-up people and values only.
+import { correctButton } from './support/new-look.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { db, requireEnv } from './support/app.ts';
 import { signInAs } from './support/family.ts';
@@ -28,7 +29,7 @@ test('STORY-114 AC1, AC6 from a report\'s list: a number becomes "<5", then "<8"
   const doc = await reportOf(p.id);
   await signInAs(page, 'owner');
   await page.goto(`/reports/${doc}`);
-  const button = T(page, `report-value-change-${p.id}`);
+  const button = await correctButton(page, p.id);
   await button.click();
   await saveAs(page, { value: '5', sign: '<' });
   expect(await stored(p.id)).toEqual(['<5', '', '']);

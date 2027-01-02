@@ -114,7 +114,7 @@ test('STORY-026 AC-8 at 360 px the chart text grows with the text size, no year 
       cut: years.filter((t) => { const r = t.getBoundingClientRect(); return (r.left < edge.left - 0.5 && r.right > edge.left + 0.5) || (r.right > edge.right + 0.5 && r.left < edge.right); }).map((t) => t.textContent),
     };
   });
-  for (const [big, size] of [[false, 16], [true, 32]] as const) {
+  for (const [big, size] of [[false, 12], [true, 24]] as const) {
     if (big) await bigText(page);
     await expect.poll(async () => (await measure()).size, 'chart text size').toBe(size);
     await expect.poll(async () => (await measure()).cut, `${size} px: year labels cut at the edge`).toEqual([]);

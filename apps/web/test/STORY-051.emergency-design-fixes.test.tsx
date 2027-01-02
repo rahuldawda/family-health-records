@@ -16,9 +16,11 @@ describe('STORY-051 design review fixes (web)', () => {
     expect(view({ card: null, look: 'calm', ownerName: 'Olive Owner' })).toContain('Ask Olive Owner or switch');
     const none = view({ card: null, look: 'calm' }); expect(none).toContain('Ask your family or switch'); expect(none).not.toMatch(/Ask\s+or/);
   });
-  it('STORY-051 the contact has one h2 heading, then "name, relationship" and the number, which is a link to call; no labels', () => {
-    const html = view(); expect(html.match(/<h2[^>]*>Emergency contact<\/h2>/g)).toHaveLength(1); expect(html).not.toMatch(/<h3/);
-    expect(html).toMatch(/Asha Synthetic<\/span><\/span><span><span class="visually-hidden">Relationship <\/span><span[^>]*>Daughter/); expect(html).toMatch(/<a [^>]*href="tel:[^"]*"[^>]*data-testid="ec-contact-phone"|<a [^>]*data-testid="ec-contact-phone"[^>]*href="tel:/);
+  it('STORY-051 STORY-133 AC9 the parts of the card are h3 under the name, what stands beside it is h2, and the number is there to read and copy where the computer cannot call', () => {
+    const html = view({ laptop: true }); expect(html).toMatch(/<h2[^>]*data-testid="ec-title"[^>]*>Ravi Synthetic<\/h2>/);
+    expect([...html.matchAll(/<h3[^>]*>([^<]*)<\/h3>/g)].map((m) => m[1])).toEqual(['Blood group', 'Allergies', 'Emergency contact']);
+    expect([...html.matchAll(/<h2[^>]*>([^<]*)<\/h2>/g)].map((m) => m[1])).toEqual(['Ravi Synthetic', 'Conditions', 'Medicines']);
+    expect(html).toMatch(/data-testid="ec-contact-phone"[^>]*>(?:<a[^>]*>)?\+91 98765 43210</);
   });
   it('STORY-051 a person with no age shows no "Age" text, and the list has a Back', () => {
     const html = render(<WhoseCard rows={[{ profileId: 'p1', name: 'Kid', age: null, isYou: false, available: true }]} look="calm" onOpen={() => {}} onBack={() => {}} />);

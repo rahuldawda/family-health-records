@@ -13,7 +13,7 @@ const names = dictionary.entries.map((e) => e.name);
 /** The words design saw split; they fit at every size measured, so they must never be split. */
 const MUST_FIT = ['cholesterol', 'Potassium', 'Hemoglobin', 'Triglycerides'];
 
-for (const look of ['standard', 'calm'] as const) {
+for (const look of ['calm'] as const) { // STORY-133: the cards are Calm's; the names in the rows of Standard are in STORY-073-design-153
   test(`STORY-073 AC3 (${look}) marker names on the summary cards wrap between words only, with no sideways scroll (web)`, async ({ page }) => {
     requireEnv();
     const w = await seedTrendsWorld(db());
@@ -64,9 +64,8 @@ for (const look of ['standard', 'calm'] as const) {
       expect(out.bad, `${width} px at ${text}%`).toEqual([]);
       // one card a row under 768 px: narrower than 17rem, the name is the lighter weight at the same size (design, section 146)
       expect(out.weight, `weight at ${width} px, ${text}%`).toBe((width - 32) / (16 * text / 100) < 17 ? '500' : '700');
-      // 16 px is one rem at 100% text. Calm: never below the Calm body size (22 px). Standard: type.title, 16 px (tokens.md 5.2)
-      if (look === 'calm') expect(out.size).toBeGreaterThanOrEqual(22 / 16);
-      else expect(out.size).toBeCloseTo(16 / 16, 3);
+      // 16 px is one rem at 100% text: never below the Calm body size (22 px)
+      expect(out.size).toBeGreaterThanOrEqual(22 / 16);
     }
   });
 }

@@ -9,7 +9,7 @@ import { db, expectNoAxeViolations, requireEnv } from './support/app.ts';
 import { ADULT_DOB, OLD_DOB, addManagedAdult, newSessionAs, seedFamily, signInAs, type Family } from './support/family.ts';
 import { chooseLookSql } from './support/look.ts';
 import { FX, focusedId, fxFolder, failTheSuggester, word } from './support/suggestions.ts';
-import { again, activityCount, dMonY, documentCount, documentsOf, expectNoLeak, hashesSent, plantAndSweep, record, rgb, saveFirst, TOKEN, warningIds, watchWarning, watched } from './support/duplicates.ts';
+import { again, activityCount, dMonY, documentCount, documentsOf, expectNoLeak, hashesSent, plantAndSweep, record, saveFirst, warningIds, watchWarning, watched } from './support/duplicates.ts';
 
 const fx01 = () => FX(fxFolder('fx01')); const fx22 = () => FX(fxFolder('fx22'));
 const PARENT = 'Fixture Parent'; const HEX_IN_URL = /[0-9a-f]{64}/i;
@@ -46,10 +46,12 @@ test.describe('STORY-009 AC-4 the same file, again, for the same person', () => 
     const w = await watched(page); expect(w.titleSeen).toBe(true); expect(w.repeatAtTitle, 'the warning was there in the render that showed the title').toBe(true); expect(w.later).toEqual([]);
     await expect(id(page, 'upload-repeat')).not.toHaveAttribute('role', 'alert'); await expect(page.locator('[data-testid="upload-repeat"] [role="alert"], [data-testid="upload-repeat"][aria-live="assertive"]')).toHaveCount(0);
   });
-  test('STORY-009 AC-4 the warning is neutral: the surfaceContainerHigh background and the outline border, not the error container; the icon is hidden from readers; the group is labelled by its sentence', async ({ page }) => {
+  test('STORY-009 AC-4 the warning is neutral: the white of a notice without a line, nothing in the colour of an error; the icon is hidden from readers; the group is labelled by its sentence', async ({ page }) => {
     await secondTime(page);
     const st = await id(page, 'upload-repeat').evaluate((e) => { const c = getComputedStyle(e); return { bg: c.backgroundColor, border: c.borderTopColor, width: c.borderTopWidth, label: e.getAttribute('aria-labelledby'), hidden: [...e.querySelectorAll('[aria-hidden="true"]')].length }; });
-    expect(st.bg).toBe(rgb(TOKEN.surfaceContainerHigh)); expect(st.bg).not.toBe(rgb(TOKEN.errorContainer)); expect(st.border).toBe(rgb(TOKEN.outline)); expect(st.width).toBe('1px'); expect(st.hidden).toBeGreaterThan(0);
+    expect(st.bg).toBe('rgb(255, 255, 255)'); expect(st.width).toBe('0px');
+    const red = await id(page, 'upload-repeat').evaluate((e) => { const probe = document.createElement('i'); probe.style.color = 'var(--color-error)'; e.append(probe); const c = getComputedStyle(probe).color; probe.remove(); return [...e.querySelectorAll('*')].filter((x) => getComputedStyle(x).color === c).length; }); expect(red, 'nothing in it has the colour of an error').toBe(0);
+    expect(st.hidden).toBeGreaterThan(0);
     expect(await page.evaluate((l) => document.getElementById(l!)?.textContent ?? '', st.label)).toContain('already saved');
   });
   test('STORY-009 AC-4 keyboard: Tab goes through the warning in order, Skip first: ... Skip, Save anyway, Save report, Cancel; Skip is the first Tab stop inside the warning', async ({ page }) => {
@@ -222,13 +224,13 @@ test.describe('STORY-009 accessibility at three widths (Standard)', () => {
     ['the check failed', async (page: Page) => { await signInAs(page, 'owner'); await saveFirst(page, fx01(), parent); await otherContent(); await page.route('**/rest/v1/rpc/find_duplicate_documents', (r) => r.fulfill({ status: 500, body: '{}' })); await again(page, fx01(), parent); }],
     ['a file in the Trash', async (page: Page) => { await signInAs(page, 'owner'); await saveFirst(page, fx01(), parent); await db().exec(`update public.documents set deleted_at = now(), deleted_by = '${fam.owner.userId}' where profile_id = '${parent}'`); await again(page, fx01(), parent); }],
   ] as const) {
-    test(`STORY-009 AC-4 axe finds nothing at 360, 768 and 1280; the targets are at least 48 (Skip) and 48 (Save anyway) px; the buttons are full width at 360 (${name})`, async ({ page }) => {
+    test(`STORY-009 AC-4 axe finds nothing at 360, 768 and 1280; the targets are at least 48 px on a phone and 40 for a mouse; the buttons are full width at 360 (${name})`, async ({ page }) => {
       await setup(page);
       for (const [w, h] of [[360, 740], [768, 1024], [1280, 800]] as const) {
         await page.setViewportSize({ width: w, height: h }); await expect(id(page, 'upload-review-title')).toBeVisible(); await expectNoAxeViolations(page, `${name} ${w}`);
         if (name !== 'the check failed') {
           const skip = (await id(page, 'upload-repeat-skip').boundingBox())!; const save = (await id(page, 'upload-repeat-save').boundingBox())!; const card = (await id(page, 'upload-repeat').boundingBox())!;
-          expect(skip.height).toBeGreaterThanOrEqual(48); expect(save.height).toBeGreaterThanOrEqual(48); if (w === 360) { expect(skip.width).toBeGreaterThanOrEqual(card.width * 0.85); expect(save.width).toBeGreaterThanOrEqual(card.width * 0.85); }
+          expect(skip.height).toBeGreaterThanOrEqual(w >= 768 ? 40 : 48); expect(save.height).toBeGreaterThanOrEqual(w >= 768 ? 40 : 48); if (w === 360) { expect(skip.width).toBeGreaterThanOrEqual(card.width * 0.85); expect(save.width).toBeGreaterThanOrEqual(card.width * 0.85); }
         }
       }
     });

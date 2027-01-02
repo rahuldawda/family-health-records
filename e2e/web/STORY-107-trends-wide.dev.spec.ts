@@ -17,10 +17,10 @@ for (const look of ['standard', 'calm'] as const) for (const width of [768, 1280
     await openTrends(page);
     await expectTabState(page, 'content');
     if (look === 'calm') await page.getByTestId('trends-more').click();
-    await expect(page.getByTestId('trends-row-range-LDL_C')).toBeVisible();
-    const rows = await page.locator('.trends-row').evaluateAll((els) => els.map((row) => {
+    await expect(page.getByTestId('trends-row-status-LDL_C')).toBeVisible(); // Standard has a grid of tests, each with its sign and word (STORY-133)
+    const rows = await page.locator('.trends-row, .look-cell').evaluateAll((els) => els.map((row) => {
       const box = row.getBoundingClientRect();
-      const pills = [...row.querySelectorAll('.range-status, .range-chip')].map((p) => p.getBoundingClientRect());
+      const pills = [...row.querySelectorAll('.range-status, .range-chip, .look-cell__state')].map((p) => p.getBoundingClientRect());
       return {
         id: row.getAttribute('data-testid'),
         lines: row.querySelectorAll('.range-line').length,

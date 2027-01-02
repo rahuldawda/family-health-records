@@ -29,7 +29,8 @@ for (const look of ['standard', 'calm'] as const) {
       expect(p!.x, at).toBeGreaterThanOrEqual(0);
       expect(p!.x + p!.width, at).toBeLessThanOrEqual(s.width + 0.5);
       expect(p!.y + p!.height, at).toBeLessThanOrEqual(v!.y + v!.height + 0.5);
-      expect(title!.y - (back!.y + back!.height), `${at}: space under Back`).toBeGreaterThanOrEqual(11.5);
+      if (look === 'calm') expect(title!.y - (back!.y + back!.height), `${at}: space under Back`).toBeGreaterThanOrEqual(11.5);
+      else expect(Math.max(title!.x - (back!.x + back!.width), title!.y - (back!.y + back!.height)), `${at}: the arrow stands before the title, or over it where there is no room, and keeps off it (STORY-133)`).toBeGreaterThanOrEqual(-0.5);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), at).toBeLessThanOrEqual(1);
       if (process.env.SHOTS) {
         await pill.evaluate((e) => e.scrollIntoView({ block: 'center' }));

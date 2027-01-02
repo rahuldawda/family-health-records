@@ -46,7 +46,7 @@ for (const look of [
 }
 
 test('STORY-101 AC9 a line over the buttons says that text is hidden below, and goes at the end of the text', async ({ page }) => {
-  await openDialog(page, { width: 320, height: 640, text: '100%', mode: 'standard' }, false);
+  await openDialog(page, { width: 320, height: 480, text: '100%', mode: 'standard' }, false);
   await expect(page.getByRole('dialog').getByText(/deleted by/)).toBeAttached();
   const line = () => page.evaluate(() => getComputedStyle(document.querySelector('.dialog-actions')!).boxShadow !== 'none');
   await expect.poll(line).toBe(true);

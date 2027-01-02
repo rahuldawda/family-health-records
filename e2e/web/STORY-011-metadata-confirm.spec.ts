@@ -447,11 +447,11 @@ test.describe('STORY-011 AC-5 AC-6 AC-7 in Calm', () => {
 });
 
 test.describe('STORY-011 sizes, focus and accessibility on UP-7', () => {
-  test('STORY-011 the Change, Change type and banner buttons are at least 48 px high (the banner buttons too), and the DOM order of Standard is person, type, suggestions, banner, Save', async ({ page }) => {
+  test('STORY-011 the Change, Change type and banner buttons are at least 36 px high for a mouse, and the DOM order of Standard is person, type, suggestions, banner, Save', async ({ page }) => {
     const w = await seedWorld();
     await reviewOf(page, fx01(), w.ravi);
-    for (const id of ['upload-person-change', 'upload-type-change']) expect((await page.getByTestId(id).boundingBox())!.height, id).toBeGreaterThanOrEqual(48);
-    for (const id of ['upload-name-keep', 'upload-name-change', 'upload-save']) expect((await page.getByTestId(id).boundingBox())!.height, id).toBeGreaterThanOrEqual(48);
+    for (const id of ['upload-person-change', 'upload-type-change']) expect((await page.getByTestId(id).boundingBox())!.height, id).toBeGreaterThanOrEqual(36);
+    for (const id of ['upload-name-keep', 'upload-name-change', 'upload-save']) expect((await page.getByTestId(id).boundingBox())!.height, id).toBeGreaterThanOrEqual(36);
     expect(await domOrder(page, ['upload-person-line', 'upload-person-change', 'upload-type-chip', 'upload-type-change', 'upload-suggest', 'upload-name-banner', 'upload-kept-pages', 'upload-save-reason', 'upload-save', 'upload-cancel']))
       .toEqual(['upload-person-line', 'upload-person-change', 'upload-type-chip', 'upload-type-change', 'upload-suggest', 'upload-name-banner', 'upload-kept-pages', 'upload-save-reason', 'upload-save', 'upload-cancel']);
   });
