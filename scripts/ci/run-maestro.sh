@@ -1622,6 +1622,7 @@ group_design() {
   fi
   bash scripts/ci/timing.sh mark "design screenshots"
 }
+. scripts/ci/measure.sh # THROWAWAY
 group_boot_pseudo() { echo "boot_pseudo is an emulator boot of its own (run-maestro.sh pseudo): ci.yml starts it, nothing to do in this one"; }
 group_boot_engines() { echo "boot_engines is an emulator boot of its own (run-engines-selftest.sh): ci.yml starts it, nothing to do in this one"; }
 

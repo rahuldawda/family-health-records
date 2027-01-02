@@ -1,0 +1,298 @@
+# THROWAWAY (branch test/new-look-flows-measure, never merged): one step of the measuring run, so that scripts/ci/measure.sh can read the screen after it. Every step goes on from the screen the step before left, in either look.
+# Env: STEP; WHO (sign-in); DOC_ID, HDL_ID, LDL_ID (seed-review); CODE (a test of seed-trends); PERSON_ID (seed-emergency-*).
+appId: dev.fhr.app
+name: MEASURE one step
+---
+- runFlow:
+    when:
+      true: ${STEP == 'signin'}
+    commands:
+      - launchApp:
+          clearState: true
+      - extendedWaitUntil:
+          visible:
+            id: signin-google
+          timeout: 30000
+- runFlow:
+    when:
+      true: ${STEP == 'home'}
+    commands:
+      - openLink: "fhr-e2e://identity?name=${WHO}"
+      - tapOn:
+          id: signin-google
+      - extendedWaitUntil:
+          visible:
+            id: home-title
+          timeout: 30000
+      - extendedWaitUntil:
+          notVisible:
+            id: home-results-loading
+          timeout: 30000
+- runFlow:
+    when:
+      true: ${STEP == 'person'}
+    commands:
+      - tapOn:
+          id: whose-button
+      - extendedWaitUntil:
+          visible:
+            id: whose-list
+          timeout: 15000
+- runFlow:
+    when:
+      true: ${STEP == 'back'}
+    commands:
+      - back
+      - waitForAnimationToEnd
+- runFlow:
+    when:
+      true: ${STEP == 'reports'}
+    commands:
+      - tapOn:
+          id: (calm-)?tab-reports
+      - extendedWaitUntil:
+          visible:
+            id: reports-list
+          timeout: 30000
+- runFlow:
+    when:
+      true: ${STEP == 'report'}
+    commands:
+      - runFlow:
+          file: subflows/find-on-screen.yaml
+          env:
+            ID: reports-row-${DOC_ID}
+      - tapOn:
+          id: reports-row-${DOC_ID}
+      - extendedWaitUntil:
+          visible:
+            id: report-title
+          timeout: 30000
+      - extendedWaitUntil:
+          visible:
+            id: report-values
+          timeout: 30000
+- runFlow:
+    when:
+      true: ${STEP == 'value-sheet'}
+    commands:
+      - runFlow:
+          file: subflows/find-on-home.yaml
+          env:
+            ID: report-value-${HDL_ID}
+      - tapOn:
+          id: report-value-${HDL_ID}
+      - extendedWaitUntil:
+          visible:
+            id: report-value-close
+          timeout: 15000
+- runFlow:
+    when:
+      true: ${STEP == 'check'}
+    commands:
+      - runFlow:
+          file: subflows/find-on-home.yaml
+          env:
+            ID: report-check
+      - tapOn:
+          id: report-check
+      - extendedWaitUntil:
+          visible:
+            id: check-title
+          timeout: 30000
+      - extendedWaitUntil:
+          notVisible:
+            id: check-loading
+          timeout: 30000
+      - extendedWaitUntil:
+          visible:
+            id: check-picture-.*
+          timeout: 30000
+      - waitForAnimationToEnd
+- runFlow:
+    when:
+      true: ${STEP == 'fix'}
+    commands:
+      - runFlow:
+          file: subflows/find-on-home.yaml
+          env:
+            ID: check-fix-${LDL_ID}
+      - tapOn:
+          id: check-fix-${LDL_ID}
+      - extendedWaitUntil:
+          visible:
+            id: row-form-title
+          timeout: 15000
+- runFlow:
+    when:
+      true: ${STEP == 'dialog'}
+    commands:
+      - runFlow:
+          file: subflows/find-on-home.yaml
+          env:
+            ID: check-tick-${LDL_ID}
+      - tapOn:
+          id: check-tick-${LDL_ID}
+      - back
+      - extendedWaitUntil:
+          visible:
+            id: check-leave-title
+          timeout: 15000
+- runFlow:
+    when:
+      true: ${STEP == 'leave-check'}
+    commands:
+      - tapOn:
+          id: check-leave-go
+      - extendedWaitUntil:
+          visible:
+            id: report-title
+          timeout: 15000
+      - back
+      - extendedWaitUntil:
+          visible:
+            id: reports-list
+          timeout: 15000
+- runFlow:
+    when:
+      true: ${STEP == 'add'}
+    commands:
+      - runFlow:
+          file: subflows/find-on-screen.yaml
+          env:
+            ID: add-report
+      - tapOn:
+          id: add-report
+      - extendedWaitUntil:
+          visible:
+            id: upload-sheet
+          timeout: 15000
+- runFlow:
+    when:
+      true: ${STEP == 'family'}
+    commands:
+      - tapOn:
+          id: tab-family
+      - extendedWaitUntil:
+          visible:
+            id: family-title
+          timeout: 20000
+- runFlow:
+    when:
+      true: ${STEP == 'to-home'}
+    commands:
+      - tapOn:
+          id: (calm-)?tab-home
+      - extendedWaitUntil:
+          visible:
+            id: home-title
+          timeout: 20000
+- runFlow:
+    when:
+      true: ${STEP == 'settings'}
+    commands:
+      - runFlow:
+          when:
+            visible:
+              id: settings-open
+          commands:
+            - tapOn:
+                id: settings-open
+      - runFlow:
+          when:
+            visible:
+              id: whose-button
+          commands:
+            - tapOn:
+                id: whose-button
+            - tapOn:
+                id: more-settings
+      - extendedWaitUntil:
+          visible:
+            id: settings-.*
+          timeout: 20000
+- runFlow:
+    when:
+      true: ${STEP == 'notice'}
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: offline-banner
+          timeout: 30000
+- runFlow:
+    when:
+      true: ${STEP == 'trends'}
+    commands:
+      - tapOn:
+          id: (calm-)?tab-trends
+      - extendedWaitUntil:
+          visible:
+            id: trends-title
+          timeout: 20000
+      - extendedWaitUntil:
+          notVisible:
+            id: trends-loading
+          timeout: 30000
+- runFlow:
+    when:
+      true: ${STEP == 'test'}
+    commands:
+      - runFlow:
+          when:
+            visible:
+              id: calm-tab-trends
+          commands:
+            - runFlow:
+                file: subflows/find-on-home.yaml
+                env:
+                  ID: trends-more
+            - tapOn:
+                id: trends-more
+      - runFlow:
+          file: subflows/find-on-home.yaml
+          env:
+            ID: trends-row-${CODE}
+      - tapOn:
+          id: trends-row-${CODE}
+      - extendedWaitUntil:
+          visible:
+            id: trend-title
+          timeout: 30000
+      - extendedWaitUntil:
+          visible:
+            id: trend-chart-1
+          timeout: 30000
+- runFlow:
+    when:
+      true: ${STEP == 'card'}
+    commands:
+      - runFlow:
+          file: subflows/find-on-home.yaml
+          env:
+            ID: home-emergency
+      - tapOn:
+          id: home-emergency
+      - extendedWaitUntil:
+          visible:
+            id: ec-whose
+          timeout: 15000
+      - tapOn:
+          id: ec-person-${PERSON_ID}
+      - extendedWaitUntil:
+          visible:
+            id: ec-card
+          timeout: 15000
+- runFlow:
+    when:
+      true: ${STEP == 'card-edit'}
+    commands:
+      - runFlow:
+          file: subflows/find-on-screen.yaml
+          env:
+            ID: ec-edit
+      - tapOn:
+          id: ec-edit
+      - extendedWaitUntil:
+          visible:
+            id: ec-form
+          timeout: 15000
