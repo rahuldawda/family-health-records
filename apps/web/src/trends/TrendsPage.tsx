@@ -11,7 +11,7 @@ import { chartApi, documentApi } from '../chart-api.ts';
 import { SeeOnReport } from '../reports/SeeOnReport.tsx';
 import { mayAnswer, openValuesToCheck, useReviewAccess } from '../review/access.ts';
 import { LoadingRows } from '../look/LoadingRows.tsx';
-import { LaptopTrends } from './LaptopTrends.tsx';
+import { FindTest, LaptopTrends } from './LaptopTrends.tsx';
 import { reviewApi } from '../review/api.ts';
 import { TestList, TrendsTab, type WaitingInfo } from './TrendsTab.tsx';
 import { correctionsApi } from '../corrections/api.ts';
@@ -25,6 +25,8 @@ export interface TrendsPageProps {
   look: 'standard' | 'calm';
   /** Standard on a laptop (STORY-133): every test at once, and one test with its results beside the chart. */
   laptop?: boolean;
+  /** On a phone "Find a test" stands over the first group, not in the top line. */
+  phone?: boolean;
   choice?: PersonChoiceController;
   token: () => Promise<string | null>;
   online: boolean;
@@ -183,7 +185,9 @@ export function TrendsPage(p: TrendsPageProps) {
     ? <section className="calm-content trends" ref={sizeRef}>{p.notices}{content}</section>
     : <>{header}<main className="page trends" ref={sizeRef}>{content}</main></>);
 
-  const top = p.laptop ? <PageTop heading={<PageTitle testId="trends-title" className="look-top__title look-top__title--large">{t('trends.title')}</PageTitle>}>{p.choice ? <PersonBar choice={p.choice} tab="trends" online={p.online} part="button" place="beside" /> : null}</PageTop> : null;
+  // over a list only: with nothing in it there is nothing to find
+  const find = p.laptop && !p.phone && data && data.series.length > 0 && listStatus === 'ready' ? <FindTest query={query} onQuery={setQuery} phone={false} /> : undefined;
+  const top = p.laptop ? <PageTop actions={find} heading={<PageTitle testId="trends-title" className="look-top__title look-top__title--large">{t('trends.title')}</PageTitle>}>{p.choice ? <PersonBar choice={p.choice} tab="trends" online={p.online} part="button" place="beside" /> : null}</PageTop> : null;
   const notices = p.laptop && p.choice ? <PersonBar choice={p.choice} tab="trends" online={p.online} part="notices" /> : null;
   if (p.laptop && p.choice && pc?.status === 'error') return wrap(<>{top}<div className="look-page"><PersonLoadState choice={p.choice} online={p.online} /></div></>);
   if (p.choice && pc?.status === 'error') {
@@ -211,7 +215,7 @@ export function TrendsPage(p: TrendsPageProps) {
       );
     }
     if (!data) return null;
-    if (p.laptop && data.series.length > 0) return <LaptopTrends series={data.series} rows={data.rows} onOpenTest={(code) => go({ k: 'trend', plan: { kind: 'test', code }, from: `trends-row-${code}` })} onOpenPreset={(key) => go({ k: 'trend', plan: { kind: 'preset', key }, from: `trends-preset-${key}` })} />;
+    if (p.laptop && data.series.length > 0) return <>{p.phone ? <FindTest query={query} onQuery={setQuery} phone /> : null}<LaptopTrends series={data.series} rows={data.rows} query={query} waiting={p.waiting?.count ?? mine?.waiting ?? 0} onOpenTest={(code) => go({ k: 'trend', plan: { kind: 'test', code }, from: `trends-row-${code}` })} onOpenPreset={(key) => go({ k: 'trend', plan: { kind: 'preset', key }, from: `trends-preset-${key}` })} /></>;
     if (nav.k === 'all') return <TestList series={data.series} rows={data.rows} query="" calm onOpenTest={(code) => go({ k: 'trend', plan: { kind: 'test', code }, from: `trends-row-${code}` })} />;
     return (
       <TrendsTab

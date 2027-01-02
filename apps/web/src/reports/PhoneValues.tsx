@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { grouped, reportValueGroups, type ListedValue } from '@fhr/core';
+import { grouped, hasRangeLine, reportValueGroups, type ListedValue } from '@fhr/core';
+import { AboutBars } from '../look/AboutBars.tsx';
 import { Icon } from '../look/Icon.tsx';
 import { ResultRow } from '../look/ResultRow.tsx';
 import { groupLabel } from '../trends/labels.ts';
@@ -21,6 +22,7 @@ export function PhoneValues(p: PhoneValuesProps) {
   const w = useListedWords({ corrected: p.corrected, inTrash: p.inTrash });
   const groups = reportValueGroups(p.values);
   const ready = p.status === 'ready' && groups.length > 0;
+  const bars = groups.some((g) => g.values.some((v) => hasRangeLine(w.line(v)))); // what a bar is, once per page that has one
   // back from the page: the button it was opened with, once the values (and with them the row) are there
   const back = useRef<string | null>(null);
   useEffect(() => {
@@ -69,7 +71,7 @@ export function PhoneValues(p: PhoneValuesProps) {
       {p.status === 'loading' ? <p role="status" data-testid="report-values-loading">{t('reports.values.loading')}</p> : null}
       {p.status === 'error' ? <div className="look-center" role="alert" data-testid="report-values-error"><p className="look-state look-state--error"><Icon name="circle-alert" />{t('common.loadFailed')}</p><button type="button" className="look-button look-button--line" data-testid="report-values-retry" onClick={p.onRetry}>{t('common.tryAgain')}</button></div> : null}
       {p.status === 'ready' && groups.length === 0 ? p.line : null}
-      {ready ? <div data-testid="report-values">{groups.map((g) => <section key={g.key} aria-labelledby={`report-group-${g.key}`}><h3 id={`report-group-${g.key}`} className="look-heading">{groupLabel(t, g.key)}</h3><ul>{g.values.map(row)}</ul></section>)}</div> : null}
+      {ready ? <div data-testid="report-values">{groups.map((g, i) => <section key={g.key} aria-labelledby={`report-group-${g.key}`}><h3 id={`report-group-${g.key}`} className="look-heading">{groupLabel(t, g.key)}{i === 0 && bars ? <AboutBars /> : null}</h3><ul>{g.values.map(row)}</ul></section>)}</div> : null}
     </div>
   );
 }

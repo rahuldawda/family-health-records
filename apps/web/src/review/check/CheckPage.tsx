@@ -136,7 +136,7 @@ export function CheckPage(p: CheckPageProps) {
         <section className="check-section" aria-labelledby="check-closely">
           <div className="check-head">
             <h2 id="check-closely" tabIndex={-1} className="check-heading">{t('checkAll.closely')}</h2>
-            <p className="check-sub">{t('checkAll.closelyLine')}</p>
+            {layout.calm ? <p className="check-sub">{t('checkAll.closelyLine')}</p> : null}
           </div>
           <div className="check-card">{columns}{rowsOf('closely', closely)}</div>
         </section>
@@ -145,7 +145,7 @@ export function CheckPage(p: CheckPageProps) {
         <section className="check-section" aria-labelledby="check-newTests">
           <div className="check-head">
             <h2 id="check-newTests" tabIndex={-1} className="check-heading">{t('checkAll.newTests')}</h2>
-            <p className="check-sub">{t('checkAll.newTestsLine')}</p>
+            {layout.calm ? <p className="check-sub">{t('checkAll.newTestsLine')}</p> : null}
           </div>
           <div className="check-card">{columns}{rowsOf('newTests', newTests)}</div>
         </section>

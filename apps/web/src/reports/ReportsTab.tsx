@@ -144,7 +144,7 @@ export function ReportsContent(p: ReportsContentProps) {
     const current = st.groups[0]?.year ?? null;
     body = (
       <>
-        {st.years.length >= 2 && !wide ? <button type="button" className="btn btn-outlined reports-go-year" data-testid="reports-go-year" aria-haspopup="dialog" onClick={() => setSheet(true)}>{t('reports.goToYear')}</button> : null}
+        {st.years.length >= 2 && !wide ? <button type="button" className={`btn ${p.look === 'standard' ? 'btn-text' : 'btn-outlined'} reports-go-year`} data-testid="reports-go-year" aria-haspopup="dialog" onClick={() => setSheet(true)}>{t('reports.goToYear')}</button> : null}
         {st.years.length >= 2 && wide ? (
           <nav aria-label={t('reports.goToYear')} data-testid="reports-years" className="reports-years">
             {st.years.map((y) => <a key={y} href={`#reports-year-${y}`} className="reports-year-link" data-testid={`reports-years-option-${y}`} onClick={(e) => { e.preventDefault(); void list.goToYear(y); }}>{yearWord(y, undated)}</a>)}

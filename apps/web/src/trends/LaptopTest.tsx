@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { cardForRow, grouped, isSigned, keepSign, lineRowOf, ownRange, resultsOf, rowsById, spokenSigned, testEntry, unitWords, type ChartRow, type Result, type Series } from '@fhr/core';
 import { formatDate } from '@fhr/i18n';
+import { Icon } from '../look/Icon.tsx';
 import { LookChart } from '../look/LookChart.tsx';
 import { Glyph } from '../look/Mark.tsx';
 import { usePartsWords, useRangeWords } from '../look/range-words.ts';
@@ -28,11 +29,11 @@ export function LaptopTest({ name, series, rows, corrected, typed, onOpenReport 
   };
   const word = (r: Result) => (!isSigned(r) && r.unread ? '' : r.status === 'high' ? t('status.high') : r.status === 'low' ? t('status.low') : r.status === 'in_range' ? t('status.inRange') : r.status === 'unclear' ? t('look.notSure') : t('look.noRange'));
   const state = (r: Result) => <span className={`look-mark look-status--${r.status === 'high' || r.status === 'low' ? r.status : 'none'}`}>{r.status === 'high' || r.status === 'low' ? <Glyph status={r.status} hollow={!r.verified} /> : null}{word(r)}</span>;
-  /** The date of a result leads to its report, and looks like it (clinical decision of 2 January 2027). */
+  /** The date of a result leads to its report, with a small arrow after it (components.md section 13). */
   const date = (r: Result, testId: string) => {
     const doc = byId.get(r.id)?.document_id ?? null;
     if (!doc || r.sourceDeleted) return <span>{formatDate(r.date)}</span>;
-    return <button type="button" className="look-history__date" data-testid={testId} data-point={r.id} aria-label={t('reports.values.seeName', { test: name, date: formatDate(r.date) })} onClick={() => onOpenReport(doc, r.id)}>{formatDate(r.date)}</button>;
+    return <button type="button" className="look-history__date look-date-link" data-testid={testId} data-point={r.id} aria-label={t('reports.values.seeName', { test: name, date: formatDate(r.date) })} onClick={() => onOpenReport(doc, r.id)}>{formatDate(r.date)}<Icon name="chevron-right" small /></button>;
   };
   const card = byId.get(e.latest.id) ? cardForRow(byId.get(e.latest.id)!) : null;
   const list = [...resultsOf(series)].reverse();

@@ -38,7 +38,7 @@ describe.each([['laptop', false], ['phone', true]] as const)('STORY-133 Home, on
 
 describe('STORY-133 the way to the report (web)', () => {
   it('STORY-133 AC31 in the large part the date is a link to the page with the row, spoken with the test and the date; a deleted report has none', () => {
-    const seen = /<a class="look-link look-panel__date" href="\/reports\/(doc-.)\/page\/2\?row=." data-testid="summary-panel-see" aria-label="See on report: ([^"]+), 12 Dec 2026">12 Dec 2026<\/a>/.exec(draw(all, false));
+    const seen = /<a class="look-date-link look-panel__date" href="\/reports\/(doc-.)\/page\/2\?row=." data-testid="summary-panel-see" aria-label="See on report: ([^"]+), 12 Dec 2026">12 Dec 2026<svg [^>]*aria-hidden="true"/.exec(draw(all, false));
     expect([seen?.[1], seen?.[2]]).toEqual(['doc-a', 'Total cholesterol']);
     expect(draw(all.map((r) => ({ ...r, source_deleted: true })), false)).toMatch(/<span class="look-panel__date" data-testid="summary-panel-see">12 Dec 2026<\/span>/);
   });

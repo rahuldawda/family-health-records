@@ -8,19 +8,23 @@ export function UploadSaved({ result, personName, look, onDone, onCheck }: { res
   const { t } = useTranslation();
   const calm = look === 'calm';
   const toCheck = result.values?.toCheck ?? 0;
-  const check = calm ? 'btn btn-outlined upload-save upload-save--calm' : 'btn btn-outlined upload-save';
+  const check = calm ? 'btn btn-outlined upload-save upload-save--calm' : 'btn btn-primary upload-save';
+  // in the Standard look the thing to do is the filled one: the check where there is one, else "Done"
+  const done = calm ? 'btn btn-primary upload-save upload-save--calm' : toCheck > 0 && onCheck ? 'btn btn-text upload-save' : 'btn btn-primary upload-save';
   return (
     <main className="page upload-page">
       {/* a heading that names a person: the tab title stays generic (STORY-096) */}
       <PageTitle testId="upload-saved" docTitle={t('upload.saved')}>{personName ? t('upload.savedTo', { name: personName }) : t('upload.saved')}</PageTitle>
-      <ValueLines result={result} />
+      <ValueLines result={result} short={!calm} />
       {result.removedPages > 0 ? <p className="upload-line" data-testid="upload-removed-pages">{t('upload.blankRemoved', { count: result.removedPages })}</p> : null}
       {result.kind === 'not_optimised' ? <p className="upload-line"><span className="chip"><span aria-hidden="true">{t('common.iconInfo')}</span> <span data-testid="upload-chip-not-optimised">{t('upload.notOptimisedChip')}</span></span></p> : null}
       {toCheck > 0 ? (onCheck
-        ? <button type="button" className={check} data-testid="upload-check-values" onClick={onCheck}>{t('review.card.check', { count: toCheck })}</button>
+        ? <button type="button" className={check} data-testid="upload-check-values" onClick={onCheck}>{calm ? t('review.card.check', { count: toCheck }) : t('review.card.checkCount', { count: toCheck })}</button>
+        // in the Standard look the words that stay for a person who may not check, in the button's room
+        : !calm ? <p className="btn upload-save upload-to-check" data-testid="upload-to-check">{t('review.card.count', { count: toCheck })}</p>
         // who may check is read after this screen opens: the button's room is kept from the start, so "Done" does not move under a press
         : <button type="button" className={`${check} upload-space`} aria-hidden="true" disabled>{t('review.card.check', { count: toCheck })}</button>) : null}
-      <button type="button" className={calm ? 'btn btn-primary upload-save upload-save--calm' : 'btn btn-primary upload-save'} data-testid="upload-done" onClick={onDone}>{t('upload.done')}</button>
+      <button type="button" className={done} data-testid="upload-done" onClick={onDone}>{t('upload.done')}</button>
     </main>
   );
 }

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { grouped, hasRangeLine, reportValueGroups, type ListedValue } from '@fhr/core';
 import { RangeLine } from '../RangeLine.tsx';
+import { AboutBars } from '../look/AboutBars.tsx';
 import { Icon } from '../look/Icon.tsx';
 import { Glyph } from '../look/Mark.tsx';
 import { useRows } from '../look/useRows.ts';
@@ -46,6 +47,7 @@ export function LaptopValues(p: LaptopValuesProps) {
   }, [ready]);
 
   const { short, range, state, notes, label, correctLabel, line: lineOf } = useListedWords({ corrected: p.corrected, inTrash: p.inTrash });
+  const bars = all.some((v) => hasRangeLine(lineOf(v))); // what a bar is, once per page that has one
   const row = (v: ListedValue) => {
     const line = lineOf(v);
     return (
@@ -83,14 +85,18 @@ export function LaptopValues(p: LaptopValuesProps) {
         {p.status === 'error' ? <div className="look-center" role="alert" data-testid="report-values-error"><p className="look-state look-state--error">{t('common.loadFailed')}</p><button type="button" className="look-button look-button--line" data-testid="report-values-retry" onClick={p.onRetry}>{t('common.tryAgain')}</button></div> : null}
         {p.status === 'ready' && all.length === 0 ? p.line : null}
         {ready ? (
+          <>
+          {/* the first heading stands before the list: a list of choices holds no button */}
+          <div className="look-heading"><span id={`report-group-${groups[0]!.key}`}>{groupLabel(t, groups[0]!.key)}</span>{bars ? <AboutBars /> : null}</div>
           <div role="listbox" aria-labelledby="report-values-title" data-testid="report-values">
-            {groups.map((g) => (
+            {groups.map((g, i) => (
               <div key={g.key} role="group" aria-labelledby={`report-group-${g.key}`} className="look-val-group">
-                <div id={`report-group-${g.key}`} className="look-heading">{groupLabel(t, g.key)}</div>
+                {i === 0 ? null : <div id={`report-group-${g.key}`} className="look-heading">{groupLabel(t, g.key)}</div>}
                 {g.values.map(row)}
               </div>
             ))}
           </div>
+          </>
         ) : null}
         {p.add}
       </div>
