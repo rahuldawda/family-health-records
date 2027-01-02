@@ -8,6 +8,7 @@ import { PageTitle } from './Heading.tsx';
 import { EmergencySlot } from './home/EmergencySlot.tsx';
 import { HomeResults } from './home/HomeResults.tsx';
 import { SummarySlot } from './home/SummarySlot.tsx';
+import { LoadFailed } from './look/Notice.tsx';
 import { useSummary } from './summary/SummaryProvider.tsx';
 
 /** One Calm tab's content until slice 5 fills it: its title and the design's empty, loading or load-failure state. Calm type and 64 px buttons come from the page's look. */
@@ -28,8 +29,8 @@ export function CalmTab(p: { /** The Reports tab's list (S5-B9); set with the si
           <button type="button" className="btn btn-primary" data-testid="calm-retry" onClick={p.onRetry}>{t('common.tryAgain')}</button>
         </div>
       ) : null}
-      {/* Offline with nothing loaded (the web keeps no copy): the banner says so; no error and no Try again. */}
-      {p.status === 'offline' ? <p>{t('calm.tab.nothingSaved')}</p> : null}
+      {/* Offline with nothing loaded (the web keeps no copy): what every other page says then. Whether anything is saved is not known, so nothing is said about it. */}
+      {p.status === 'offline' ? <LoadFailed offline calm="filled" words={t('family.needsConnection')} testId="calm-offline" retryTestId="calm-retry" onRetry={p.onRetry} /> : null}
     </>
   );
   const nothing = p.status === 'empty' && !p.personState && !summaryHere && !(p.tab === 'reports' && p.reports) ? (
