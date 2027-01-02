@@ -17,7 +17,7 @@ describe('STORY-100 the sign-in screen after the session ended', () => {
     expect(line.text).toBe('You are signed out.');
     expect(line.props.accessibilityRole).toBeUndefined();
     const text = pageText(html);
-    expect(text.indexOf('You are signed out.')).toBeLessThan(text.indexOf(createI18n({ locale: 'en-IN' }).instance.t('signin.welcome.body1')));
+    expect(text.indexOf('You are signed out.')).toBeLessThan(text.indexOf(createI18n({ locale: 'en-IN' }).instance.t('signin.welcome.body2')));
   });
   it('STORY-100 says nothing otherwise', () => { expect(by(draw(), 'signin-signed-out')).toBeUndefined(); });
 });

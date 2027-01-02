@@ -42,10 +42,13 @@ test.describe('STORY-071 AC-3 report rows in Activity (web)', () => {
       const link = present.locator('a, button');
       await expect(link).toHaveCount(1);
       await link.click();
-      await expect(page.getByTestId('report-title')).toHaveText('Lab report, 14 Mar 2026');
+      await expect(page.getByTestId('report-title')).toHaveText('Lab report');
+      await expect(page.getByTestId('report-person')).toContainText('14 Mar 2026'); // beside the title (STORY-133)
       await page.getByTestId('report-back').click();
       await expect(page.getByTestId('activity-title')).toBeVisible();
-      await expect(entries(page).nth(1).locator('a, button')).toBeFocused();
+      // the paper stands beside the values, so the report was opened: that is the newest entry now, and the row that was pressed is one lower (STORY-133)
+      await expect(entries(page)).toHaveCount(4);
+      await expect(entries(page).nth(2).locator('a, button')).toBeFocused();
     });
   }
 

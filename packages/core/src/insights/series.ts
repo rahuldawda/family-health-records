@@ -4,7 +4,7 @@
 import { displayValue, formatDisplay, roundHalfAway } from './display-unit.ts';
 import { entryOf, foldUnit, normaliseValue } from '../extraction/units.ts';
 import { ownKeyOf, ownNameOf, trendKeyOf } from './own-tests.ts';
-import { statusOf, type Status } from './status.ts';
+import { limitWord, statusOf, type LimitWord, type Status } from './status.ts';
 import { printedValue, shownValue, unreadRange, type UnreadRange } from './printed-status.ts';
 
 /** Exactly the columns of `public.chart_values`, in the function's order (security note S5-B6 2.4). */
@@ -57,6 +57,8 @@ export interface Point {
   value: number;
   unit: string;
   band: { low: number | null; high: number | null } | null;
+  /** How a band with one limit is said, where the number itself is inside ("up to 100", "40 or over"); absent: "under" and "over". */
+  limit?: LimitWord;
   status: Status;
   mark: StatusMark;
   shape: string;
@@ -125,7 +127,7 @@ const LEGEND: Record<LegendEntry['kind'], LegendEntry> = {
 };
 
 /** The printed bounds in the unit of the point (unit_normalised). Same unit printed: as printed. Another unit: the dictionary's conversion, rounded as the value is. Unknown unit or marker: null (the printed range text stays on the row). */
-function bandOf(r: ChartRow, low: number | null, high: number | null): Point['band'] {
+export function bandOf(r: ChartRow, low: number | null, high: number | null): Point['band'] {
   if (low === null && high === null) return null;
   if (r.unit_original !== null && r.unit_normalised !== null && foldUnit(r.unit_original) === foldUnit(r.unit_normalised)) return { low, high };
   if (!r.marker_code) return null;
@@ -192,6 +194,8 @@ export function buildSeries(rows: readonly ChartRow[], onCode?: (code: string) =
       id: r.id, date: r.taken_on.slice(0, 10), value: r.value_normalised!, unit: r.unit_normalised!, band,
       status, mark: STATUS_MARKS[status], shape: verified ? SHAPE_CONFIRMED : SHAPE_UNVERIFIED, verified, sourceDeleted: r.source_deleted === true,
     };
+    const limit = band ? limitWord({ refLow: rawLow, refHigh: rawHigh, refText: r.ref_range_text, unit: r.unit_original }) : null;
+    if (limit === 'upTo' || limit === 'orOver') point.limit = limit;
     const words = unreadRange(status, r.ref_range_text);
     if (words) point.unread = { words, converted: displayValue(r).converted };
     const list = of(key).points;

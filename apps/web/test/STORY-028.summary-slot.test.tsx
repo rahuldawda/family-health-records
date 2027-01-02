@@ -201,7 +201,9 @@ describe('STORY-028 the card is one target, read once', () => {
     const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
     const inner = all(card, (e) => (e.attrs.class ?? '').split(' ').includes('summary-card__inner'))[0];
     expect(inner, 'the card keeps its visible copy').toBeDefined();
-    const visible = norm(text(inner!));
+    // STORY-130: the limits under the range bar belong to the picture (the range words say them), so they are no part of the label
+    const limits = text(byId(html, 'summary-rangeline-LDL_C-limits'));
+    const visible = norm(text(inner!).replace(limits, ' '));
     expect(visible.length).toBeGreaterThan(10);
     const name = card.attrs['aria-label'] ?? '';
     expect(norm(name).startsWith(visible), `the name "${name}" must start with the visible text "${visible}"`).toBe(true);

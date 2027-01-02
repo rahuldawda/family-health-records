@@ -204,12 +204,12 @@ describe('STORY-014 AC-1 VR-2 what the person sees', () => {
     expect(byId(html, 'review-crop')!.attrs['aria-label']).toBe('Row from the paper');
     expect(byId(html, 'review-more')!.attrs.role).toBe('button'); expect(byId(html, 'review-more')!.attrs['aria-label']).toBe('More');
   });
-  it('STORY-014 AC-1 the targets: Yes and No are the same size, at least 56 dp high; More at least 48 dp; the title is a heading', async () => {
+  it('STORY-014 AC-1 the targets: Yes and No are the same size, at least 48 dp high; More at least 48 dp; the title is a heading', async () => {
     const row = val('d1');
     const { store } = await world([row]); store.start();
     const html = check(store.state(), store, row);
     const h = (id: string) => Number(/min-height:\s*(\d+(?:\.\d+)?)/.exec(byId(html, id)!.attrs.style ?? '')?.[1] ?? 0); // the stub writes style as CSS text
-    expect(h('review-yes')).toBeGreaterThanOrEqual(56); expect(h('review-no')).toBe(h('review-yes'));
+    expect(h('review-yes')).toBeGreaterThanOrEqual(48); expect(h('review-no')).toBe(h('review-yes'));
     expect(h('review-more')).toBeGreaterThanOrEqual(48);
     expect(byId(html, 'review-check-title')!.attrs.role).toBe('heading');
   });
@@ -268,7 +268,7 @@ describe('STORY-014 AC-7 VR-2 for people who may not answer', () => {
     const row = val('d1', { markerCode: null, valueOriginal: null });
     const { store } = await world([row]); store.start();
     const html = unreadable(store.state(), store, row, { canAnswer: false, forName: 'Asha' });
-    for (const id of ['unreadable-test', 'unreadable-value', 'unreadable-unit', 'unreadable-save', 'unreadable-skip', 'unreadable-more']) expect(byId(html, id), id).toBeNull();
+    for (const id of ['unreadable-keep', 'unreadable-choose', 'unreadable-name', 'unreadable-test', 'unreadable-value', 'unreadable-unit', 'unreadable-range', 'unreadable-save', 'unreadable-skip', 'unreadable-more']) expect(byId(html, id), id).toBeNull();
     expect(byId(html, 'review-readonly')).not.toBeNull(); expect(byId(html, 'review-crop')).not.toBeNull();
   });
 });
@@ -350,19 +350,19 @@ describe('STORY-014 AC-2 VR-3 Change this value', () => {
 });
 
 describe('STORY-014 AC-8 VR-4 Unreadable row', () => {
-  it('STORY-014 AC-8 the title, the line, a combobox for the test, a numeric value, a unit list that follows the chosen test (empty until one is chosen), Save value, Skip and a More menu; no range fields', async () => {
+  it('STORY-014 AC-8 the title says what is missing; the name, value, unit and range of the paper, no unit to choose before a test of the list is, Save value, Skip and a More menu; no fields for a low and a high limit', async () => {
     const row = val('d1', { markerCode: null, valueOriginal: null, unitOriginal: null, unitNormalised: null, valueNormalised: null });
     const { store } = await world([row]); store.start();
     const html = unreadable(store.state(), store, row);
-    expect(text(byId(html, 'unreadable-title'))).toBe('Unreadable row'); expect(text(byId(html, 'unreadable-line'))).toBe('Type it in from the paper.');
-    const test = byId(html, 'unreadable-test')!;
+    expect(text(byId(html, 'unreadable-title'))).toBe('We could not read this row');
+    const test = byId(html, 'unreadable-name')!;
     expect(test).not.toBeNull();
-    expect(all(html, (e) => (e.attrs['data-testid'] ?? '').startsWith('review-change-unit-') || (e.attrs['data-testid'] ?? '').startsWith('unreadable-unit-option-')).length).toBe(0);
+    expect(all(html, (e) => (e.attrs['data-testid'] ?? '').startsWith('review-change-unit-') || (e.attrs['data-testid'] ?? '').startsWith('unreadable-unit-')).length).toBe(0);
     expect(text(byId(html, 'unreadable-save'))).toBe('Save value'); expect(text(byId(html, 'unreadable-skip'))).toBe('Skip');
     expect(byId(html, 'unreadable-more')!.attrs.role).toBe('button');
     for (const id of ['unreadable-low', 'unreadable-high', 'review-change-low', 'review-change-high']) expect(byId(html, id), id).toBeNull();
     expect(byId(html, 'review-crop')).not.toBeNull();
-    order(html, ['review-check-back', 'unreadable-title', 'review-check-progress', 'review-crop', 'unreadable-line', 'unreadable-test', 'unreadable-value', 'unreadable-unit', 'unreadable-save']);
+    order(html, ['review-check-back', 'unreadable-title', 'review-check-progress', 'review-crop', 'unreadable-name', 'unreadable-value', 'unreadable-unit', 'unreadable-range', 'unreadable-save']);
   });
   it('STORY-014 AC-8 the problem lines of VR-2 are the same here: save error with retry, gone, refused, limit, saving', async () => {
     const row = val('d1', { markerCode: null, valueOriginal: null });

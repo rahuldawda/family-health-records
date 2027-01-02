@@ -40,10 +40,10 @@ describe('STORY-090 AC1 and AC3 the footer says the catalogue string and nothing
     const html = render(<DisclaimerFooter />);
     expect(html).not.toMatch(/style=|title=|hidden/i);
   });
-  it('STORY-090 AC3 Calm Mode and Doctor Mode draw the same words with their own class', () => {
+  it('STORY-090 AC3 Doctor Mode draws the same words with its own class; Calm the short ones of the look, with the way to the whole text', () => {
     const calm = render(<DisclaimerFooter mode="calm" />); const doctor = render(<DisclaimerFooter mode="doctor" />);
     expect(calm).toContain('disclaimer-footer--calm'); expect(doctor).toContain('disclaimer-footer--doctor');
-    expect(decode(calm.replace(/<[^>]+>/g, ''))).toBe(wording); expect(decode(doctor.replace(/<[^>]+>/g, ''))).toBe(wording);
+    expect(decode(calm.replace(/<[^>]+>/g, ''))).toBe('Not a medical device. Numbers can be wrong. Always consult a doctor. Read more'); expect(calm).toContain('href="/settings/about"'); expect(decode(doctor.replace(/<[^>]+>/g, ''))).toBe(wording);
     expect(render(<DisclaimerFooter />)).not.toMatch(/--calm|--doctor/);
   });
 });

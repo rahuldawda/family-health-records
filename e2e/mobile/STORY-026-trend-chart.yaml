@@ -32,23 +32,14 @@ tags:
     file: subflows/find-on-home.yaml
     env:
       ID: trend-chart-1
-- runFlow:
-    file: subflows/find-on-home.yaml
-    env:
-      ID: trend-summary-1
 - assertNotVisible:
     id: trend-loading
-- assertVisible:
-    id: trend-summary-1
-    text: ".*results.*latest.*"
-# the chart says whose it is, and there is one summary for the whole chart
+# whose test it is stands beside Back (STORY-132)
 - runFlow:
     file: subflows/find-on-home.yaml
     env:
-      ID: trend-person
-- assertVisible:
-    id: trend-person
-    text: "For Olive Owner.*you.*"
+      ID: trend-back
+- assertVisible: "Olive Owner"
 # AC-4: the day with two glucose values is a stack; tapping it lists both values with their sources
 - runFlow:
     file: subflows/find-on-home.yaml
@@ -127,59 +118,35 @@ tags:
     id: trend-details-close
 - assertNotVisible:
     id: trend-details
-# AC-8: "Show as list" is the guaranteed path for a screen reader: it is reachable and lists every point in words
+# AC-8: one test alone has its list under the chart at once (STORY-132): every result in words, each date a link to its report
 - scrollUntilVisible:
     element:
-      id: trend-list-toggle-1
-    direction: DOWN
-    timeout: 15000
-- tapOn:
-    id: trend-list-toggle-1
-- extendedWaitUntil:
-    visible:
       id: trend-table-1
-    timeout: 15000
-# the header and a status word are on screen first; the 14 Mar 2026 rows are further down
+    visibilityPercentage: 30
+    direction: DOWN
+    timeout: 20000
 - assertVisible:
-    text: "Date"
-- assertVisible:
-    text: "Report range"
+    id: trend-table-1
 - scrollUntilVisible:
     element:
-      text: "14 Mar 2026"
+      text: "See on report: .*14 Mar 2026"
     direction: DOWN
     timeout: 15000
+- assertVisible: "See on report: .*14 Mar 2026"
 - assertVisible:
-    text: "14 Mar 2026"
-# both 14 Mar 2026 values are High; the word is read in view with its date (the 2025 row above is cut by the tab bar)
-# the row is longer than a screenful with its buttons: the date can be in view and its status not yet
-- scrollUntilVisible:
-    element:
-      text: "High"
-    direction: DOWN
-    timeout: 15000
-- assertVisible:
-    text: "High"
+    id: "trend-row-[0-9a-f-]+"
+    text: ".*14 Mar 2026.*(108|112).*High.*"
 - scrollUntilVisible:
     element:
       id: disclaimer-footer
     direction: DOWN
     timeout: 60000
-# back to the chart, and out: the disclaimer is the last thing on the screen
-- scrollUntilVisible:
-    element:
-      id: trend-list-toggle-1
-    direction: UP
-    timeout: 30000
-- tapOn:
-    id: trend-list-toggle-1
-- assertVisible:
-    id: trend-chart-1
+# and out: the disclaimer is the last thing on the screen
 - scrollUntilVisible:
     element:
       id: trend-back
     direction: UP
-    timeout: 6000
+    timeout: 30000
     optional: true
 - scrollUntilVisible:
     element:

@@ -1,4 +1,5 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import type { ReactNode } from 'react';
 import { contactName, valuesParts, type ReportScreenData, type ValuesPartKey } from '@fhr/core';
@@ -6,10 +7,11 @@ import { formatDate } from '@fhr/i18n';
 import { REPORT_TYPE_WORD_KEY, space } from '@fhr/ui';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { DocumentUpdateApp } from '../DocumentUpdateApp.tsx';
-import { BackButton, Body, Button, Screen, Title, useColors, useScale } from '../kit.tsx';
+import { BackButton, Banner, Body, Button, Screen, Title, useColors, useScale } from '../kit.tsx';
 import { IconLine } from './IconLine.tsx';
 import { PageEntries } from './PageEntries.tsx';
 import { Pill } from './Pill.tsx';
+import { LoadingRows, LoadState } from '../LoadState.tsx';
 
 // Decorative marks; the words beside them carry the meaning.
 const CROSS = '\u2715';
@@ -39,15 +41,17 @@ export function ReportScreen(p: ReportScreenProps) {
   const sc = useScale();
   const status = p.status ?? 'idle';
   const header = <BackButton testID="report-back" onPress={p.onBack} />;
-  if (status === 'loading') return <Screen header={header}><Body testID="report-loading" live>{t('reports.report.loading')}</Body></Screen>;
+  if (status === 'loading') return <Screen header={header}><LoadingRows testID="report-loading" words={t('reports.report.loading')}><Body testID="report-loading" live>{t('reports.report.loading')}</Body></LoadingRows></Screen>;
   if (status === 'gone') return <Screen header={header}><View accessibilityRole="alert"><Body testID="report-gone">{t('reports.report.gone')}</Body></View></Screen>;
   if (status === 'error' || status === 'offline') {
     return (
       <Screen header={header}>
+        {sc.look ? <LoadState offline={status === 'offline'} testID={status === 'offline' ? 'report-offline' : 'report-error'} retryTestID="report-retry" onRetry={p.onRetry} /> : <>
         {status === 'error'
           ? <View testID="report-error" accessibilityRole="alert"><Body>{t('common.loadFailed')}</Body></View>
           : <View testID="report-offline" accessibilityLiveRegion="polite"><IconLine icon={CLOUD} style={[sc.body, { color: c.onSurface, fontWeight: '700' }]}>{t('family.needsConnection')}</IconLine></View>}
         <Button kind="primary" testID="report-retry" label={t('common.tryAgain')} onPress={p.onRetry} />
+        </>}
       </Screen>
     );
   }
@@ -67,7 +71,9 @@ export function ReportScreen(p: ReportScreenProps) {
     notDrawn: (count) => t('reports.report.valuesNotDrawn', { count }),
     noDate: () => t('upload.values.noDate'),
   };
-  const lineText = valuesParts(r.values, { isPdf: !r.photo, dated: !!r.documentDate }).map((x) => words[x.key](x.n)).join(' ');
+  // the look leaves out what the page shows by itself: that values are in Trends, and that some wait (the button, and "To check" on the rows). What nothing else says stays.
+  const said = valuesParts(r.values, { isPdf: !r.photo, dated: !!r.documentDate }).filter((x) => !sc.look || !['read', 'inTrends', 'waiting'].includes(x.key));
+  const lineText = said.map((x) => words[x.key](x.n)).join(' ');
   const askName = contactName(process.env.EXPO_PUBLIC_PRIVACY_CONTACT_NAME);
   const ask = !r.mayChange ? null : askName ? t('changes.reportRemoveAskNamed', { name: askName }) : t('changes.reportRemoveAsk');
   // "Check values" stands directly under the line, above the list, however long the list is (DF-3 region 3)
@@ -82,6 +88,36 @@ export function ReportScreen(p: ReportScreenProps) {
   );
   // a report in Trash opens no page
   const entries = !!p.onPage && !r.inTrash && r.pages !== null && r.pages > 0;
+  if (sc.look) {
+    const quiet = { ...sc.body, color: c.ink2 };
+    const note = { ...sc.small, color: c.ink2, marginTop: space[1] };
+    const line = (
+      <>
+        {lineText === '' ? null : <Text testID="report-values-line" style={note}>{lineText}</Text>}
+        {p.onCheck && !r.inTrash ? <Button kind="outlined" between testID="report-check" label={r.values.waiting > 0 ? t('look.phone.toCheck', { count: r.values.waiting }) : t('reports.report.checkValues')} onPress={p.onCheck} />
+          // who may not check is still told that something waits
+          : r.values.waiting > 0 ? <Text testID="report-values-waiting" style={{ ...sc.body, color: c.ink, marginTop: space[4] }}>{t('look.phone.toCheck', { count: r.values.waiting })}</Text> : null}
+      </>
+    );
+    return (
+      <Screen header={<BackButton testID="report-back" onPress={p.onBack} page={r.personName} />}>
+        <Title testID="report-title">{type}</Title>
+        <Text testID="report-date" style={{ ...sc.body, color: c.ink }}>{date ?? t('reports.report.dateNone')}</Text>
+        {/* the names say what they are; TalkBack hears the labels (STORY-122) */}
+        {r.lab ? <Text testID="report-lab" accessibilityLabel={t('reports.report.lab', { name: r.lab })} style={quiet}>{r.lab}</Text> : null}
+        {r.doctor ? <Text testID="report-doctor" accessibilityLabel={t('reports.report.doctor', { name: r.doctor })} style={quiet}>{r.doctor}</Text> : null}
+        {r.labels.includes('not_optimised') ? <><Text testID="report-chip-not-optimised" style={{ ...note, color: c.ink }}>{t('reports.report.notOptimised')}</Text><Text testID="report-not-optimised-line" style={note}>{t('reports.report.notOptimisedLine')}</Text></> : null}
+        {r.handwritten ? <Text testID="report-chip-handwritten" style={{ ...note, color: c.ink }}>{t('reports.report.handwritten')}</Text> : null}
+        <Text testID="report-added-by" style={note}>{t('reports.addedBy.line', { who, date: formatDate(r.addedOn) })}</Text>
+        {r.inTrash ? <Banner testID="report-in-trash">{t('reports.report.inTrash', { count: r.inTrash.daysLeft })}</Banner> : null}
+        {entries ? <PageEntries pages={r.pages!} onPage={p.onPage!} /> : null}
+        {r.removedPages > 0 ? <Text testID="report-removed-pages" style={note}>{t('reports.report.removed', { count: r.removedPages })}</Text> : null}
+        {p.values ? p.values(line) : line}
+        {ask ? <Text testID="report-remove-ask" style={{ ...quiet, marginTop: sc.gap.section }}>{ask}</Text> : null}
+        <DisclaimerFooter mode="standard" />
+      </Screen>
+    );
+  }
   const small = { fontSize: sc.body.fontSize - 2, lineHeight: sc.body.lineHeight - 2, color: c.onSurfaceVariant, marginBottom: space[2] };
   return (
     <Screen header={header}>

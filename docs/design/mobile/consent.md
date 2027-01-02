@@ -66,7 +66,7 @@ Agree again after a new privacy or family text (STORY-110, 23 Dec 2026): CN-1 to
 Applies only to people who have chosen Calm (CN-5 to CN-7 in Settings, and any later re-consent). CN-1 to CN-4 at first join come before a look is chosen, so they use Standard sizes (body 18 sp, `type.*` tokens, 56 dp buttons; owner decision 20 Dec 2026, option B). Calm: same screens, `type.calm.*` sizes, 64 dp buttons, one idea per screen already. Read-aloud: the whole statement is one TalkBack container so "Read from top" reads it all. CN-7 uses two plain confirmations. CN-5 to CN-7 sit under Settings (level 2), delete confirm is level 3.
 
 ## Accessibility
-Body text at least 18 sp (Calm 22 sp, only after Calm is chosen) at reading age about 12; headings are real headings for TalkBack navigation; checkbox row is one target; error and reason lines are live regions; at 200% font the button stays pinned and the text scrolls; focus never lands on a destructive button first.
+Body text `type.body` (Calm 22 sp, only after Calm is chosen) at reading age about 12; headings are real headings for TalkBack navigation; checkbox row is one target; error and reason lines are live regions; at 200% font the button stays pinned and the text scrolls; focus never lands on a destructive button first.
 
 ## Decisions
 - OD-012 (decided 19 Dec 2026): deletion timing and confirmation as in CN-7.
@@ -80,7 +80,7 @@ Body text at least 18 sp (Calm 22 sp, only after Calm is chosen) at reading age 
 ### Disclaimer step for people who joined before it existed (CN-4 again)
 Who: anyone whose account has no stored acknowledgement time (STORY-090 AC2 and AC4), on the first open after the update that adds it. New people see CN-4 in the join sequence and never meet this step.
 When: after the lock screen (CM-6) if the app lock is on, and before Home. It shows once; after "I understand" it never returns. It is not part of the three tabs and has no tabs under it.
-Look: it follows the look the person already chose (Calm 22 sp text and a 64 dp button; Standard 18 sp and 56 dp). The rule "screens before a look exists use Standard" applies only to the join sequence.
+Look: it follows the look the person already chose (Calm 22 sp text and a 64 dp button; Standard `type.body` and `size.targetMain`). The rule "screens before a look exists use Standard" applies only to the join sequence.
 Regions: title "Please read"; the CN-4 body and the bold line "Always consult a doctor before making any health decision." unchanged; main "I understand" with the line under it. The line "Next you sign in with Google." is not shown here (the person is already signed in). Text button "Sign out" (48 dp; Calm 64) as the other way out, so the step is never a dead end. No "Not now" (the acknowledgement is required to continue).
 States: Loading: "Saving..." on the button, disabled. Error: "We could not save your answer. Try again." with the step kept. **Offline: the step is shown from the bundled text and "I understand" works; the acknowledgement is queued on the device and sent when the connection returns (compliance ruling, 21 Dec 2026; `docs/design/contracts/S5-B5.md` Decision 8).** The emergency card stays reachable from the step. Locked: lock first. No permission: every role.
 Accessibility: focus starts on the title; the body is one text element; "I understand" is the first button in focus order, "Sign out" the second.

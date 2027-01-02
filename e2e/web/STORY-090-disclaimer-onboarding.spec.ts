@@ -8,6 +8,7 @@ import { completeAboutYou, db, expectNoAxeViolations, inviteUrl, installStandIn,
 import { VIEWPORTS, WHO, acceptConsent, failWrites, newInviteFor, seedFamily, signInAs, type Family } from './support/family.ts';
 import { chooseLookSql } from './support/look.ts';
 import { KEY, ackRows, acknowledgeSql, allAcknowledgedExcept, currentVersion, openSettings, publishSql, queued, stepReady, watchStep } from './support/disclaimer.ts';
+import { pageAnswered, resize } from './support/viewport.ts';
 
 let fam: Family;
 test.beforeEach(async () => {
@@ -198,7 +199,7 @@ test('STORY-090 while the check is still running, and on the step, the Emergency
 
 // ---------------------------------------------------------------------------------------------- DS-13: accessibility, Standard and Calm
 for (const look of ['standard', 'calm'] as const) {
-  test(`STORY-090 the step in the ${look} look: focus on the title, Tab order title, understand, emergency card, sign out, button heights 56 (Calm 64), axe clean at three widths, 200 percent zoom (web)`, async ({ page }) => {
+  test(`STORY-090 the step in the ${look} look: focus on the title, Tab order title, understand, emergency card, sign out, button heights 48 (Calm 64), axe clean at three widths, 200 percent zoom (web)`, async ({ page }) => {
     await db().exec(chooseLookSql(memberId(), look));
     await startSignIn(page);
     await stepReady(page);
@@ -207,14 +208,14 @@ for (const look of ['standard', 'calm'] as const) {
     for (let i = 0; i < 3; i++) { await page.keyboard.press('Tab'); order.push(await page.evaluate(() => document.activeElement?.closest('[data-testid]')?.getAttribute('data-testid') ?? '')); }
     expect(order).toEqual(['disclaimer-understand', 'disclaimer-emergency', 'disclaimer-signout']);
     for (const vp of VIEWPORTS) {
-      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await resize(page, { width: vp.width, height: vp.height });
       const main = (await page.getByTestId('disclaimer-understand').boundingBox())!;
-      expect(main.height).toBeGreaterThanOrEqual(look === 'calm' ? 64 : 56);
+      expect(main.height).toBeGreaterThanOrEqual(look === 'calm' ? 64 : 48);
       expect((await page.getByTestId('disclaimer-signout').boundingBox())!.height).toBeGreaterThanOrEqual(look === 'calm' ? 64 : 48);
       await expectNoAxeViolations(page, `disclaimer step ${look} ${vp.name}`);
     }
-    await page.setViewportSize({ width: 360, height: 740 });
-    await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+    await resize(page, { width: 360, height: 740 });
+    await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; }); await pageAnswered(page);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 'no sideways scroll at 200 percent').toBeLessThanOrEqual(0);
     const body = (await page.getByTestId('disclaimer-body').boundingBox())!;
     const understand = (await page.getByTestId('disclaimer-understand').boundingBox())!;
@@ -283,11 +284,11 @@ test('STORY-090 About works with the network blocked (the text is bundled) (web)
   await context.setOffline(false);
 });
 
-test('STORY-090 the web footer is plain text: it holds the disclaimer and no link (web)', async ({ page }) => {
+test('STORY-090 the web footer is plain text: it holds the short disclaimer and one way to the whole text (web)', async ({ page }) => {
   await db().exec(acknowledgeSql(memberId()));
   await signInAs(page, 'member');
   const footer = page.getByTestId('disclaimer-footer');
   await expect(footer).toBeVisible();
-  expect(await footer.locator('a, button').count()).toBe(0);
+  await expect(footer.locator('a, button')).toHaveText(['Read more']); // the one way in it goes to the whole text (STORY-133)
   expect((await footer.innerText()).toLowerCase()).toContain('not a medical device');
 });

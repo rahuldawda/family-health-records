@@ -1,15 +1,18 @@
 // S5-A8 pieces of UP-7 on the phone: a focusable text, a labelled field with its "Suggested" word, the type sheet, the people sheet and the Calm date sheet. Same ids as the web.
 import { useState, type ReactNode } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text, TextInput } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import { formatDate } from '@fhr/i18n';
 import { radius, space } from '@fhr/ui';
-import { Body, Button, Chip, Sheet, useColors, useScale } from '../kit.tsx';
+import { Body, Button, Chip, Sheet, useColors, useScale, ChoiceMark } from '../kit.tsx';
+import { fieldBox, fieldLabel, flatRow } from '../look-forms.ts';
 import { disabledBox } from '../disabled-look.ts';
 import { PersonRow, type UploadPerson } from './UploadPersonScreen.tsx';
 import type { DateIssue } from '@fhr/core';
 import { stillPress } from '../still-press.ts';
 import { ScrollOverField } from '../scroll-over-field.ts';
+import { useRegular, useRadius } from '../regular-sizes.tsx';
 
 /** The nine types' words, with literal keys so the key checker sees each one. */
 export function useTypeWord() {
@@ -62,20 +65,21 @@ export function ReviewField({ label, value, onChangeText, testID, suggestedId, s
 }) {
   const c = useColors();
   const sc = useScale();
+  const reg = useRegular(sc.calm);
   // the example neither comes nor goes while the person types, so the field stays where it is
   const [typing, setTyping] = useState<{ shown: boolean } | null>(null);
   const example = hintText && (typing ? typing.shown : hintNeeded) ? hintText : undefined;
   return (
     <View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginTop: space[3], marginBottom: space[1] }}>
-        <Text style={[sc.body, { color: c.onSurface, fontWeight: '700', marginRight: space[2] }]}>{label}</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', ...(sc.look ? { marginTop: space[5], marginBottom: 6 } : { marginTop: space[3], marginBottom: space[1] }) }}>
+        <Text style={[sc.body, { color: c.onSurface, fontWeight: '700', marginRight: space[2] }, sc.look ? { ...fieldLabel(c), marginTop: 0, marginBottom: 0, fontWeight: '400' } : null]}>{label}</Text>
         {suggestedWord ? <Chip testID={suggestedId}>{suggestedWord}</Chip> : null}
       </View>
-      {example ? <Text style={[sc.body, { color: c.onSurfaceVariant, marginBottom: space[1] }]}>{example}</Text> : null}
+      {example ? <Text style={[sc.look ? sc.small : sc.body, { color: c.onSurfaceVariant, marginBottom: space[1] }]}>{example}</Text> : null}
       <ScrollOverField>
         <TextInput
           testID={testID} editable={!locked} accessibilityState={{ disabled: locked ?? false }} accessibilityLabel={suggestedWord ? `${label}, ${suggestedWord}` : label} accessibilityHint={[example, error, describedBy].filter(Boolean).join('. ') || undefined} value={value} onChangeText={onChangeText} onFocus={() => setTyping({ shown: hintNeeded })} onBlur={() => { setTyping(null); onBlur?.(); }} keyboardType={keyboardType} maxLength={maxLength} autoCorrect={false} autoCapitalize="none" autoComplete="off"
-          style={[{ minHeight: 56, fontSize: sc.body.fontSize, color: locked ? c.onSurfaceVariant : c.onSurface, borderRadius: radius.lg, borderWidth: 2, borderColor: invalid ? c.error : c.outline, paddingHorizontal: space[3] }, locked ? disabledBox(c, false) : null]}
+          style={[{ minHeight: reg.main, fontSize: sc.body.fontSize, color: locked ? c.onSurfaceVariant : c.onSurface, borderRadius: radius.lg, borderWidth: 2, borderColor: invalid ? c.error : c.outline, paddingHorizontal: space[3] }, sc.look ? fieldBox(c, invalid) : null, locked ? disabledBox(c, false) : null]}
         />
       </ScrollOverField>
     </View>
@@ -102,21 +106,23 @@ export function useTypeIcon() {
 
 /** One type row: a radio mark (filled when chosen), in Calm a picture, and the word. */
 function TypeRow({ k, chosen, icons, off, hint, onPick }: { k: string; chosen: boolean; icons?: boolean; off?: boolean; hint?: string; onPick: () => void }) {
+  const radius = useRadius();
   const word = useTypeWord();
   const icon = useTypeIcon();
   const c = useColors();
   const sc = useScale();
+  const reg = useRegular(sc.calm);
   // STORY-103 AC11: a row that is off takes the disabled colours; its mark still shows which one is chosen
   const ink = off ? c.onSurfaceVariant : c.onSurface;
   const mark = off ? c.onSurfaceVariant : c.primary;
   return (
     <Pressable
       accessibilityRole="radio" accessibilityLabel={word(k)} accessibilityHint={hint} accessibilityState={{ checked: chosen, disabled: off ?? false }} testID={`upload-type-option-${k}`} {...stillPress(off ? undefined : onPick)}
-      style={[{ flexDirection: 'row', alignItems: 'center', minHeight: Math.max(72, sc.buttonMin), padding: space[3], marginBottom: space[2], borderWidth: 2, borderRadius: radius.md, borderColor: chosen ? c.primary : c.outlineVariant, backgroundColor: chosen ? c.primaryContainer : 'transparent' }, off ? disabledBox(c, chosen) : null]}
+      style={[{ flexDirection: 'row', alignItems: 'center', minHeight: reg.row, padding: space[3], marginBottom: space[2], borderWidth: 2, borderRadius: radius.md, borderColor: chosen ? c.primary : c.outlineVariant, backgroundColor: chosen ? c.primaryContainer : 'transparent' }, off && !sc.look ? disabledBox(c, chosen) : null, sc.look ? { ...flatRow, minHeight: 48, paddingVertical: space[2] } : null]}
     >
-      <View importantForAccessibility="no" style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: mark, backgroundColor: chosen ? mark : 'transparent', marginRight: space[3] }} />
+      {sc.look ? <ChoiceMark on={chosen} round off={off} /> : <View importantForAccessibility="no" style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: mark, backgroundColor: chosen ? mark : 'transparent', marginRight: space[3] }} />}
       {icons ? <Text importantForAccessibility="no" accessibilityElementsHidden style={[sc.body, { color: ink, marginRight: space[3] }]}>{icon(k)}</Text> : null}
-      <Text style={[sc.body, { color: ink, fontWeight: '700', flex: 1 }]}>{word(k)}</Text>
+      <Text style={[sc.body, { color: ink, fontWeight: sc.look ? '400' : '700', flex: 1 }]}>{word(k)}</Text>
     </Pressable>
   );
 }

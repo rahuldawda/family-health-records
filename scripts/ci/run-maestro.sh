@@ -497,6 +497,13 @@ font_scale_shots() {
     echo "::error title=Font-scale flows not run::seed-calm-family failed"
     return 1
   fi
+  # STORY-068: the leave page says what stays only when something does (STORY-122), so sister gets one report that she added for brother. Its flow checks that both lists fit.
+  if [ "$(psql "${SUPABASE_DB_URL}" -v ON_ERROR_STOP=1 -qAt -c "insert into public.documents (profile_id, uploaded_by, sha256, source_sha256, mime_type, size_bytes, status)
+      select m.own_profile_id, s.id, repeat('7', 64), repeat('8', 64), 'application/pdf', 100, 'ready' from auth.users s, auth.users b join public.memberships m on m.account_id = b.id
+      where s.email = 'sister@example.test' and b.email = 'brother@example.test' returning 1")" != "1" ]; then
+    echo "::error title=Font-scale flows not run::the report that sister added for brother could not be made"
+    return 1
+  fi
   for scale in 1.0 2.0; do
     shot="scale${scale%.*}"
     export FONT_SCALE_NOW="${scale}"
@@ -700,6 +707,7 @@ s5b7_checks() {
   run_flow "STORY-026-trend-chart" || failed="${failed} STORY-026"
   seed_b seed-trends
   run_flow "STORY-027-multi-marker" || failed="${failed} STORY-027"
+  run_flow "STORY-132-group-heading" || failed="${failed} STORY-132-group-heading" # the same family: both flows only read
   seed_b seed-trends-calm
   # 56 s on PR 171. On layout C the flow had three more look-ups and was about 108 s in, with the title, "More tests" and a list scroll of up to 60 s still to run, when 120 s killed it (job 159271130782)
   FLOW_TIMEOUT=240 run_flow "STORY-026-trend-chart-calm" || failed="${failed} STORY-026-calm"
@@ -807,12 +815,12 @@ s5a11_checks() {
 # STORY-014 (design section 154): on "Check this value" at 320x640, "Yes" and "No" keep their place when the offline note and then the save error appear; both looks, both font sizes. The places come from
 # `maestro hierarchy` between the flows (scripts/ci/review-places.mjs). At the normal size the offline note's and the error's first line must be in view with "Yes": if the error's is not, it goes back to design.
 # Design section 155: once "Yes" is usable nothing above it is still on its way, so the places read then and a second later are the same. (Maestro cannot read them at the very instant; the web spec and the unit tests do.)
-# Design section 159: "in view" means the whole first line (32 dp in Calm, 28 in Standard) above 592, where a 48 dp bar would start (the emulator's own is 24 dp, from 616); and the notices stand straight
-# under "No": the offline note 8 dp, the error's text 24 dp (8 and the banner's 16), wherever the screen is scrolled to.
+# Design section 159: "in view" means the whole first line (32 dp in Calm, 20 in Standard since STORY-132: typeLook.text) above 592, where a 48 dp bar would start (the emulator's own is 24 dp, from 616); and the notices stand straight
+# under "No": the offline note 8 dp, the error's text 24 dp in Calm (8 and the banner's 16) and 20 in Standard (8 and the 12 that Banner in kit.tsx has in the new look), wherever the screen is scrolled to.
 s154_places() { timeout 90 maestro hierarchy > "$1" 2> "$1.err" || { echo "::error title=no hierarchy dump::maestro hierarchy failed"; return 1; }; }
 s154_case() { # $1: a name for the dumps, $2: the font scale
-  local d="${MAESTRO_OUT}/check-notices" line=28
-  case "$1" in seed-review-calm-*) line=32 ;; esac
+  local d="${MAESTRO_OUT}/check-notices" line=20 error_gap=20
+  case "$1" in seed-review-calm-*) line=32 error_gap=24 ;; esac
   run_flow "STORY-014-notices-open" && s154_places "${d}/$1-open.json" &&
     sleep 1 && s154_places "${d}/$1-open-later.json" && node scripts/ci/review-places.mjs same "${d}/$1-open.json" "${d}/$1-open-later.json" &&
     adb shell cmd connectivity airplane-mode enable && run_flow "STORY-014-notices-offline" && s154_places "${d}/$1-offline.json" &&
@@ -822,7 +830,7 @@ s154_case() { # $1: a name for the dumps, $2: the font scale
     adb shell cmd connectivity airplane-mode disable && node e2e/support/review-fault.ts on && run_flow "STORY-014-notices-error" && s154_places "${d}/$1-error.json" &&
     node scripts/ci/review-places.mjs same "${d}/$1-open.json" "${d}/$1-error.json" &&
     { [ "$2" != "1.0" ] || { node scripts/ci/review-places.mjs in-view "${d}/$1-error.json" review-save-error "${line}" 592 &&
-      node scripts/ci/review-places.mjs gap "${d}/$1-error.json" review-no review-save-error 24; }; } &&
+      node scripts/ci/review-places.mjs gap "${d}/$1-error.json" review-no review-save-error "${error_gap}"; }; } &&
     run_flow "STORY-014-notices-see"
 }
 s154_checks() {
@@ -899,6 +907,17 @@ assert_no_http_cache() {
   fi
   echo "ok: no http-cache or Fresco image cache files ${when} (probe listed)"
 }
+# STORY-028 (contract S5-B8): a start without a connection, in Standard and then in Calm. The seed has no Calm form, so the account gets its look here, as seed-trends-calm does.
+s028_offline_start() {
+  local look rc=0
+  for look in standard calm; do
+    seed_b seed-emergency-offline
+    if [ "${look}" = calm ]; then psql "${SUPABASE_DB_URL}" -q -c "update public.accounts set ui_mode = 'calm', ui_mode_chosen_at = now()" || return 1; fi
+    run_flow "STORY-028-offline-start" -e "WHO=sister" -e "NAME=Sita Sister" -e "MANAGED_ID=${MANAGED_ID}" -e "LOOK=${look}" || rc=1
+    adb shell cmd connectivity airplane-mode disable > /dev/null 2>&1 || true # the flow does it itself, if it gets that far
+  done
+  return "${rc}"
+}
 s5b3_checks() {
   local failed="" step
   if [ ! -d apps/mobile/src/emergency ] || [ ! -f e2e/mobile/STORY-051-emergency-card-offline.yaml ]; then
@@ -927,6 +946,8 @@ s5b3_checks() {
   sh e2e/mobile/STORY-051-device-checks.sh damaged || failed="${failed} device-damaged"
   run_flow "STORY-051-damaged-store" || failed="${failed} damaged-store-flow"
   adb shell cmd connectivity airplane-mode disable > /dev/null 2>&1 || true
+  # 1b. the app starts without a connection: what Home says, and that it loads when the connection is back
+  s028_offline_start || failed="${failed} offline-start"
   # 2. the single-card rule
   seed_b seed-emergency-alone
   run_flow "STORY-051-emergency-card-single" -e "WHO=owner" || failed="${failed} single-flow"
@@ -1347,34 +1368,34 @@ s102_live() {
     adb logcat -b events -c
     # same as device: the phone turns dark while the form is open
     s102_step "night-yes-${scale}" s102_night yes
-    s102_step "follows-dark-${scale}" s102_reads cool-system-dark
+    s102_step "follows-dark-${scale}" s102_reads green-system-dark
     s102_step "form-kept-device-${scale}" run_flow "STORY-102-live-field"
     # Light ignores the phone, which is dark now and then changes twice
-    s102_step "light-${scale}" s102_choose light cool-light-light
+    s102_step "light-${scale}" s102_choose light green-light-light
     s102_step "night-no-${scale}" s102_night no
-    s102_step "light-ignores-light-${scale}" s102_reads cool-light-light
+    s102_step "light-ignores-light-${scale}" s102_reads green-light-light
     s102_step "night-yes-${scale}" s102_night yes
-    s102_step "light-ignores-dark-${scale}" s102_reads cool-light-light
+    s102_step "light-ignores-dark-${scale}" s102_reads green-light-light
     s102_step "form-kept-mode-${scale}" run_flow "STORY-102-live-form-again"
     # back to "same as device" after a forced mode: it must read the phone as it is now, and follow it again
-    s102_step "system-again-${scale}" s102_choose system cool-system-dark
+    s102_step "system-again-${scale}" s102_choose system green-system-dark
     s102_step "night-no-${scale}" s102_night no
-    s102_step "follows-light-${scale}" s102_reads cool-system-light
-    s102_step "dark-${scale}" s102_choose dark cool-dark-dark
+    s102_step "follows-light-${scale}" s102_reads green-system-light
+    s102_step "dark-${scale}" s102_choose dark green-dark-dark
     s102_step "night-yes-${scale}" s102_night yes
-    s102_step "dark-ignores-dark-${scale}" s102_reads cool-dark-dark
+    s102_step "dark-ignores-dark-${scale}" s102_reads green-dark-dark
     s102_step "night-no-${scale}" s102_night no
-    s102_step "dark-ignores-light-${scale}" s102_reads cool-dark-dark
+    s102_step "dark-ignores-light-${scale}" s102_reads green-dark-dark
     [ "$(s102_creates)" -eq 0 ] || s102_failed="${s102_failed} activity-recreated-${scale}"
   done
   adb shell settings put system font_scale 1.0
   seed_s3 seed-calm-family
   s102_step "calm-night-no" s102_night no
-  s102_step "calm" run_flow "STORY-102-live-calm" -e "MODE=system" -e "EXPECT=cool-system-light"
+  s102_step "calm" run_flow "STORY-102-live-calm" -e "MODE=system" -e "EXPECT=green-system-light"
   s102_step "calm-night-yes" s102_night yes
-  s102_step "calm-follows-dark" s102_reads cool-system-dark
+  s102_step "calm-follows-dark" s102_reads green-system-dark
   s102_step "calm-night-no" s102_night no
-  s102_step "calm-follows-light" s102_reads cool-system-light
+  s102_step "calm-follows-light" s102_reads green-system-light
   bash scripts/ci/timing.sh mark "STORY-102 live checks"
   if [ -n "${s102_failed}" ]; then
     echo "::error title=STORY-102 checks failed::${s102_failed}"
@@ -1391,7 +1412,7 @@ s102_secure_switch() { # $1: a label, $2: the flow that leaves the page open, $3
     echo "secure windows, $1, phone switched to: ${night:-nothing yet (light)}"
     bash scripts/ci/assert-secure-windows.sh "$3" || return 1
   done
-  run_flow "STORY-102-secure-followed" -e "EXPECT=cool-system-dark"
+  run_flow "STORY-102-secure-followed" -e "EXPECT=green-system-dark"
 }
 s102_secure() {
   local s102_failed="" HDL_ID=""
@@ -1400,7 +1421,7 @@ s102_secure() {
   s102_step "secure-report" s102_secure_switch "report page over a report" "STORY-015-secure-report" 2
   s102_step "secure-night-no" s102_night no
   s102_step "secure-chart" s102_secure_switch "report page over a chart" "STORY-015-secure-chart" 3
-  s102_step "cold-start-dark" run_flow "STORY-102-cold-start" -e "EXPECT=cool-system-dark"
+  s102_step "cold-start-dark" run_flow "STORY-102-cold-start" -e "EXPECT=green-system-dark"
   s102_step "secure-night-no" s102_night no
   if [ -n "${s102_failed}" ]; then
     echo "::error title=Secure window after a dark mode switch::${s102_failed}"
@@ -1430,6 +1451,35 @@ group_value_rows() { # STORY-107 AC7, AC10. Skipped with a notice until the rang
   run_flow "STORY-107-value-rows"
 }
 group_update_check() { local -x FLOW_TIMEOUT=240; s089_checks; }
+# STORY-134: the page that checks a whole report, and a value the app missed. Every case runs even when an earlier one failed. The Calm case is the same flow: its tab and its sizes are others.
+seed_check() { # $1: a command of e2e/support/seed-check-flows.ts
+  local k v
+  stop_app
+  unset CHECK_DOC_ID CHECK_CHOL_ID CHECK_HDL_ID CHECK_OWN_ID # an id of the seed before must not be passed for this one
+  while IFS='=' read -r k v; do case "$k" in CHECK_*_ID) export "$k=$v" ;; esac; done < <(node e2e/support/seed-check-flows.ts "$1")
+  for k in CHECK_DOC_ID CHECK_CHOL_ID CHECK_HDL_ID CHECK_OWN_ID; do [ -n "${!k:-}" ] || { echo "::error title=STORY-134 seed::$1 did not print ${k}"; return 1; }; done
+  # written out, so that scripts/ci/flow-env.test.mjs can read which names the flows get
+  CHECK_ARGS=(-e "DOC_ID=${CHECK_DOC_ID}" -e "CHOL_ID=${CHECK_CHOL_ID}" -e "HDL_ID=${CHECK_HDL_ID}" -e "OWN_ID=${CHECK_OWN_ID}")
+}
+s134_checks() {
+  local failed="" CHECK_ARGS=()
+  if [ ! -f apps/mobile/src/review/check/CheckPage.tsx ]; then
+    echo "::notice title=STORY-134 flows skipped::apps/mobile/src/review/check/CheckPage.tsx is not in this tree; nothing to run."
+    return 0
+  fi
+  seed_check seed-check-report && run_flow "STORY-134-check-report" "${CHECK_ARGS[@]}" || failed="${failed} check-report"
+  seed_check seed-check-report-calm && run_flow "STORY-134-check-report" "${CHECK_ARGS[@]}" || failed="${failed} check-report-calm"
+  seed_check seed-check-report && run_flow "STORY-134-missing-value" "${CHECK_ARGS[@]}" || failed="${failed} missing-value"
+  adb shell locksettings set-pin 1234
+  seed_check seed-check-report && run_flow "STORY-134-check-lock" "${CHECK_ARGS[@]}" || failed="${failed} check-lock"
+  adb shell locksettings clear --old 1234 > /dev/null 2>&1 || true
+  bash scripts/ci/timing.sh mark "STORY-134 flows"
+  if [ -n "${failed}" ]; then
+    echo "::error title=STORY-134 checks failed::${failed}"
+    return 1
+  fi
+}
+group_check_report() { local -x FLOW_TIMEOUT=600; s134_checks; }
 group_check_notices() { local -x FLOW_TIMEOUT=240; s154_checks; }
 group_values_to_check() { local -x FLOW_TIMEOUT=240; s5a11_checks; }
 group_corrections() { local -x FLOW_TIMEOUT=360; s114_checks; }

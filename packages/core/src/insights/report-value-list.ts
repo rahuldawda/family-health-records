@@ -7,10 +7,13 @@ import type { ReviewValue } from '../review/types.ts';
 import { shownStatus, shownValue } from './printed-status.ts';
 import type { RangeLineRow } from './range-line.ts';
 import type { Status } from './status.ts';
+import { groupOf, type GroupKey } from './trend-model.ts';
 
 export type ListedRange = { kind: 'between'; low: number; high: number; unit: string } | { kind: 'text'; text: string } | null;
 export interface ListedValue {
   id: string;
+  /** The dictionary's code of the test, where it has one: which group it stands in (STORY-133). */
+  code?: string;
   /** The dictionary's name, else the own test's (STORY-125), else what the paper printed. */
   name: string;
   /** As printed; a sign and its number are kept on one line. */
@@ -37,7 +40,7 @@ function listed(v: ReviewValue): ListedValue {
   const unit = v.unitOriginal ?? v.unitNormalised ?? '';
   const b = boxFromStored(v.bbox);
   return {
-    id: v.id, name: v.markerCode || v.ownTestName || v.printedName ? nameOfRow(v) : v.rawText, value: shownValue(v.valueOriginal ?? ''), unit,
+    id: v.id, ...(v.markerCode ? { code: v.markerCode } : {}), name: v.markerCode || v.ownTestName || v.printedName ? nameOfRow(v) : v.rawText, value: shownValue(v.valueOriginal ?? ''), unit,
     range: v.refLow !== null && v.refHigh !== null ? { kind: 'between', low: v.refLow, high: v.refHigh, unit } : v.refRangeText ? { kind: 'text', text: v.refRangeText } : null,
     state: waiting ? null : shownStatus({ flag: v.flag, valueOriginal: v.valueOriginal, refLow: v.refLow, refHigh: v.refHigh, refText: v.refRangeText, unit: v.unitOriginal }),
     limits: { low: v.refLow, high: v.refHigh, refText: v.refRangeText },
@@ -61,6 +64,18 @@ const last = Number.MAX_SAFE_INTEGER;
 export function listReportValues(values: readonly ReviewValue[]): ListedValue[] {
   return values.filter((v) => v.status !== 'rejected').map(listed)
     .sort((a, b) => group(a) - group(b) || (a.pageNo ?? last) - (b.pageNo ?? last) || (a.box?.y ?? last) - (b.box?.y ?? last));
+}
+
+export interface ReportValueGroup { key: GroupKey; values: ListedValue[] }
+/** STORY-133 (look/components.md section 5 rule 5): the values of a report as the paper has them, by page and from the top, in groups that stand where their first value stands. Nothing is ranked. */
+export function reportValueGroups(values: readonly ListedValue[]): ReportValueGroup[] {
+  const groups = new Map<GroupKey, ListedValue[]>();
+  for (const v of [...values].sort((a, b) => (a.pageNo ?? last) - (b.pageNo ?? last) || (a.box?.y ?? last) - (b.box?.y ?? last))) {
+    const key = v.code ? groupOf(v.code) : 'other';
+    const g = groups.get(key);
+    if (g) g.push(v); else groups.set(key, [v]);
+  }
+  return [...groups].map(([key, list]) => ({ key, values: list }));
 }
 
 export interface ReportValuesState {
@@ -94,9 +109,9 @@ export function createReportValues(read: ReportValuesLoad, wait?: Wait) {
       return running;
     },
     /** The read after a correction. The values stay in the state, marked with `rereading`, until the new ones are there. It ends when the newest read ends (as in trends-store.ts). */
-    refresh(documentId: string): Promise<void> {
+    refresh(documentId: string, o: { /** A value was added and none was changed: those on the screen are still right, so they stay there. */ added?: boolean } = {}): Promise<void> {
       const mine = ++seq;
-      set({ ...state, rereading: true });
+      if (!(o.added && state.status === 'ready')) set({ ...state, rereading: true });
       running = (async () => {
         const r = await readAgain(() => readOnce(documentId), (x) => x.ok, { live: () => mine === seq, ...(wait ? { wait } : {}) });
         if (mine !== seq) return running;

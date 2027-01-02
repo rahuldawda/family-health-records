@@ -1,9 +1,11 @@
 import { useState, type ReactNode } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import { homeResultsReady, type PersonChoiceController } from '@fhr/core';
 import { space } from '@fhr/ui';
 import { useColors, useScale } from '../kit.tsx';
+import { LoadingRows } from '../LoadState.tsx';
 import { useOptionalPersonChoice } from '../person/usePersonChoice.ts';
 import { useSummary } from '../summary/SummaryProvider.tsx';
 
@@ -27,7 +29,7 @@ export function HomeResults(p: { choice?: PersonChoiceController; hasCard: boole
   const open = ready || (!!p.choice && personId !== null && drawnFor.get(p.choice) === personId);
   return (
     <>
-      {open ? null : <Text testID="home-results-loading" accessibilityLiveRegion="polite" style={[sc.body, { color: c.onSurface, marginVertical: space[4] }]}>{t('summary.loading')}</Text>}
+      {open ? null : sc.look ? <View style={{ marginVertical: space[4] }}><LoadingRows testID="home-results-loading" words={t('summary.loading')} /></View> : <Text testID="home-results-loading" accessibilityLiveRegion="polite" style={[sc.body, { color: c.onSurface, marginVertical: space[4] }]}>{t('summary.loading')}</Text>}
       <View testID="home-results" style={open ? undefined : { display: 'none' }}>{p.children(setCountsFor)}</View>
     </>
   );

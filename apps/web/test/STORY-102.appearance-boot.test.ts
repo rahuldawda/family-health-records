@@ -20,16 +20,16 @@ function boot(stored: string | null | Error) {
 }
 
 describe('STORY-102 appearance boot script', () => {
-  it.each(['cool', 'warm'].flatMap((p) => ['system', 'light', 'dark'].map((m) => [p, m] as const)))('STORY-102 AC11 %s / %s is applied to <html>', (palette, mode) => {
+  it.each(['green', 'wine', 'blue', 'graphite'].flatMap((p) => ['system', 'light', 'dark'].map((m) => [p, m] as const)))('STORY-102 AC11 %s / %s is applied to <html>', (palette, mode) => {
     const r = boot(JSON.stringify({ palette, mode }));
     expect(r.attrs).toEqual(mode === 'system' ? { 'data-palette': palette } : { 'data-palette': palette, 'data-mode': mode });
     expect(r.meta).toBe(mode === 'system' ? 'light dark' : mode);
     expect(r.read).toEqual(['fhr.appearance']);
   });
-  it.each<[string, string | null | Error]>([['nothing stored', null], ['not JSON', 'x{'], ['null', 'null'], ['unknown values', '{"palette":"pink","mode":"dim"}'], ['storage throws', new Error('blocked')]])(
+  it.each<[string, string | null | Error]>([['nothing stored', null], ['not JSON', 'x{'], ['null', 'null'], ['unknown values', '{"palette":"pink","mode":"dim"}'], ['a colour of before, cool', '{"palette":"cool","mode":"system"}'], ['a colour of before, warm', '{"palette":"warm","mode":"system"}'], ['storage throws', new Error('blocked')]])(
     'STORY-102 AC2 AC12 %s: the defaults, and no error', (_n, stored) => {
       const r = boot(stored);
-      expect(r.attrs).toEqual({ 'data-palette': 'cool' });
+      expect(r.attrs).toEqual({ 'data-palette': 'green' });
       expect(r.meta).toBe('light dark');
     });
   it('STORY-102 AC12 index.html loads it in <head>, classic and blocking, before the app script', () => {

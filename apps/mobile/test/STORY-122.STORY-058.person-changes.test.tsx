@@ -73,4 +73,13 @@ describe('STORY-122 AC13 the person changes while the page is open', () => {
     expect(find('trend-screen', tree)!.props.personId).toBe('p-b');
     expect(find('see-on-report', tree)).toBeNull();
   });
+  it('STORY-132 STORY-058 the person can be changed on the page of a test too, in Standard', async () => {
+    const trends = (look: 'standard' | 'calm') => renderSettled(<TrendsPage look={look} choice={choice} token={token} online family={{} as never} />);
+    (find('trends-tab', await trends('standard'))!.props.onOpenTest as (c: string) => void)('LDL_C');
+    const whose = find('trend-screen', await trends('standard'))!.props.whose as { props: object };
+    expect(whose.props).toMatchObject({ choice, tab: 'trends', part: 'button' });
+    resetRender();
+    (find('trends-tab', await trends('calm'))!.props.onOpenTest as (c: string) => void)('LDL_C');
+    expect(find('trend-screen', await trends('calm'))!.props.whose, 'Calm has it in its top bar').toBeUndefined();
+  });
 });

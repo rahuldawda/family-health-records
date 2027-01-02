@@ -94,6 +94,7 @@ test.describe('STORY-067 accept an invite (web)', () => {
     const token = await newInvite(db());
     await installStandIn(page);
     await page.goto('/');
+    await page.getByTestId('signin-use-invite').click(); // the field opens from its button (STORY-133)
     await page.getByTestId('invite-link-input').fill('hello');
     await page.getByTestId('invite-link-use').click();
     await expect(page.getByTestId('invite-link-error')).toHaveText('This is not an invite link. Check that you copied all of it.');

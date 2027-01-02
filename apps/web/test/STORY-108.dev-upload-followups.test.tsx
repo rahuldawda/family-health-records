@@ -87,7 +87,7 @@ describe('STORY-108 the "may be saved" note on the web', () => {
 
 describe('STORY-108 AC14 "Check them" arriving late does not move "Done"', () => {
   const result = (toCheck: number) => ({ kind: 'made_smaller', beforeBytes: 2, afterBytes: 1, keptPages: 1, removedPages: 0, hasText: true, values: { state: 'saved', count: 3, toCheck, unreadPages: 0, unreadRows: 0, dated: true } }) as never;
-  const html = (toCheck: number, onCheck?: () => void) => renderToString(<UploadSaved result={result(toCheck)} personName="Asha Synthetic" onDone={() => {}} onCheck={onCheck} />);
+  const html = (toCheck: number, onCheck?: () => void) => renderToString(<UploadSaved look="calm" result={result(toCheck)} personName="Asha Synthetic" onDone={() => {}} onCheck={onCheck} />);
   const buttons = (h: string) => [...h.matchAll(/<button[^>]*>/g)].map((m) => m[0]);
   it('STORY-108 AC14 until it is offered its room is kept above "Done", with nothing to see, read or press', () => {
     const [room, done] = buttons(html(1));

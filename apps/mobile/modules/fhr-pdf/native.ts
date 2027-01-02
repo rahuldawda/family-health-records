@@ -11,6 +11,10 @@ export interface RenderResult { isolated: boolean; width: number; height: number
 interface Native {
   inspect(path: string): Promise<{ isolated: boolean; pid: number; data: string }>;
   render(path: string, pageIndex: number, width: number): Promise<RenderResult>;
+  /** STORY-134: the pixels of a page picture made by `render`, four bytes each. */
+  pixels(path: string): Promise<Uint8Array>;
+  /** STORY-134: parts of that picture as PNGs in Base64; `rects` is x, y, width, height of each. */
+  cut(path: string, rects: number[]): Promise<string[]>;
   stop(): Promise<void>;
   createTemp(base64: string): Promise<string>;
   removeTemp(path: string): Promise<void>;

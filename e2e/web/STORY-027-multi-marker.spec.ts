@@ -75,9 +75,8 @@ test('STORY-027 AC-2 each series differs by line pattern and colour, not colour 
   // the drawn lines carry the patterns too (at least two of the three are not solid)
   const dashed = await chart(page).evaluate((root) => Array.from(root.querySelectorAll('path, polyline, line')).map((n) => getComputedStyle(n).strokeDasharray).filter((d) => d && d !== 'none').length);
   expect(dashed).toBeGreaterThanOrEqual(2);
-  // direct labels: each name is written inside the chart, at the end of its line
-  const inside = (await chart(page).evaluate((el) => el.textContent ?? '')).replace(/\s+/g, ' ');
-  for (const re of Object.values(NAMES)) expect(inside).toMatch(re);
+  // each name stands once, in the list beside its line's colour and pattern (point 22)
+  const named = await Promise.all(entries.map((e) => textOf(e))); for (const re of Object.values(NAMES)) expect(named.filter((s) => re.test(s)), String(re)).toHaveLength(1);
 });
 
 test('STORY-027 AC-2 the legend selects the series that owns the band: exactly one entry is pressed, pressing it again changes nothing, pressing another moves the band and its label (web)', async ({ page }) => {

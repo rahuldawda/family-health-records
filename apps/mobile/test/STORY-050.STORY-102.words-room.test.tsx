@@ -30,7 +30,7 @@ describe('STORY-073 AC3 words keep the room of whole words at 200% text', () => 
     roomy(before.at(-1)!, type.body.size * 8 * 2);
   });
 
-  it.each([[false, 24], [true, 28]])('STORY-102 the words of a colour, with its radio mark beside them (Calm: %s)', (calm, mark) => {
+  it.each([[true, 28]])('STORY-102 the words of a colour, with its radio mark beside them (Calm: %s)', (calm, mark) => {
     const html = at200(<AppearanceGroups calm={calm} />);
     const picture = elements(html).find((e) => String(e.id).startsWith('appearance-preview-'))!;
     const inRow = elements(html).filter((e) => e.at < picture.at && css(e).flexDirection === 'row').slice(-2);
@@ -38,7 +38,7 @@ describe('STORY-073 AC3 words keep the room of whole words at 200% text', () => 
     roomy(inRow[1]!, 240 + mark + 12);
   });
 
-  it.each([[false, 18], [true, 22]])('STORY-058 "not available any more", with "Dismiss" at the right (Calm: %s)', (calm, letters) => {
+  it.each([[false, 15], [true, 22]])('STORY-058 "not available any more", with "Dismiss" at the right (Calm: %s)', (calm, letters) => {
     const html = at200(<WhoseGone calm={calm} onDismiss={nothing} />);
     const words = by(html, 'whose-gone')!;
     expect(css(elements(html).filter((e) => e.at < words.at).at(-1)!)).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end' });
@@ -49,6 +49,6 @@ describe('STORY-073 AC3 words keep the room of whole words at 200% text', () => 
     const html = at200(<PersonSheet people={[]} selectedId={null} onPick={nothing} onClose={nothing} />);
     const words = by(html, 'whose-title')!;
     expect(css(elements(html).filter((e) => e.at < words.at).at(-1)!)).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end' });
-    roomy(words, 22 * 4.5 * 2);
+    roomy(words, 15 * 4.5 * 2);
   });
 });

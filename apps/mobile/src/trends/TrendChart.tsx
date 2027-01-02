@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, type ComponentRef, type ReactNode } from 'react';
-import { findNodeHandle, AccessibilityInfo, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
-import { isCorrected } from '../corrections/marked.ts';
+import { findNodeHandle, AccessibilityInfo, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { Text } from '../text.tsx';
+import { isCorrected, isTyped } from '../corrections/marked.ts';
 import { CorrectButton } from '../corrections/CorrectButton.tsx';
 import { focusNode } from '../upload/focus.ts';
 import { G, Path, Rect, Svg, Text as SvgText } from 'react-native-svg';
@@ -8,9 +9,10 @@ import { useTranslation } from 'react-i18next';
 import {
   CHART_SIZES, bandLabel, convertedBandLabel, bandSteps, dashArrayOf, dayMonthYear, layoutChart, pointLabel, pointSentence, statusWord, summaryLine, unitWords as unitWordsOf, fitYearSlot,
   chartNotes, keepSign, unreadWords, isSigned, latestOf, resultsOf, signedRange, signedSentence, spokenSigned,
-  type Layout, type PlacedPoint, type Point, type Result, type Series,
+  rangeText, type Layout, type PlacedPoint, type Point, type Result, type Series,
 } from '@fhr/core';
-import { newestLineTexts, notDrawnText, radius, space } from '@fhr/ui';
+import { newestLineTexts, notDrawnText, space } from '@fhr/ui';
+import { useRadius } from '../regular-sizes.tsx';
 import { SummaryGlyph } from '../summary/Glyph.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
 import { Button, useColors, useScale } from '../kit.tsx';
@@ -84,11 +86,7 @@ function KeyRow({ n }: { n: number }) {
 }
 
 function bandText(pt: Point, w: ReturnType<typeof usePointWords>): string {
-  const b = pt.band;
-  if (!b) return '';
-  if (b.low !== null && b.high !== null) return `${b.low} ${w.to} ${b.high}`;
-  if (b.high !== null) return `${w.under} ${b.high}`;
-  return b.low !== null ? `${w.over} ${b.low}` : '';
+  return rangeText(pt.band, w, pt.limit) ?? '';
 }
 
 /** A line-end name that larger text makes wider than the plot would be cut at its left; the legend under the chart names the line, so it is left out. At the default size every name is drawn. */
@@ -109,6 +107,7 @@ function Note({ testID, text, spoken, calm }: { testID: string; text: string; sp
 
 /** One chart of a trend on Android: react-native-svg draws the shapes; every point is a Pressable over it, so TalkBack reads each point's sentence and the touch target is 48 dp (Calm 56). Geometry is core's. */
 export function TrendChart(p: TrendChartProps) {
+  const radius = useRadius();
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();
@@ -175,7 +174,7 @@ export function TrendChart(p: TrendChartProps) {
   const sel = p.series.find((s) => s.markerCode === p.selected) ?? p.series[0];
   const lastPt = sel?.points[sel.points.length - 1];
   const lastPrinted = lastPt ? p.printed?.[lastPt.id] : undefined;
-  const selLabel = sel && lastPt ? (lastPrinted && lastPt.status !== 'no_range' ? convertedBandLabel({ markerName: p.names[sel.markerCode] ?? sel.markerCode, printed: lastPrinted, approx: lastPrinted.approx ?? null, words }) : bandLabel({ markerName: p.names[sel.markerCode] ?? sel.markerCode, band: lastPt.band, unit: sel.unit, words, ...(lastPt.unread ? { unread: lastPt.unread } : {}) })) : '';
+  const selLabel = sel && lastPt ? (lastPrinted && lastPt.status !== 'no_range' ? convertedBandLabel({ markerName: p.names[sel.markerCode] ?? sel.markerCode, printed: lastPrinted, approx: lastPrinted.approx ?? null, words }) : bandLabel({ markerName: p.names[sel.markerCode] ?? sel.markerCode, band: lastPt.band, ...(lastPt.limit ? { limit: lastPt.limit } : {}), unit: sel.unit, words, ...(lastPt.unread ? { unread: lastPt.unread } : {}) })) : '';
   const steps = bandSteps(sel);
   const changed = steps.length > 1 ? steps[steps.length - 1] : undefined;
   // with nothing to draw the table is the chart: no toggle, legend or key
@@ -227,10 +226,11 @@ export function TrendChart(p: TrendChartProps) {
               <Text style={{ ...body, marginBottom: 0 }}>{many ? [p.names[s.markerCode] ?? s.markerCode, isSigned(pt) ? pt.text : valueOf(pt)].join(' ') : isSigned(pt) ? pt.text : valueOf(pt)}</Text>
               {isSigned(pt) ? <Text testID={`trend-row-nochart-${pt.id}`} style={{ ...body, color: c.onSurfaceVariant, marginBottom: 0 }}>{t('trends.table.notDrawn')}</Text> : null}
               <Text style={{ ...body, marginBottom: 0 }}>{pt.unit}</Text>
-              <RangeStatus none={!isSigned(pt) && !!pt.unread} state={pt.status} size={kind} testId={`trend-table-status-${pt.id}`} sourceDeleted={pt.sourceDeleted} deletedIds={{ chip: `trend-table-source-${pt.id}-chip-sourceDeleted` }} />
+              <RangeStatus none={!isSigned(pt) && !!pt.unread} hollow={!pt.verified} state={pt.status} size={kind} testId={`trend-table-status-${pt.id}`} sourceDeleted={pt.sourceDeleted} deletedIds={{ chip: `trend-table-source-${pt.id}-chip-sourceDeleted` }} />
               {!isSigned(pt) && pt.unread ? <Text style={{ ...body, marginBottom: 0 }}>{keepSign(unreadWords(pt.unread, words.asPrinted))}</Text> : pt.status !== 'no_range' ? <Text style={{ ...body, marginBottom: 0 }}>{isSigned(pt) ? signedRange(pt, words) : p.printed?.[pt.id] ? `${p.printed[pt.id]!.text} ${p.printed[pt.id]!.unit}` : bandText(pt, words)}</Text> : null}
               {!pt.verified ? <StatusChip kind="unverified" size={kind} testId={`trend-table-status-${pt.id}`} /> : null}
               {(isSigned(pt) ? pt.corrected : isCorrected(pt)) ? <StatusChip kind="corrected" size={kind} testId={`trend-table-corrected-${pt.id}`} /> : null}
+              {isTyped(pt) ? <StatusChip kind="typed" size={kind} testId={`trend-table-status-${pt.id}`} /> : null}
               </View>
               {pt.sourceDeleted ? null : p.onSee ? <Button kind="outlined" label={p.online === false ? t('trends.offline') : t('trends.table.see')} disabled={p.online === false} testID={`trend-row-see-${pt.id}`} focusRef={(node) => { seeNodes.current.set(pt.id, node); }} onPress={() => p.onSee?.(pt.id, seeNodes.current.get(pt.id))} /> : null}
               {offer ? <CorrectButton id={pt.id} testID={`trend-row-change-${pt.id}`} test={p.names[s.markerCode] ?? s.markerCode} value={isSigned(pt) ? spokenSigned(pt.text, words, unitW(pt.unit)) : `${valueOf(pt)} ${pt.unit}`} date={dayMonthYear(pt.date)} online={p.online !== false} onPress={offer} /> : null}

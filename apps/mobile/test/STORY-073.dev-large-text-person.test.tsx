@@ -33,6 +33,7 @@ vi.mock('../src/DisclaimerFooter.tsx', () => ({ DisclaimerFooter: 'View' }));
 vi.mock('../src/home/EmergencySlot.tsx', () => ({ EmergencySlot: 'View' }));
 vi.mock('../src/home/AddReportFab.tsx', () => ({ AddReportFab: 'View' }));
 vi.mock('../src/person/PersonSheet.tsx', () => ({
+  useTitleRoom: () => 56,
   PersonSheet: (p: { onClose: () => void }) => <Modal testID="whose-sheet" onRequestClose={p.onClose} />,
   WhoseButton: (p: { anchor: never; onOpen: () => void }) => <Pressable ref={p.anchor} testID="whose-button" onPress={p.onOpen} />,
   WhoseGone: 'View', WhoseNotSaved: 'View',

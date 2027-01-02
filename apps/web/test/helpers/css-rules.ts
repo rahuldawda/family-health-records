@@ -36,6 +36,6 @@ export const declsOf = (selector: string, rules = appRules(), media = ''): Recor
 
 /** A length as CSS pixels: px, rem (16 px at the default root size) and the app's own space, radius, size and type tokens. */
 export function px(value: string | undefined): string {
-  const tokens: Record<string, string> = { '--space-1': '4px', '--space-2': '8px', '--space-3': '12px', '--space-4': '16px', '--space-5': '24px', '--space-6': '32px', '--radius-sm': '8px', '--radius-md': '16px', '--radius-lg': '16px', '--radius-xl': '24px', '--radius-full': '999px', '--size-target': '48px', '--size-target-main': '56px', '--size-target-calm': '64px' };
+  const tokens: Record<string, string> = { '--space-1': '4px', '--space-2': '8px', '--space-3': '12px', '--space-4': '16px', '--space-5': '24px', '--space-6': '32px', '--radius-sm': '8px', '--radius-md': '16px', '--radius-lg': '16px', '--radius-xl': '24px', '--radius-full': '999px', '--size-target': '48px', '--size-target-main': '48px', '--size-row': '56px', '--size-target-calm': '64px' };
   return (value ?? '').replace(/var\((--[\w-]+)\)/g, (m, n: string) => tokens[n] ?? m).replace(/(-?[\d.]+)rem\b/g, (_, n: string) => `${Number(n) * 16}px`);
 }

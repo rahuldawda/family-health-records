@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import type { WithdrawalDates } from '@fhr/core';
-import { Banner, Body, Button, Screen, Title } from './kit.tsx';
+import { Banner, Body, Button, Screen, Title, useScale } from './kit.tsx';
 import { indiaDate, indiaDateTime } from './indiaDate.ts';
+import { LoadState } from './LoadState.tsx';
 
 export interface WithdrawConsentProps {
   name: string;
@@ -27,6 +28,7 @@ export interface WithdrawConsentProps {
 /** FS-11 Withdraw consent, a full screen on Android (STORY-101 AC9). Standard sizes. The dates are the server's. "Cancel" comes first; the destructive button is last. */
 export function WithdrawConsentScreen(p: WithdrawConsentProps) {
   const { t } = useTranslation();
+  const { look } = useScale();
   const online = p.online ?? true;
   const saving = p.state === 'saving';
   const d = p.dates;
@@ -34,14 +36,14 @@ export function WithdrawConsentScreen(p: WithdrawConsentProps) {
   const mayUndo = p.mayUndo ?? true;
   if (p.state === 'not_allowed') {
     return (
-      <Screen footer={<Button kind="primary" testID="withdraw-back" label={t('common.back')} onPress={p.onDone} />}>
+      <Screen center={look} footer={<Button kind="primary" testID="withdraw-back" label={t('common.back')} onPress={p.onDone} />}>
         <Title testID="withdraw-title">{t('family.withdraw.cannot', { name: p.name })}</Title>
       </Screen>
     );
   }
   if (p.state === 'done') {
     return (
-      <Screen footer={<Button kind="primary" testID="withdraw-ok" label={t('common.ok')} onPress={p.onDone} />}>
+      <Screen center={look} footer={<Button kind="primary" testID="withdraw-ok" label={t('common.ok')} onPress={p.onDone} />}>
         <Title testID="withdraw-title">{t('family.withdraw.title', { name: p.name })}</Title>
         <Body testID="withdraw-done" live>{(mayUndo ? t('family.withdraw.done', { name: p.name, date: d ? indiaDateTime(d.undoUntil, t) : '' }) : t('family.withdraw.doneNoUndo', { name: p.name, date: d ? indiaDateTime(d.undoUntil, t) : '' }))}</Body>
       </Screen>
@@ -53,8 +55,9 @@ export function WithdrawConsentScreen(p: WithdrawConsentProps) {
         <>
           {p.note ? <Body testID="held-undo-update">{p.note}</Body> : null}
           {!online ? <Body testID="withdraw-offline-reason" muted live>{t('family.needsConnection')}</Body> : null}
-          <Button kind="outlined" testID="withdraw-cancel" label={t('common.cancel')} disabled={saving} onPress={p.onCancel} />
-          <Button kind="primary" danger testID="withdraw-confirm" label={saving ? t('family.withdraw.working') : t('family.withdraw.cta')} disabled={disabled} onPress={p.onConfirm} />
+          {/* the look: the safe choice is the filled one, the other is words in the error colour */}
+          <Button kind={look ? 'primary' : 'outlined'} testID="withdraw-cancel" label={t('common.cancel')} disabled={saving} onPress={p.onCancel} />
+          <Button kind={look ? 'text' : 'primary'} danger testID="withdraw-confirm" label={saving ? t('family.withdraw.working') : t('family.withdraw.cta')} disabled={disabled} onPress={p.onConfirm} />
         </>
       )}
     >
@@ -67,10 +70,10 @@ export function WithdrawConsentScreen(p: WithdrawConsentProps) {
           <Body>{t('family.withdraw.deleteBy', { name: p.name, date: indiaDate(d.deleteBy), backup: indiaDate(d.backupsGoneBy) })}</Body>
         </>
       ) : p.state === 'error' ? (
-        <>
+        <LoadState wordsTestID="withdraw-loadfailed" retryTestID="withdraw-retry" onRetry={() => p.onRetry?.()}>
           <Banner testID="withdraw-loadfailed" error>{t('common.loadFailed')}</Banner>
           <Button kind="outlined" testID="withdraw-retry" label={t('common.tryAgain')} onPress={() => p.onRetry?.()} />
-        </>
+        </LoadState>
       ) : <Body muted live>{t('common.loading')}</Body>}
       {p.hasOpenInvite ? <Body>{t('family.withdraw.invite', { name: p.name })}</Body> : null}
       {p.state === 'error' && d ? <Banner testID="withdraw-banner" error>{t('family.nothingChanged')}</Banner> : null}

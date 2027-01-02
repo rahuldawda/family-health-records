@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { SectionHeading } from './look/SectionHeading.tsx';
 
 export type DataRow = 'download' | 'delete';
 export interface YourDataProps {
@@ -33,7 +34,7 @@ export function YourData(p: YourDataProps) {
   const line = p.newOwner ? t('consent.again.transferred', { name: p.newOwner }) : p.canDelete ? t('consent.again.canDelete') : null;
   return (
     <section className="consent-data">
-      <h2 className="block-title" data-testid="consent-again-data">{t('consent.again.data')}</h2>
+      <SectionHeading testId="consent-again-data">{t('consent.again.data')}</SectionHeading>
       {line ? <p id="consent-can-delete" role="status" data-testid="consent-again-can-delete">{line}</p> : null}
       {online ? null : <p id="consent-data-offline" className="note">{t('family.needsConnection')}</p>}
       <ul className="rows">

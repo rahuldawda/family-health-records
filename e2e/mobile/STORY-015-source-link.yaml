@@ -127,22 +127,16 @@ tags:
     notVisible:
       id: trend-details
     timeout: 15000
+# one result has no list: the date beside the value is the second way to the page (clinical decision, 2 Jan 2027)
 - runFlow:
     file: subflows/find-on-home.yaml
     env:
-      ID: trend-list-toggle-1
+      ID: trend-latest-date
+- assertVisible:
+    id: trend-latest-date
+    text: "See on report: .*"
 - tapOn:
-    id: trend-list-toggle-1
-- runFlow:
-    file: subflows/find-on-home.yaml
-    env:
-      ID: trend-table-1
-- runFlow:
-    file: subflows/find-on-home.yaml
-    env:
-      ID: trend-row-see-${HDL_ID}
-- tapOn:
-    id: trend-row-see-${HDL_ID}
+    id: trend-latest-date
 - extendedWaitUntil:
     visible:
       id: report-page-back
@@ -180,5 +174,5 @@ tags:
     id: report-page-back
 - extendedWaitUntil:
     visible:
-      id: trend-table-1
+      id: trend-latest-date
     timeout: 15000

@@ -1,0 +1,216 @@
+# STORY-134 (rules of STORY-127) on Android: a whole report is checked on one page. A row in doubt is ticked alone, a wrong number is put right, the clearly read rows are ticked together once their pictures were looked at,
+# leaving asks while something is ticked, one button saves, the rest is done in a second turn, and the report then says what was saved.
+# Seed: `node e2e/support/seed-check-flows.ts seed-check-report` (or -calm): five waiting values, three of them read clearly, which is one group in every look and text size. Env: DOC_ID, CHOL_ID, TG_ID, VLDL_ID, HDL_ID, OWN_ID. WHO is owner.
+# Not provable here: that the group button is off before its rows were seen (by the time it is on the screen they were; apps/mobile/test/STORY-134.seen-and-strips.test.ts), and what is in the cut pictures.
+appId: dev.fhr.app
+name: STORY-134 check a whole report
+tags:
+  - slice6
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: owner
+- runFlow:
+    file: subflows/open-check-page.yaml
+    env:
+      DOC_ID: ${DOC_ID}
+# nothing is ticked: the button is there and off. At 320x640 with large text the bar is the end of the page, so it is looked for
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: check-save
+- assertVisible:
+    id: check-save
+    enabled: false
+# the row in doubt, ticked by itself
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: check-tick-${HDL_ID}
+- tapOn:
+    id: check-tick-${HDL_ID}
+- assertVisible:
+    id: check-tick-${HDL_ID}
+    checked: true
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: check-count
+- assertVisible:
+    id: check-count
+    text: "1 ticked, 4 left"
+# a wrong number: "Fix" opens the form, filled in from the paper; "Done" comes back to the row, changed and ticked. Nothing is saved yet
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: check-fix-${CHOL_ID}
+- tapOn:
+    id: check-fix-${CHOL_ID}
+- extendedWaitUntil:
+    visible:
+      id: row-form-title
+    timeout: 15000
+- runFlow:
+    file: subflows/find-above-keyboard.yaml
+    env:
+      ID: row-form-value
+- tapOn:
+    id: row-form-value
+- eraseText: 10
+- inputText: "187"
+- tapOn:
+    id: row-form-done
+- extendedWaitUntil:
+    notVisible:
+      id: row-form-title
+    timeout: 15000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: check-changed-${CHOL_ID}
+# in Calm the number can stand just above these words, over the edge of the page
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: check-value-${CHOL_ID}
+- assertVisible:
+    id: check-value-${CHOL_ID}
+    text: "187 mg/dL"
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: check-tick-${CHOL_ID}
+- assertVisible:
+    id: check-tick-${CHOL_ID}
+    checked: true
+# the other two of the group: the button is on once every row of it was on the screen with its picture. A picture that came after its row was passed needs a second look, so up and down again
+- repeat:
+    times: 5
+    while:
+      notVisible:
+        id: check-group-button-1
+        enabled: true
+    commands:
+      - scrollUntilVisible:
+          element:
+            id: check-group-rows-1
+          direction: UP
+          timeout: 20000
+          optional: true
+      - scrollUntilVisible:
+          element:
+            id: check-group-button-1
+          direction: DOWN
+          timeout: 20000
+          optional: true
+- assertVisible:
+    id: check-group-button-1
+    enabled: true
+    text: "The other 2 are the same: tick them"
+- tapOn:
+    id: check-group-button-1
+- extendedWaitUntil:
+    visible:
+      id: check-group-line-1
+      text: "3 rows ticked."
+    timeout: 10000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: check-count
+- assertVisible:
+    id: check-count
+    text: "4 ticked, 1 left"
+# leaving asks, with the arrow and with the system Back, and "Stay" keeps every tick
+- tapOn:
+    id: check-back
+- extendedWaitUntil:
+    visible:
+      id: check-leave-title
+      text: "4 ticked values are not saved\\."
+    timeout: 10000
+- tapOn:
+    id: check-leave-stay
+- extendedWaitUntil:
+    notVisible:
+      id: check-leave-title
+    timeout: 10000
+- back
+- extendedWaitUntil:
+    visible:
+      id: check-leave-title
+    timeout: 10000
+- tapOn:
+    id: check-leave-stay
+- extendedWaitUntil:
+    notVisible:
+      id: check-leave-title
+    timeout: 10000
+# one button saves them all; what is left stays on the page
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: check-save
+- assertVisible:
+    id: check-save
+    text: "Save 4 values"
+- tapOn:
+    id: check-save
+- extendedWaitUntil:
+    visible:
+      id: check-saved
+      text: "4 values checked."
+    timeout: 60000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: check-title
+- assertVisible:
+    id: check-title
+    text: "1 value to check"
+# the test the app does not know keeps the name on the paper
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: check-tick-${OWN_ID}
+- tapOn:
+    id: check-tick-${OWN_ID}
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: check-save
+- tapOn:
+    id: check-save
+- extendedWaitUntil:
+    visible:
+      id: check-done
+      text: "All values checked."
+    timeout: 60000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: check-see-report
+- tapOn:
+    id: check-see-report
+- extendedWaitUntil:
+    visible:
+      id: report-title
+    timeout: 30000
+# the report has what was saved: the number that was put right, the name that was kept, and nothing left to check
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: report-value-value-${CHOL_ID}
+- assertVisible:
+    id: report-value-value-${CHOL_ID}
+    text: "187( mg/dL)?"
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: report-value-name-${OWN_ID}
+- assertVisible:
+    id: report-value-name-${OWN_ID}
+    text: "MAGNESIUM.*"
+- assertNotVisible:
+    id: report-check

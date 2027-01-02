@@ -131,7 +131,7 @@ describe('STORY-073 the empty, error and offline states of each tab (mobile)', (
   it('STORY-073 empty Home and Trends say "No results yet"; Home has the disclaimer footer', () => {
     const home = render(<CalmTab tab="home" status="empty" role="owner" />);
     expect(pageText(home)).toContain('No results yet');
-    expect(text(byId(home, 'disclaimer-footer'))).toBe(createI18n({ locale: 'en-IN' }).t('disclaimer.footer'));
+    expect(text(byId(home, 'disclaimer-footer'))).toBe(['look.disclaimer', 'look.readMore'].map((k) => createI18n({ locale: 'en-IN' }).t(k)).join(' '));
     expect(pageText(render(<CalmTab tab="trends" status="empty" role="viewer" />))).toContain('No results yet');
   });
 
@@ -153,7 +153,7 @@ describe('STORY-073 the empty, error and offline states of each tab (mobile)', (
   it('STORY-073 a load failure shows one large "Try again" button (64 dp) and none of the empty-state words', () => {
     for (const tab of ['home', 'reports', 'trends'] as const) {
       const html = render(<CalmTab tab={tab} status="error" role="owner" onRetry={noop} />);
-      const buttons = all(html, (e) => e.tag === 'button');
+      const buttons = all(html, (e) => e.tag === 'button' && e.attrs['data-testid'] !== 'disclaimer-more'); // "Read more" is a link of the footer
       expect(buttons.map(text), tab).toEqual(['Try again']);
       expect(buttons[0]!.attrs['data-testid'], tab).toBe('calm-retry');
       expect(px(css(buttons[0]!)['min-height']), tab).toBeGreaterThanOrEqual(64);

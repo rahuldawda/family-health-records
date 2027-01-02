@@ -1,6 +1,9 @@
-import { Text } from 'react-native';
+import { View } from 'react-native';
+import { useLook } from './look.ts';
+import { Text } from './text.tsx';
 import { useTranslation } from 'react-i18next';
 import { Banner, Body, Button, Chip, Group, NavRow, Screen, Title, useColors, useScale, BackButton } from './kit.tsx';
+import { PersonRow } from './rows.tsx';
 
 export type FamilyRole = 'owner' | 'caregiver' | 'member' | 'viewer';
 export interface FamilyPerson { id: string; name: string; age: number; isYou?: boolean; hasSignIn: boolean; waiting?: boolean; withdrawn?: boolean }
@@ -30,6 +33,7 @@ export function FamilyScreen(p: FamilyScreenProps) {
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();
+  const look = useLook() && !sc.calm;
   const online = p.online ?? true;
   const people = [...p.people.filter((x) => x.isYou), ...p.people.filter((x) => !x.isYou)];
   const owner = p.role === 'owner';
@@ -37,23 +41,30 @@ export function FamilyScreen(p: FamilyScreenProps) {
   const needsOnline = (fn: () => void) => () => { if (online) fn(); };
 
   return (
-    <Screen header={p.onBack ? <BackButton onPress={p.onBack} /> : undefined} footer={canAdd ? (
+    <Screen header={p.onBack ? <BackButton onPress={p.onBack} /> : undefined} footer={canAdd && !look ? (
       <>
         {!online ? <Body muted live>{t('family.needsConnection')}</Body> : null}
         <Button kind="primary" testID="family-add" label={t('family.list.add')} disabled={!online} onPress={needsOnline(p.onAdd)} />
       </>
     ) : undefined}
     >
-      <Title testID="family-title">{t('family.list.title')}</Title>
+      <Title root testID="family-title">{t('family.list.title')}</Title>
       {p.leaveDeclined ? <Banner testID="leave-declined">{t('family.leave.declined')}</Banner> : null}
       {people.length === 1 ? <Body testID="family-empty" muted>{t('family.list.empty')}</Body> : null}
       <Group>
         {people.map((x) => {
           const approve = owner && x.waiting === true;
+          if (look) return (
+            <PersonRow
+              key={x.id} testID={approve ? `family-approve-${x.id}` : `family-person-${x.id}`} name={x.name} you={x.isYou ? t('family.list.you') : undefined} right={x.hasSignIn ? undefined : t('family.list.noPhone')}
+              lines={[{ text: t('family.list.age', { age: x.age }) }, ...(x.withdrawn ? [{ text: t('family.withdraw.chip'), testID: `family-withdrawn-${x.id}` }] : []), ...(x.waiting ? [{ text: t('family.list.waiting'), testID: `family-waiting-${x.id}` }] : [])]}
+              label={[[x.name, x.isYou ? t('family.list.you') : null].filter(Boolean).join(' '), t('family.list.age', { age: x.age }), x.hasSignIn ? null : t('family.list.noPhone'), x.withdrawn ? t('family.withdraw.chip') : null, x.waiting ? t('family.list.waiting') : null].filter(Boolean).join(', ')} onPress={() => (approve ? p.onApprove(x.id) : p.onOpenPerson(x.id))}
+            />
+          );
           return (
             <NavRow key={x.id} testID={approve ? `family-approve-${x.id}` : `family-person-${x.id}`} onPress={() => (approve ? p.onApprove(x.id) : p.onOpenPerson(x.id))}>
-              <Text style={{ color: c.onSurface, fontSize: sc.calm ? sc.heading.fontSize : 18, fontWeight: '500' }}>{[x.name, x.isYou ? t('family.list.you') : null].filter(Boolean).join(' ')}</Text>
-              <Text style={{ color: c.onSurfaceVariant, fontSize: sc.calm ? sc.small.fontSize : 16 }}>{t('family.list.age', { age: x.age })}</Text>
+              <Text style={{ color: c.onSurface, fontSize: sc.calm ? sc.heading.fontSize : sc.body.fontSize, fontWeight: '500' }}>{[x.name, x.isYou ? t('family.list.you') : null].filter(Boolean).join(' ')}</Text>
+              <Text style={{ color: c.onSurfaceVariant, fontSize: sc.small.fontSize }}>{t('family.list.age', { age: x.age })}</Text>
               {x.hasSignIn ? null : <Chip>{t('family.list.noPhone')}</Chip>}
               {x.withdrawn ? <Chip testID={`family-withdrawn-${x.id}`}>{t('family.withdraw.chip')}</Chip> : null}
               {x.waiting ? <Chip testID={`family-waiting-${x.id}`}>{t('family.list.waiting')}</Chip> : null}
@@ -61,6 +72,12 @@ export function FamilyScreen(p: FamilyScreenProps) {
           );
         })}
       </Group>
+      {look && canAdd ? (
+        <View style={{ marginBottom: sc.gap.section }}>
+          {!online ? <Body muted live>{t('family.needsConnection')}</Body> : null}
+          <Button kind="outlined" tight testID="family-add" label={t('family.list.add')} disabled={!online} onPress={needsOnline(p.onAdd)} />
+        </View>
+      ) : null}
       {owner ? (
         <Group>
           <NavRow testID="family-invite" label={t('family.list.invite')} disabled={!online} onPress={needsOnline(p.onInvite)} />

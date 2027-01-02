@@ -26,23 +26,23 @@ const first = async () => {
 beforeEach(() => { h.stored = null; h.sets = []; h.device = 'light'; });
 
 describe('STORY-102 the saved choice (Android)', () => {
-  it.each([['cool', 'light'], ['cool', 'dark'], ['warm', 'light'], ['warm', 'dark']])('STORY-102 AC14 AC16 saved %s %s: the first render uses it, and the system bar icons follow', async (p, m) => {
+  it.each([['green', 'dark', 'green'], ['wine', 'light', 'wine'], ['blue', 'dark', 'blue'], ['graphite', 'light', 'graphite'], ['cool', 'dark', 'green'], ['warm', 'light', 'green']])('STORY-102 AC14 AC16 STORY-132 AC4 saved %s %s: the first render uses it, and the system bar icons follow', async (p, m, shown) => {
     h.stored = JSON.stringify({ palette: p, mode: m });
     h.device = m === 'light' ? 'dark' : 'light';
     const html = await first();
-    expect(css(byId(html, 'probe'))['background-color']).toBe(palettes()[p]![m]!['surface']);
-    expect(css(byId(html, 'probe'))['color']).toBe(palettes()[p]![m]!['primary']);
+    expect(css(byId(html, 'probe'))['background-color']).toBe(palettes()[shown]![m]!['surface']);
+    expect(css(byId(html, 'probe'))['color']).toBe(palettes()[shown]![m]!['primary']);
     expect(byId(html, 'bar')!.attrs['data-style']).toBe(m === 'light' ? 'dark' : 'light');
     expect(h.sets).toEqual([]);
   });
   it('STORY-102 AC6 Same as device follows the device', async () => {
-    h.stored = '{"palette":"warm","mode":"system"}';
+    h.stored = '{"palette":"wine","mode":"system"}';
     h.device = 'dark';
-    expect(css(byId(await first(), 'probe'))['background-color']).toBe(palettes()['warm']!['dark']!['surface']);
+    expect(css(byId(await first(), 'probe'))['background-color']).toBe(palettes()['wine']!['dark']!['surface']);
   });
-  it('STORY-102 AC14 with no provider the colours are Cool and follow the device', () => {
+  it('STORY-102 AC14 with no provider the colours are Green and follow the device', () => {
     h.device = 'dark';
-    expect(css(byId(render(<Probe />), 'probe'))['background-color']).toBe(palettes()['cool']!['dark']!['surface']);
+    expect(css(byId(render(<Probe />), 'probe'))['background-color']).toBe(palettes()['green']!['dark']!['surface']);
   });
   it('STORY-102 AC10 only the provider and the start-up plugin touch the store, so no sign-out or wipe can clear it', async () => {
     await app();

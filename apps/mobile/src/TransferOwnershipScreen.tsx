@@ -1,6 +1,7 @@
+import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { roleNameKey, type RoleWord } from '@fhr/ui';
-import { Banner, Body, Button, RadioRow, Screen, Sheet, Title, BackButton } from './kit.tsx';
+import { roleNameKey, space, type RoleWord } from '@fhr/ui';
+import { Banner, Body, Button, RadioRow, Screen, Sheet, Title, BackButton, useScale } from './kit.tsx';
 import { useMissing } from './missing.ts';
 
 export interface TransferCandidate { id: string; name: string; role: RoleWord }
@@ -27,6 +28,7 @@ export interface TransferOwnershipProps {
 /** FS-10 Transfer ownership (owner). One explicit confirm that names the new owner. */
 export function TransferOwnershipScreen(p: TransferOwnershipProps) {
   const { t } = useTranslation();
+  const { look } = useScale();
   const online = p.online ?? true;
   const status = p.status ?? 'idle';
   const chosen = p.candidates.find((c) => c.id === p.selectedId) ?? null;
@@ -37,7 +39,7 @@ export function TransferOwnershipScreen(p: TransferOwnershipProps) {
 
   if (p.candidates.length === 0) {
     return (
-      <Screen header={p.onBack ? <BackButton onPress={p.onBack} /> : undefined}>
+      <Screen header={p.onBack ? <BackButton onPress={p.onBack} page={p.alone ? undefined : t('family.list.title')} /> : undefined}>
         <Title focus>{t('family.transfer.title')}</Title>
         <Body testID="transfer-empty">{t('family.transfer.empty')}</Body>
         {p.alone ? null : <Button kind="text" testID="transfer-invite-link" label={t('family.list.invite')} onPress={() => p.onInvite?.()} />}
@@ -46,7 +48,7 @@ export function TransferOwnershipScreen(p: TransferOwnershipProps) {
   }
   return (
     <Screen
-      header={p.onBack ? <BackButton onPress={p.onBack} /> : undefined}
+      header={p.onBack ? <BackButton onPress={p.onBack} page={p.alone ? undefined : t('family.list.title')} /> : undefined}
       footer={(
         <>
           {reason ? <Body testID="transfer-reason" muted live>{reason}</Body> : null}
@@ -56,7 +58,7 @@ export function TransferOwnershipScreen(p: TransferOwnershipProps) {
     >
       <Title focus>{t('family.transfer.title')}</Title>
       {p.candidates.map((c, i) => <RadioRow key={c.id} testID={`transfer-option-${c.id}`} title={c.name} meaning={t(roleNameKey[c.role])} checked={c.id === p.selectedId} onPress={() => p.onSelect(c.id)} focusKey={i === 0 ? missing.key('person') : 0} />)}
-      {chosen ? <Body testID="transfer-body">{t('family.transfer.body', { name: chosen.name })}</Body> : null}
+      {chosen ? <View style={look ? { marginTop: space[3] } : null}><Body testID="transfer-body">{t('family.transfer.body', { name: chosen.name })}</Body></View> : null}
       {p.doneName ? <Banner testID="transfer-done">{t('family.transfer.done', { name: p.doneName })}</Banner> : null}
       {status === 'failed' ? <Banner testID="transfer-banner" error>{t('family.nothingChanged')}</Banner> : null}
       {p.confirming && chosen ? (

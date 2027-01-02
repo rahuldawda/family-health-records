@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Notice } from './look/Notice.tsx';
 import { checkDateOfBirth, type DateOfBirthInput } from '@fhr/core';
 import { DateFields } from './DateFields.tsx';
 import { PageTitle } from './Heading.tsx';
+import { PageHead } from './look/PageTop.tsx';
 import { useMissing } from './missing.tsx';
 
 export interface AboutYouScreenProps {
@@ -62,16 +64,16 @@ export function AboutYouScreen(p: AboutYouScreenProps) {
   };
   return (
     <main className="page">
-      <PageTitle testId="about-you-title">{t('family.about.title')}</PageTitle>
+      <PageHead><PageTitle testId="about-you-title">{t('family.about.title')}</PageTitle></PageHead>
       {p.handover ? <p className="note" data-testid="about-handover-hint">{t('family.about.handover')}</p> : null}
       <label className="field-label" htmlFor="about-name-input">{t('family.about.name')}</label>
       <input id="about-name-input" data-testid="about-name" className="field" type="text" autoComplete="name" value={name} aria-describedby={missing.by('[id=about-name-input]')} onChange={(e) => setName(e.target.value)} />
       {missing.at('[id=about-name-input]')}
       <DateFields prefix="about" value={date} onChange={setDate} invalid={invalid} errorId="about-error-text" missing={missing} />
       {showError ? <p id="about-error-text" className="error-text" role="alert" data-testid="about-error">{errorText}</p> : null}
-      {status === 'unsure' ? <p className="banner" role="status" data-testid="about-unsure">{t('family.about.unsure')}</p> : null}
+      {status === 'unsure' ? <Notice live="status" testId="about-unsure">{t('family.about.unsure')}</Notice> : null}
       {reason ? <p id="about-reason-text" className="note" data-testid="about-reason">{reason}</p> : null}
-      {status === 'failed' ? <p className="banner banner-error" role="alert" data-testid="about-banner">{t('family.about.failed')}</p> : null}
+      {status === 'failed' ? <Notice kind="failed" live="alert" testId="about-banner">{t('family.about.failed')}</Notice> : null}
       <button type="button" className="btn btn-primary" data-testid="about-continue" aria-disabled={disabled} aria-describedby={reason ? 'about-reason-text' : undefined} onClick={press}>
         {busy ? t('family.saving') : t('common.continue')}
       </button>

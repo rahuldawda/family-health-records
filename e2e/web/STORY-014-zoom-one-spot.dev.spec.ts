@@ -1,4 +1,5 @@
 // STORY-014 (design sections 140 and 147): the line "Part of the row is hidden" stands under what was read, not among the buttons, so pressing one spot again and again keeps pressing the same button. Synthetic people only.
+import { firstCorrect } from './support/new-look.ts';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { ROWS } from '../support/seed-review-data.ts';
 import { db, requireEnv } from './support/app.ts';
@@ -31,7 +32,7 @@ for (const calm of [false, true]) {
     if (calm) await db().exec(`update public.accounts set ui_mode = 'calm', ui_mode_chosen_at = now() where id = '${w.fam.owner.userId}'`);
     await signInAs(page, 'owner');
     await page.goto(`/reports/${docOf(w, 'A')}`);
-    await page.locator('[data-testid^="report-value-change-"]').first().click();
+    await (await firstCorrect(page)).click();
     const bigger = page.getByTestId('review-crop-bigger');
     const smaller = page.getByTestId('review-crop-smaller');
     await expect(page.locator('html')).toHaveAttribute('data-ui-mode', calm ? 'calm' : 'standard');

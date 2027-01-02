@@ -16,7 +16,7 @@ const { RangeStatus } = await import('../src/RangeStatus.tsx');
 
 const i18n = createI18n({ locale: 'en-IN' }).instance;
 const render = (el: React.ReactElement) => renderToString(<I18nextProvider i18n={i18n}>{el}</I18nextProvider>);
-const draw = (state: string, o: { low?: string | null; high?: string | null } = { low: '0', high: '150' }) => render(<RangeStatus state={state} marker="Triglycerides" value="168" unit="mg/dL" {...o} />);
+const draw = (state: string, o: { low?: string | null; high?: string | null } = { low: '0', high: '150' }) => render(<RangeStatus size="doctor" state={state} marker="Triglycerides" value="168" unit="mg/dL" {...o} />);
 const WORDS = ['High', 'Low', 'In range', 'No range on report', "Can't tell if High or Low"];
 
 describe('STORY-074 AC1 the five states are drawn with an icon, a word and a state', () => {
@@ -42,6 +42,16 @@ describe('STORY-074 AC1 the five states are drawn with an icon, a word and a sta
       expect(idsOf(html).filter((i) => i.startsWith('range-status-icon-'))).toHaveLength(1);
       expect(text(byId(html, 'range-status-word')).length).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('STORY-074 STORY-132 AC6 the status in Standard and in Calm (OD-068); the pill with an icon is Doctor Mode\'s', () => {
+  it.each(['standard', 'calm'] as const)('STORY-074 AC2 STORY-132 AC6 %s: High and Low each have a shape of their own beside the word; the others are their word alone, so none is told by colour only', (size) => {
+    const drawn = RANGE_STATES.map((s) => render(<RangeStatus size={size} state={s} />));
+    expect(Object.fromEntries(RANGE_STATES.map((s, i) => [s, idsOf(drawn[i]!).filter((x) => x.startsWith('range-status-icon-')).length]))).toEqual({ high: 1, low: 1, in_range: 0, no_range: 0, unclear: 0 });
+    expect(drawn.map((h) => text(byId(h, 'range-status-word')))).toEqual(WORDS);
+    const shape = (h: string) => / d="([^"]+)"/.exec(h)?.[1];
+    expect(shape(drawn[RANGE_STATES.indexOf('high')]!)).not.toBe(shape(drawn[RANGE_STATES.indexOf('low')]!));
   });
 });
 

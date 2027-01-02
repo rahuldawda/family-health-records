@@ -29,7 +29,7 @@ describe('STORY-028 Home card with a printed range that decides nothing', () => 
     expect(label).not.toContain('No range on report');
     expect(label).toBe(`LDL cholesterol 182 milligrams per decilitre, report range ${WORDS}, 12 Mar 2026, First result`);
   });
-  it('STORY-028 no range line', () => expect(rangeLineLayout(lineRowOf(cardForRow(unread())!)!, 320, 14)).toBeNull());
+  it('STORY-028 no range line', () => expect(rangeLineLayout(lineRowOf(cardForRow(unread())!)!, 320, 'card')).toBeNull());
   it('STORY-028 the out-of-range list and the latest list hold the same tests as before', () => {
     const s = summary([unread()]);
     expect(s.outAll).toEqual([]);

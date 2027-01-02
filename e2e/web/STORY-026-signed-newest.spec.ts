@@ -1,10 +1,12 @@
 // STORY-026 and STORY-028 (react-developer; docs/design/contracts/SIGNED-VALUES.md): a newer result printed with a sign ("<50") than an old High, in the browser against the real stack:
 // Home, the Trends tab, the test's page and its list; and a test with only signed results. Synthetic people and invented values only. Needs local Supabase and the stand-in.
+import { inCalm, toPoints } from './support/new-look.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { db, requireEnv } from './support/app.ts';
 import { seedFamily, signInAs } from './support/family.ts';
 import { T, expectNoAxe, expectTabState, openPreset, openTrends, pageOverflowsX, textOf } from './support/trends.ts';
 import { trendDataSql, trendId, type SeedValue } from '../support/seed-trends-data.ts';
+import { resize } from './support/viewport.ts';
 
 const NS = 9;
 const value = (key: string, marker: string, original: string, date: string, o: Partial<SeedValue>): SeedValue => ({
@@ -36,6 +38,7 @@ const home = async (page: Page): Promise<void> => {
 };
 
 test('STORY-028 Home shows the newer "<50" as printed, and no longer the older High (web)', async ({ page }) => {
+  await inCalm(db(), fam.owner.userId); // the cards of Calm; what Standard draws is in STORY-133
   await home(page);
   await expect(T(page, 'summary-value-LDL_C')).toHaveText('<50');
   await expect(T(page, 'summary-status-LDL_C-word')).toHaveText('In range');
@@ -49,19 +52,21 @@ test('STORY-026 Trends, the test page and its list count "<50" as the newest and
   await home(page);
   await openTrends(page);
   await expectTabState(page, 'content');
-  await expect(T(page, 'trends-row-latest-LDL_C')).toContainText('<50 mg/dL');
-  await expect(T(page, 'trends-row-last-LDL_C').locator('[aria-hidden="true"]')).toHaveText('14 Mar 2026'); await expect(T(page, 'trends-row-last-LDL_C').locator('.visually-hidden')).toHaveText('Last: 14 Mar 2026');
-  await expect(T(page, 'trends-row-count-LDL_C')).toHaveText('2 results'); await expect(T(page, 'trends-row-count-LDL_C'), 'only for a screen reader').toHaveClass(/visually-hidden/);
-  await expect(T(page, 'trends-row-status-LDL_C-word')).toHaveText('In range');
+  await expect(T(page, 'trends-row-latest-LDL_C')).toHaveText('<50');
+  await expect(T(page, 'trends-row-LDL_C')).toHaveAccessibleName(/under 50 milligrams per decilitre, Report range under 100 mg\/dL, 2 results$/);
+  await expect(T(page, 'trends-row-status-LDL_C')).toHaveText('In range');
 
   await T(page, 'trends-row-LDL_C').click();
+  await expect(T(page, 'trend-title')).toBeVisible();
+  await expect(T(page, 'trend-loading')).toHaveCount(0);
+  await toPoints(page);
   await expect(T(page, 'trend-chart-1')).toBeVisible();
   await expect(T(page, 'trend-newest-1-LDL_C')).toContainText('Newest result: <50 mg/dL on 14 Mar 2026, In range. It is not on the chart.');
   await expect(T(page, 'trend-summary-1')).toContainText('latest <50 mg/dL, In range');
   await expect(T(page, `trend-point-${idOf('old')}`)).toBeVisible();
   await expect(T(page, `trend-point-${idOf('new')}`)).toHaveCount(0);
 
-  await page.setViewportSize({ width: 320, height: 720 });
+  await resize(page, { width: 320, height: 720 });
   await expect(T(page, 'trend-newest-1-LDL_C')).toBeVisible();
   expect(await pageOverflowsX(page)).toBe(false);
   await expectNoAxe(page, 'the chart with a newer signed result');
@@ -79,10 +84,10 @@ test('STORY-026 a test with only signed results says why there is no chart and s
   await home(page);
   await openTrends(page);
   await expectTabState(page, 'content');
-  await expect(T(page, 'trends-row-status-HDL_C-word')).toHaveText("Can't tell if High or Low");
+  await expect(T(page, 'trends-row-status-HDL_C')).toHaveText('Not sure, see the report');
   await T(page, 'trends-row-HDL_C').click();
   await expect(T(page, 'trend-nochart-1')).toHaveText("These results can't be drawn on a chart. Here they are as a list.");
-  await expect(T(page, `trend-row-${idOf('only')}`)).toBeVisible();
+  await expect(T(page, `trend-result-${idOf('only')}`)).toBeVisible();
   for (const id of ['trend-chart-1', 'trend-axis-unit-1', 'trend-legend-1', 'trend-key-1', 'trend-list-toggle-1']) await expect(T(page, id), id).toHaveCount(0);
   await expectNoAxe(page, 'a test with only signed results');
 });

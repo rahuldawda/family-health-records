@@ -1,4 +1,5 @@
 // STORY-015 (S5-B10, SEC-B10-10 and SEC-B10-11): what the page view leaves in the address, title, history and browser storage, and what a hostile PDF can do in it. Developer spec. Synthetic people only.
+import { seeButton } from './support/new-look.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { db, requireEnv } from './support/app.ts';
 import { signInAs } from './support/family.ts';
@@ -37,7 +38,7 @@ test('STORY-015 SEC-B10-10: ids only in the address, no name in the title, and n
   await signInAs(page, 'owner');
   await page.goto(`/reports/${docOf(w, 'A')}`);
   const row = idOf(w, 'GLU');
-  await T(page, `report-value-see-${row}`).click();
+  await (await seeButton(page, row)).click();
   await expect(T(page, 'page-highlight')).toBeVisible(PICTURE);
   expect(new URL(page.url()).pathname + new URL(page.url()).search).toBe(`/reports/${docOf(w, 'A')}/page/2?row=${row}`);
   expect(await page.title()).toMatch(/^Page 2 of 2 - /);

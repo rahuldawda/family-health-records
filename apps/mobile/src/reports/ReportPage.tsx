@@ -8,7 +8,9 @@ import { DocumentUpdateApp } from '../DocumentUpdateApp.tsx';
 import { BackButton, Body, Button, Screen, Title, useScale } from '../kit.tsx';
 import { SignButton, SpokenLine } from '../signs.tsx';
 import { PageImage, type PageHighlight } from '../pages/PageImage.tsx';
+import { StatusChip } from '../RangeStatus.tsx';
 import { Pill } from './Pill.tsx';
+import { LoadState } from '../LoadState.tsx';
 
 export type PageState = { k: 'loading' } | { k: 'ready'; uri: string; privateDir: string } | { k: 'error' | 'offline' | 'limit' | 'gone' | 'update' };
 
@@ -19,7 +21,7 @@ export interface ReportPageProps {
   /** The report line's parts (the type word as shown), or null while the report is read. */
   report: { typeWord: string; isLab: boolean; date: string | null; person: string } | null;
   /** The row asked for, when the value is one of this report's: its page and box. A value with no box has `box: null`. */
-  row: { name: string; pageNo: number; box: PageHighlight | null } | null;
+  row: { name: string; pageNo: number; box: PageHighlight | null; /** A person added it: the app did not read it from this page. */ typed?: boolean } | null;
   state: PageState;
   zoom: number;
   onBack: () => void;
@@ -69,6 +71,7 @@ export function ReportPage(p: ReportPageProps) {
       {p.report ? <Body testID="report-page-report">{p.report.date ? t('reports.page.report', { type: p.report.typeWord, date: p.report.date, name: p.report.person }) : t('reports.page.reportUndated', { type: p.report.typeWord, name: p.report.person })}</Body> : null}
       {onRowPage && box ? <Pill icon={'\u25CE'} testID="report-page-row">{t('reports.page.row', { test: p.row!.name })}</Pill> : null}
       {onRowPage && !box ? <Body testID="report-page-nobox">{t('reports.page.nobox')}</Body> : null}
+      {onRowPage && p.row!.typed ? <StatusChip kind="typed" size={sc.calm ? 'calm' : 'standard'} testId="report-page" /> : null}
       <View style={group}>
         <SignButton sign="bigger" name={t('review.crop.bigger')} testID="report-page-bigger" disabled={p.zoom >= ZOOM_STEPS.length - 1} onPress={() => { pressed.current = true; p.onZoom(1); }} />
         <SignButton sign="smaller" name={t('review.crop.smaller')} testID="report-page-smaller" disabled={p.zoom <= 0} onPress={() => { pressed.current = true; p.onZoom(-1); }} />
@@ -90,11 +93,12 @@ export function ReportPage(p: ReportPageProps) {
           </ScrollView>
         </View>
       ) : null}
-      {p.state.k === 'error' ? <View accessibilityRole="alert"><Body testID="report-page-error">{t('reports.page.failed')}</Body></View> : null}
-      {p.state.k === 'offline' ? <View testID="report-page-offline" accessibilityLiveRegion="polite"><Body>{t('family.needsConnection')}</Body></View> : null}
+      {sc.look && (p.state.k === 'error' || p.state.k === 'offline') ? <LoadState offline={p.state.k === 'offline'} testID={p.state.k === 'offline' ? 'report-page-offline' : undefined} words={p.state.k === 'error' ? t('reports.page.failed') : undefined} wordsTestID={p.state.k === 'error' ? 'report-page-error' : undefined} retryTestID="report-page-retry" onRetry={p.onRetry} /> : null}
+      {!sc.look && p.state.k === 'error' ? <View accessibilityRole="alert"><Body testID="report-page-error">{t('reports.page.failed')}</Body></View> : null}
+      {!sc.look && p.state.k === 'offline' ? <View testID="report-page-offline" accessibilityLiveRegion="polite"><Body>{t('family.needsConnection')}</Body></View> : null}
       {p.state.k === 'limit' ? <View accessibilityRole="alert"><Body testID="report-page-limit">{t('reports.report.openLimit')}</Body></View> : null}
       {p.state.k === 'gone' ? <Body testID="report-page-gone">{t('reports.report.gone')}</Body> : null}
-      {p.state.k === 'error' || p.state.k === 'offline' ? <Button kind="primary" testID="report-page-retry" label={t('common.tryAgain')} onPress={p.onRetry} /> : null}
+      {!sc.look && (p.state.k === 'error' || p.state.k === 'offline') ? <Button kind="primary" testID="report-page-retry" label={t('common.tryAgain')} onPress={p.onRetry} /> : null}
       {footer}
     </Screen>
   );

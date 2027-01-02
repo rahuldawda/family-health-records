@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from './text.tsx';
 import { useTranslation } from 'react-i18next';
 import { formatDate } from '@fhr/i18n';
-import { type } from '@fhr/ui';
 import { Body, Button, Screen, Title, useColors, BackButton } from './kit.tsx';
 import { QR_LIGHT } from './QrCode.tsx';
+import { asText, useRegular } from './regular-sizes.tsx';
 
 export interface InviteReadyScreenProps {
   /** Labelled Back, for a screen that is not a tab root. */
@@ -36,7 +37,7 @@ export function InviteReadyScreen(p: InviteReadyScreenProps) {
     >
       <Title focus>{t('signin.ready.title')}</Title>
       <View testID="invite-qr" accessibilityRole="image" accessibilityLabel={t('signin.ready.qrAlt')} style={{ alignSelf: 'center', minWidth: 240, minHeight: 240, padding: 16, backgroundColor: QR_LIGHT, marginBottom: 16 }}>{p.renderQr(p.link)}</View>
-      <Text testID="invite-link" selectable style={{ color: c.onSurface, fontSize: type.bodySmall.size, lineHeight: type.bodySmall.lineHeight, marginBottom: 16 }}>{p.link}</Text>
+      <Text testID="invite-link" selectable style={{ color: c.onSurface, ...asText(useRegular().type.bodySmall), marginBottom: 16 }}>{p.link}</Text>
       <Body testID="invite-expires">{t('signin.ready.worksUntil', { date: formatDate(p.expiresOn) })}</Body>
     </Screen>
   );

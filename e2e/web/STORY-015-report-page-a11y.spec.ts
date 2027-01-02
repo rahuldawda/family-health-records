@@ -1,5 +1,6 @@
 // STORY-015 AC3 and AC7 (S5-B10): the values of a report and the page view: axe, 320 px, text at 200%, target sizes and nothing running off the side. Developer spec. Synthetic people only.
 // With SHOTS=<folder> it also saves screenshots for the design check (synthetic data only).
+import { least, seeButton } from './support/new-look.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { db, expectNoAxeViolations, requireEnv } from './support/app.ts';
 import { signInAs } from './support/family.ts';
@@ -7,10 +8,10 @@ import { T, docOf, idOf, seedReviewWorld } from './support/review.ts';
 import { expectTabState, openDetails, openTest, openTrends } from './support/trends.ts';
 
 const shot = async (page: Page, name: string): Promise<void> => { if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}.png`, fullPage: true }); };
-/** Nothing makes the window scroll sideways (the page picture scrolls inside its own box), and every button is tall enough. */
+/** Nothing makes the window scroll sideways (the page picture scrolls inside its own box), and every button is tall enough: 48 px on a phone, 36 for a mouse. */
 async function fits(page: Page, calm: boolean, scope: string, where: string): Promise<void> {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `sideways scroll ${where}`).toBeLessThanOrEqual(0);
-  const small = await page.locator(`${scope} button`).evaluateAll((els, min) => els.filter((e) => e.getClientRects().length && e.getBoundingClientRect().height < min - 0.5).map((e) => e.getAttribute('data-testid') ?? e.tagName), calm ? 64 : 48);
+  const small = await page.locator(`${scope} button`).evaluateAll((els, min) => els.filter((e) => e.getClientRects().length && e.getBoundingClientRect().height < min - 0.5).map((e) => e.getAttribute('data-testid') ?? e.tagName), calm ? 64 : least(page.viewportSize()!.width));
   expect(small, `targets ${where}`).toEqual([]);
   const cut = await page.locator(`${scope} button, ${scope} h1, ${scope} h2`).evaluateAll((els) => els.filter((e) => e.getClientRects().length && e.scrollWidth > e.clientWidth + 1).map((e) => e.getAttribute('data-testid') ?? e.tagName));
   expect(cut, `cut words ${where}`).toEqual([]);
@@ -31,9 +32,9 @@ for (const calm of [false, true]) {
         await expect(T(page, 'report-values')).toBeVisible();
         if (percent === 200) await bigText(page);
         await expectNoAxeViolations(page, `report ${at}`);
-        await fits(page, calm, '.report-values-section', `report ${at}`);
+        await fits(page, calm, calm ? '.report-values-section' : '[data-testid="report-values"]', `report ${at}`);
         await shot(page, `${calm ? 'calm' : 'standard'}-${width}-${percent}-values`);
-        await T(page, `report-value-see-${idOf(w, 'GLU')}`).click();
+        await (await seeButton(page, idOf(w, 'GLU'))).click();
         await expect(T(page, 'page-highlight')).toBeVisible();
         if (percent === 200) await bigText(page);
         await expectNoAxeViolations(page, `page view ${at}`);

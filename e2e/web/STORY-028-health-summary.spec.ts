@@ -7,6 +7,8 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
+import { grouped, homeGroups } from '../../packages/core/src/insights/home-groups.ts';
+import { inCalm } from './support/new-look.ts';
 import { db, requireEnv } from './support/app.ts';
 import { beginSignIn, tabTo, type Family } from './support/family.ts';
 import { color } from '../../packages/ui/src/tokens.ts';
@@ -16,6 +18,7 @@ import { DATA, CANARY, NAMES, NS, SUMMARY_CONFIG, nameOf, nonKey, summaryId } fr
 import {
   TRENDS_BUILT, T, cardIds, cardsOf, dropChartReads, expectSummaryAxeClean, expectSummaryState, failChartReads, holdChartReads, oracle, rgb, seedSummaryWorld, shortDate, textOf, tokenColor, tokenSize, watchApi, type World,
 } from './support/summary.ts';
+import { resize } from './support/viewport.ts';
 
 let w: World;
 const fam = (): Family => w.fam;
@@ -34,6 +37,7 @@ const mainPerson = () => ({ id: w.main, name: fam().owner.name });
 // ------------------------------------------------------------------------------------------------------------------------------------------------ AC-1, AC-4: the cards
 test('STORY-028 AC-1 the owner\'s Home shows a card per key marker with the latest value, unit, date and range read from the seed, in config order; Out of range is first and holds the High potassium', async ({ page }) => {
   w = await seedSummaryWorld(db());
+  await inCalm(db(), fam().owner.userId); // STORY-133: the cards are in Calm
   await open(page, 'owner');
   const s = oracle('main');
   expect(s.outAll.length, 'the seed has out-of-range cards').toBeGreaterThanOrEqual(3);
@@ -60,6 +64,7 @@ test('STORY-028 AC-1 the owner\'s Home shows a card per key marker with the late
 
 test('STORY-028 AC-4 a High potassium (a numeric core marker that is not a key marker) is a card under Out of range and never under Latest results; a test is in exactly one section', async ({ page }) => {
   w = await seedSummaryWorld(db());
+  await inCalm(db(), fam().owner.userId); // STORY-133: the cards are in Calm
   await open(page, 'owner');
   expect(SUMMARY_CONFIG.keyMarkers).not.toContain('K');
   await expect(T(page, 'summary-out').getByTestId('summary-card-K')).toHaveCount(1);
@@ -74,12 +79,13 @@ test('STORY-028 AC-4 a High potassium (a numeric core marker that is not a key m
 
 test('STORY-028 AC-4 the status colour comes from a token: the computed colour of the word equals the token for High and for Low, they differ, and the word and the icon are there too', async ({ page }) => {
   w = await seedSummaryWorld(db());
+  await inCalm(db(), fam().owner.userId); // STORY-133: the cards are in Calm
   await open(page, 'owner');
-  // STORY-106 AC1: the word is in the status onContainer on the status container; the icon is in the status fg
+  // the word and its sign are in the colour of the status, on the card (components.md section 4; OD-068)
   const drawn = (code: string) => T(page, `summary-status-${code}-word`).evaluate((e) => {
     const pill = e.closest('.range-status')!;
     const word = getComputedStyle(e).color;
-    const fill = getComputedStyle(pill).backgroundColor;
+    const fill = getComputedStyle(pill.closest('.summary-panel')!).backgroundColor;
     const light = (c: string) => c.match(/[\d.]+/g)!.slice(0, 3).map((v) => { const x = Number(v) / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }).reduce((sum, x, i) => sum + x * [0.2126, 0.7152, 0.0722][i]!, 0);
     const [a, b] = [light(word), light(fill)];
     return { word, fill, icon: getComputedStyle(pill.querySelector('svg')!).color, contrast: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) };
@@ -87,10 +93,10 @@ test('STORY-028 AC-4 the status colour comes from a token: the computed colour o
   const high = await drawn('K');
   const low = await drawn('HDL_C');
   for (const [got, role] of [[high, 'statusHigh'], [low, 'statusLow']] as const) {
-    expect(got.word, role).toBe(rgb(color.light[`${role}OnContainer`]));
-    expect(got.fill, role).toBe(rgb(color.light[`${role}Container`]));
+    expect(got.word, role).toBe(tokenColor(role));
+    expect(got.fill, role).toBe(rgb(color.light.surfaceContainer));
     expect(got.icon, role).toBe(tokenColor(role));
-    expect(got.contrast, `${role} word on its pill`).toBeGreaterThanOrEqual(8.5);
+    expect(got.contrast, `${role} word on the card`).toBeGreaterThanOrEqual(4.5);
   }
   expect(high.word).not.toBe(low.word);
   expect(high.icon).not.toBe(low.icon);
@@ -101,6 +107,7 @@ test('STORY-028 AC-4 the status colour comes from a token: the computed colour o
 // ------------------------------------------------------------------------------------------------------------------------------------------------ AC-2, AC-3
 test('STORY-028 AC-2 AC-3 latest 130 and previous 145 mg/dL reads "Down 15 mg/dL since 10 Jan 2026" with a down icon; 6.9 then 7.2 reads "Up 0.3 % since 14 Jun 2025"; a single value reads "First result" with no icon; nothing says better or worse', async ({ page }) => {
   w = await seedSummaryWorld(db(), { with: ['change'] });
+  await inCalm(db(), fam().owner.userId); // STORY-133: the cards are in Calm
   await open(page, 'owner', { id: w.people.change!, name: NAMES.change });
   await expect(T(page, 'summary-change-LDL_C')).toHaveText('Down 15 mg/dL since 10 Jan 2026');
   await expect(T(page, 'summary-change-LDL_C-icon-trending_down')).toBeVisible();
@@ -117,6 +124,7 @@ test('STORY-028 AC-2 AC-3 latest 130 and previous 145 mg/dL reads "Down 15 mg/dL
 
 test('STORY-028 AC-1 a value reported in mmol/L shows the display-unit number and "Reported as 3.7 mmol/L" and the converted range wording; the earlier value in mg/dL has the change computed in mg/dL', async ({ page }) => {
   w = await seedSummaryWorld(db(), { with: ['converted'] });
+  await inCalm(db(), fam().owner.userId); // STORY-133: the cards are in Calm
   await open(page, 'owner', { id: w.people.converted!, name: NAMES.converted });
   const c = cardsOf(oracle('converted')).find((x) => x.code === 'LDL_C')!;
   await expect(T(page, 'summary-value-LDL_C')).toHaveText(c.valueText);
@@ -128,6 +136,7 @@ test('STORY-028 AC-1 a value reported in mmol/L shows the display-unit number an
 
 test('STORY-028 AC-7 an auto_accepted latest value shows the "Unverified" chip and a value whose report was deleted shows the "Source deleted" chip; a confirmed one shows neither', async ({ page }) => {
   w = await seedSummaryWorld(db(), { with: ['marks'] });
+  await inCalm(db(), fam().owner.userId); // STORY-133: the cards are in Calm
   await open(page, 'owner', { id: w.people.marks!, name: NAMES.marks });
   await expect(T(page, 'summary-unverified-HDL_C')).toContainText('Unverified');
   await expect(T(page, 'summary-deleted-TG')).toContainText('Source deleted');
@@ -155,7 +164,6 @@ test('STORY-028 AC-7 a person whose values are all waiting shows the waiting pan
   await expect(T(page, 'summary-card-LDL_C')).toBeVisible();
   await expect(T(page, 'summary-out-none')).toBeVisible();
   await expect(T(page, 'review-card-count')).toHaveText('2 values to check');
-  await expect(T(page, 'summary-waiting-more')).toHaveText('2 more to check');
 });
 
 test('STORY-028 AC-7 the owner\'s own pending value (TG) is never drawn as a card and is counted on the Values to check card', async ({ page }) => {
@@ -163,7 +171,7 @@ test('STORY-028 AC-7 the owner\'s own pending value (TG) is never drawn as a car
   await open(page, 'owner');
   await expect(T(page, 'summary-card-TG')).toHaveCount(0);
   await expect(T(page, 'review-card-count')).toHaveText('1 value to check');
-  await expect(T(page, 'review-card-check')).toHaveText('Check it');
+  await expect(T(page, 'review-card-check')).toHaveText('1 value to check'); // one button in the top line (STORY-133)
   await expect(T(page, 'summary-waiting-more')).toHaveCount(0);
   expect(await textOf(T(page, 'summary'))).not.toContain('168');
 });
@@ -257,7 +265,7 @@ test('STORY-028 switching the Home person: the button shows the new name at once
   expect(await textOf(T(page, 'summary'))).not.toContain('Potassium');
   gate.release();
   await expectSummaryState(page, 'content');
-  await expect(T(page, `summary-value-${CANARY.marker}`)).toHaveText(CANARY.text);
+  await expect(T(page, `summary-value-${CANARY.marker}`)).toHaveText(grouped(CANARY.text));
   await expect(T(page, 'summary-card-K')).toHaveCount(0);
   await openSheet(page); await pickPerson(page, w.main, fam().owner.name);
   await expectSummaryState(page, 'content');
@@ -281,9 +289,9 @@ for (const role of ['owner', 'caregiver', 'member', 'viewer'] as const) {
   test(`STORY-028 no permission difference: the ${role} sees the same cards for the same person (web)`, async ({ page }) => {
     w = await seedSummaryWorld(db());
     await open(page, role, role === 'owner' ? undefined : mainPerson());
-    const s = oracle('main');
-    expect(await cardIds(page, 'summary-out')).toEqual(s.out.map((c) => c.code));
-    expect(await cardIds(page, 'summary-latest')).toEqual(s.latest.map((c) => c.code));
+    const g = homeGroups(oracle('main')); // every test that is High or Low, then every one in range (STORY-133)
+    expect(await cardIds(page, 'summary-out')).toEqual(g.out.map((r) => r.card.code));
+    expect((await cardIds(page, 'summary-latest')).sort()).toEqual(g.inRange.map((r) => r.card.code).sort());
     await expect(T(page, 'summary-waiting-check')).toHaveCount(0);
     if (role === 'owner' || role === 'caregiver') {
       await expect(T(page, 'review-card-count')).toHaveText('1 value to check');
@@ -295,7 +303,7 @@ for (const role of ['owner', 'caregiver', 'member', 'viewer'] as const) {
   });
 }
 
-test('STORY-028 AC-7 when the Values to check card cannot be read, the summary still says that a value waits (web)', async ({ page }) => {
+test('STORY-028 AC-7 when neither the results nor the count can be read, Home says it once, and "Try again" brings both (web)', async ({ page }) => {
   w = await seedSummaryWorld(db());
   // the summary and the card send the same request: fail it for both, then let the summary alone read again
   let fail = true;
@@ -303,17 +311,18 @@ test('STORY-028 AC-7 when the Values to check card cannot be read, the summary s
   await beginSignIn(page, 'owner');
   await expect(T(page, 'home-title')).toBeVisible();
   await expectSummaryState(page, 'error');
-  await expect(T(page, 'review-card-error')).toBeVisible();
+  await expect(T(page, 'review-card-error')).toHaveCount(0);
   fail = false;
   await T(page, 'summary-retry').click();
   await expectSummaryState(page, 'content');
-  await expect(T(page, 'review-card-error')).toBeVisible();
-  await expect(T(page, 'summary-waiting-more')).toHaveText('1 more to check');
+  await expect(T(page, 'review-card-check')).toHaveText('1 value to check');
+  await expect(T(page, 'summary-waiting-more'), 'the number is said once').toHaveCount(0);
 });
 
 // ------------------------------------------------------------------------------------------------------------------------------------------------ caps and Show all
 test('STORY-028 over the caps: five out-of-range and six latest cards show with "Show all 7 out of range" and "Show all 8"; pressing Show all adds the rest in place, removes the button, moves focus to the first added card, and changes no address', async ({ page }) => {
   w = await seedSummaryWorld(db(), { with: ['many'] });
+  await inCalm(db(), fam().owner.userId); // STORY-133: the cards are in Calm
   await open(page, 'owner', { id: w.people.many!, name: NAMES.many });
   const s = oracle('many');
   expect(s.outAll.length).toBe(7);
@@ -346,6 +355,7 @@ test('STORY-028 within the caps there is no Show all button (the owner\'s seed h
 test('STORY-028 pressing a card opens that test\'s trend (TR-2) for this person; Back returns to Home with focus on the same card; the card has its own "See on report"', async ({ page }) => {
   test.skip(!TRENDS_BUILT, 'S5-B7 (Trends) is not in this tree: the card is plain text, not a dead link (contract question 6). Re-run after S5-B7 merges; tracked in the S5-B8 PR.');
   w = await seedSummaryWorld(db(), { with: ['change'] });
+  await inCalm(db(), fam().owner.userId); // STORY-133: the cards are in Calm
   await open(page, 'owner', { id: w.people.change!, name: NAMES.change });
   await expect(T(page, 'summary-see-LDL_C')).toHaveText('See on report');
   await T(page, 'summary-card-LDL_C').click();
@@ -386,7 +396,7 @@ for (const z of ZOOMED) {
     }
     const m = await page.evaluate(() => ({ scrollW: document.documentElement.scrollWidth, clientW: document.documentElement.clientWidth }));
     expect(m.scrollW, 'horizontal scrolling').toBeLessThanOrEqual(m.clientW);
-    const cut = await T(page, 'summary').evaluate((root) => [...root.querySelectorAll('*')].filter((e) => { const cs = getComputedStyle(e); return cs.textOverflow === 'ellipsis' || (cs.whiteSpace === 'nowrap' && e.scrollWidth > e.clientWidth + 1); }).length);
+    const cut = await T(page, 'summary').evaluate((root) => [...root.querySelectorAll('*')].filter((e) => { if (e.closest('.visually-hidden')) return false; /* read, not seen */ const cs = getComputedStyle(e); return cs.textOverflow === 'ellipsis' || (cs.whiteSpace === 'nowrap' && e.scrollWidth > e.clientWidth + 1); }).length);
     expect(cut, 'text cut with an ellipsis or a no-wrap overflow').toBe(0);
     const lefts = await T(page, 'summary-out').locator('[data-testid^="summary-card-"]').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().left)));
     expect(new Set(lefts).size, 'one column at 200 percent').toBe(1);
@@ -403,37 +413,40 @@ for (const look of ['standard', 'calm'] as const) {
       await page.setViewportSize({ width: 1280, height: 900 });
       await open(page, 'owner', { id: w.people.many!, name: NAMES.many });
       for (const width of [1280, 768, 360]) {
-        await page.setViewportSize({ width, height: 900 });
+        await resize(page, { width, height: 900 });
         await expectSummaryAxeClean(page, `${look} ${scheme} ${width}`);
       }
-      await T(page, 'summary-out-more').click();
-      await expectSummaryAxeClean(page, `${look} ${scheme} expanded`);
+      if (look === 'calm') { await T(page, 'summary-out-more').click(); await expectSummaryAxeClean(page, `${look} ${scheme} expanded`); } // Standard shows every row (STORY-133)
     });
   }
 }
 
-test('STORY-028 AC-6 layout: 360 one column, 768 two columns of cards, 1280 two columns of cards in the left part (Chromium only)', async ({ page, browserName }) => {
+test('STORY-028 AC-6 layout: 360 one column, 768 two columns of cards, 1280 three columns of small rows (Chromium only)', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'layout geometry runs in Chromium only');
   w = await seedSummaryWorld(db(), { with: ['many'] });
   await open(page, 'owner', { id: w.people.many!, name: NAMES.many });
   const lefts = async () => T(page, 'summary-latest').locator('[data-testid^="summary-card-"]').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().left)));
   await page.setViewportSize({ width: 360, height: 900 });
+  await expect.poll(async () => new Set(await lefts()).size, 'the page has answered the new width').toBe(1);
   expect(new Set(await lefts()).size).toBe(1);
   await page.setViewportSize({ width: 768, height: 900 });
+  await expect.poll(async () => new Set(await lefts()).size, 'the page has answered the new width').toBe(2);
   expect(new Set(await lefts()).size).toBe(2);
   await page.setViewportSize({ width: 1280, height: 900 });
-  expect(new Set(await lefts()).size).toBe(2);
+  await expect.poll(async () => new Set(await lefts()).size, 'the page has answered the new width').toBe(3);
+  expect(new Set(await lefts()).size).toBe(3);
   const main = await T(page, 'summary-out').boundingBox();
   expect(main!.width, 'the summary does not fill the window at 1280 (regions 5 to 7 sit beside it)').toBeLessThan(1280 * 0.8);
 });
 
 // ------------------------------------------------------------------------------------------------------------------------------------------------ Calm, keyboard, targets, forced colours
-test('STORY-028 Standard Home sizes: the value is the Standard value token (36, weight 700), read from the tokens (Chromium only)', async ({ page, browserName }) => {
+test('STORY-028 STORY-133 Standard Home sizes: the value of a row and the large value of the chosen one are in the sizes of the look (Chromium only)', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'sizes are read from computed style in Chromium only');
   w = await seedSummaryWorld(db());
   await open(page, 'owner');
-  const std = await T(page, 'summary-value-K').evaluate((e) => ({ size: getComputedStyle(e).fontSize, weight: getComputedStyle(e).fontWeight }));
-  expect(std).toEqual({ size: `${tokenSize.standard.value.size}px`, weight: String(tokenSize.standard.value.weight) });
+  const of = (id: string) => T(page, id).evaluate((e) => ({ size: getComputedStyle(e).fontSize, weight: getComputedStyle(e).fontWeight }));
+  expect(await of('summary-value-K')).toEqual({ size: '24px', weight: '400' });
+  expect(await of('summary-panel-value')).toEqual({ size: '56px', weight: '400' });
 });
 test('STORY-028 Calm Home: the same sections and ids, the Calm value size (44), Show all at least 64 tall, a card at least 96 tall (Chromium only)', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'sizes are read from computed style in Chromium only');
@@ -448,18 +461,19 @@ test('STORY-028 Calm Home: the same sections and ids, the Calm value size (44), 
   expect(await cardIds(page, 'summary-out')).toEqual(oracle('many').out.map((c) => c.code));
   await expect(T(page, 'summary-out-title')).toHaveText('Out of range');
 });
-test('STORY-028 Standard Home targets: Show all at least 56 tall, a card at least 48 tall (Chromium only)', async ({ page, browserName }) => {
+test('STORY-028 STORY-133 Standard Home targets: a row at least 44 tall for a mouse and 48 on a phone (Chromium only)', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'targets are read by bounding box in Chromium only');
   w = await seedSummaryWorld(db(), { with: ['many'] });
   await open(page, 'owner', { id: w.people.many!, name: NAMES.many });
-  expect((await T(page, 'summary-out-more').boundingBox())!.height).toBeGreaterThanOrEqual(56);
-  expect((await T(page, 'summary-latest-more').boundingBox())!.height).toBeGreaterThanOrEqual(56);
-  const first = (await cardIds(page, 'summary-out'))[0]!;
-  expect((await T(page, `summary-card-${first}`).boundingBox())!.height).toBeGreaterThanOrEqual(48);
+  for (const width of [1280, 360]) {
+    await resize(page, { width, height: 900 });
+    for (const id of await cardIds(page, 'summary-out')) expect((await T(page, `summary-card-${id}`).boundingBox())!.height, `${id} ${width}`).toBeGreaterThanOrEqual(width === 360 ? 48 : 44);
+  }
 });
 
 test('STORY-028 keyboard: Tab reaches each card and its "See on report" exactly once, then Show all, in page order; headings are not Tab stops', async ({ page }) => {
   w = await seedSummaryWorld(db(), { with: ['many'] });
+  await inCalm(db(), fam().owner.userId); // STORY-133: the cards are in Calm
   await open(page, 'owner', { id: w.people.many!, name: NAMES.many });
   const s = oracle('many');
   const want = [...s.out.flatMap((c) => [...(TRENDS_BUILT ? [`summary-card-${c.code}`] : []), `summary-see-${c.code}`]), 'summary-out-more', ...s.latest.flatMap((c) => [...(TRENDS_BUILT ? [`summary-card-${c.code}`] : []), `summary-see-${c.code}`]), 'summary-latest-more'];
@@ -478,6 +492,7 @@ test('STORY-028 forced colours: the status icon and word stay visible on every c
   test.skip(browserName !== 'chromium', 'forced-colors emulation is Chromium only');
   w = await seedSummaryWorld(db());
   await page.emulateMedia({ forcedColors: 'active' });
+  await inCalm(db(), fam().owner.userId); // STORY-133: the cards are in Calm
   await open(page, 'owner');
   for (const c of cardsOf(oracle('main'))) {
     await expect(T(page, `summary-status-${c.code}-word`)).toBeVisible();
@@ -517,6 +532,7 @@ test('STORY-028 privacy: every request that holds values is POST rpc/chart_value
 
 test('STORY-028 the config the page uses is the repo\'s: the key list on the page is a subset of summary-config.json in that order (no second list in the bundle)', async ({ page }) => {
   w = await seedSummaryWorld(db());
+  await inCalm(db(), fam().owner.userId); // STORY-133: the cards are in Calm
   await open(page, 'owner');
   const onPage = await cardIds(page, 'summary-latest');
   const cfg = (JSON.parse(readFileSync(resolve(import.meta.dirname, '../../packages/core/src/insights/summary-config.json'), 'utf8')) as { keyMarkers: string[] }).keyMarkers;

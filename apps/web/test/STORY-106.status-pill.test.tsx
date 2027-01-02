@@ -12,10 +12,10 @@ const STATES = [['high', 'high', 'High'], ['low', 'low', 'Low'], ['in_range', 'i
 const pill = () => ({ ...declsOf('.range-status'), ...declsOf('.range-chip') });
 
 describe('STORY-106 status pill', () => {
-  it('STORY-106 AC1 shape and words: radius.full, 16 px weight 700, padding 4 x 12', () => {
+  it('STORY-106 AC1 shape and words: radius.full, 12 px weight 700, padding 4 x 12', () => {
     const d = declsOf('.range-status');
     expect(px(d['border-radius'])).toBe('999px');
-    expect(d['font-size']).toBe('var(--type-body-small-size)');
+    expect(d['font-size']).toBe('var(--type-caption-size)');
     expect(d['font-weight']).toBe('700');
     expect(px(d['padding'])).toBe('4px 12px');
     expect(pill()['text-overflow']).toBeUndefined();

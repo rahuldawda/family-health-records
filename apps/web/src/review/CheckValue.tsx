@@ -1,3 +1,4 @@
+import { InfoSign } from '../look/InfoSign.tsx';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ReviewState, ReviewStore, ReviewValue } from '@fhr/core';
@@ -40,7 +41,7 @@ export function CheckValue(p: CheckProps) {
               <button type="button" className="btn btn-outlined review-no" data-testid="review-no" aria-disabled={blocked || undefined} onClick={act(() => setChanging(true))}>{t('review.check.changeIt')}</button>
             </div>
           </>
-        ) : <div className="review-readonly-row"><span aria-hidden="true">{t('common.iconInfo')}</span><p className="note review-readonly" data-testid="review-readonly">{t('review.onlyThese', { name: p.forName })}</p></div>}
+        ) : <div className="review-readonly-row"><InfoSign /><p className="note review-readonly" data-testid="review-readonly">{t('review.onlyThese', { name: p.forName })}</p></div>}
         {/* straight under the answers, before "More" (design section 159); one place with and without answers, so it stays on the screen when they go */}
         {changing ? null : <SaveNotices state={p.state} store={p.store} online={p.online || !may} />}
         {may ? (

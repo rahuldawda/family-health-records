@@ -37,7 +37,7 @@ describe('STORY-073 AC1 three tabs, in words, with icons (web)', () => {
     }
   });
 
-  it('STORY-073 AC1 no fourth tab, no More, no drawer, no menu button, no floating button', () => {
+  it('STORY-073 AC1 on a phone: no fourth tab, no More, no drawer, no menu button, no floating button', () => {
     const html = shell();
     expect(pageText(html)).not.toMatch(/\bMore\b|drawer|menu/i);
     expect(all(html, (e) => e.attrs['aria-haspopup'] !== undefined || e.attrs['aria-expanded'] !== undefined)).toHaveLength(0);
@@ -82,7 +82,8 @@ describe('STORY-073 the empty, error and loading states of each tab (web)', () =
     const html = render(<CalmTab tab="home" status="empty" role="owner" />);
     expect(all(html, (e) => e.tag === 'h1').map(text)).toEqual(['Home']);
     expect(pageText(html)).toContain('No results yet');
-    expect(text(byId(html, 'disclaimer-footer'))).toBe(createI18n({ locale: 'en-IN' }).t('disclaimer.footer'));
+    const { t } = createI18n({ locale: 'en-IN' });
+    expect(text(byId(html, 'disclaimer-footer'))).toBe(`${t('look.disclaimer')} ${t('look.readMore')}`);
   });
 
   it('STORY-073 empty Trends says "No results yet" under the heading Trends', () => {

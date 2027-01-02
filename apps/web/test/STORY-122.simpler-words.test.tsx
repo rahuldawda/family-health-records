@@ -93,7 +93,7 @@ describe('STORY-122 AC5 "Check before saving"', () => {
 });
 
 describe('STORY-122 AC6 "Saved"', () => {
-  const saved = (values: Record<string, unknown>, personName: string | undefined = 'Asha') => screenText(<UploadSaved result={{ ...upload, values: { state: 'saved', count: 3, toCheck: 3, unreadPages: 0, unreadRows: 0, dated: true, ...values } } as never} personName={personName} onDone={noop} />);
+  const saved = (values: Record<string, unknown>, personName: string | undefined = 'Asha') => screenText(<UploadSaved look="calm" result={{ ...upload, values: { state: 'saved', count: 3, toCheck: 3, unreadPages: 0, unreadRows: 0, dated: true, ...values } } as never} personName={personName} onDone={noop} />);
   it('STORY-122 AC6 the title says whose reports; with no name it says "Saved"', () => {
     expect(saved({})).toContain("Saved to Asha's reports");
     const s = saved({}, '');
@@ -153,7 +153,7 @@ describe('STORY-122 AC7 "Values to check" says its number once, in the title', (
 describe('STORY-122 AC6 "Check it" for one value, "Check them" for more', () => {
   const both = (words: (count: number) => string) => { expect(words(1)).toBe('Check it'); expect(words(2)).toBe('Check them'); };
   it('STORY-122 AC6 "Saved"', () => {
-    both((count) => text(byId(render(<UploadSaved result={{ ...upload, values: { state: 'saved', count, toCheck: count, unreadPages: 0, unreadRows: 0, dated: true } } as never} personName="Asha" onDone={noop} onCheck={noop} />), 'upload-check-values')));
+    both((count) => text(byId(render(<UploadSaved look="calm" result={{ ...upload, values: { state: 'saved', count, toCheck: count, unreadPages: 0, unreadRows: 0, dated: true } } as never} personName="Asha" onDone={noop} onCheck={noop} />), 'upload-check-values')));
   });
   it('STORY-122 AC6 the "Values to check" card on Home', () => {
     const state = { status: 'ready', people: [{ id: 'p', name: 'Asha', isYou: true }] };

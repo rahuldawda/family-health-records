@@ -1,9 +1,11 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { LoadFailed } from './look/Notice.tsx';
 import { reportRow, todayInIndia, type ActivityDocumentView } from '@fhr/core';
 import { REPORT_A_REPORT_KEY, REPORT_SENTENCE_KEY, REPORT_TYPE_PHRASE_KEY } from '@fhr/ui';
 import { formatDate } from '@fhr/i18n';
 import { PageTitle } from './Heading.tsx';
+import { PageHead } from './look/PageTop.tsx';
 import { onLinkClick } from './router.ts';
 import { RowChevron } from './RowChevron.tsx';
 import { rememberFocus, restoreFocus } from './reports/focus.ts';
@@ -83,14 +85,13 @@ export function ActivityScreen(p: ActivityScreenProps) {
   useEffect(() => { if (status === 'idle' && sorted.length > 0) restoreFocus(); }, [status, sorted.length]);
   return (
     <main className="page">
-      {p.onBack ? <button type="button" className="btn btn-text btn-back" onClick={p.onBack}>{t('common.back')}</button> : null}
-      <PageTitle testId={status === 'loading' ? undefined : 'activity-title'}>{t('activity.title')}</PageTitle>
+      <PageHead onBack={p.onBack}><PageTitle testId={status === 'loading' ? undefined : 'activity-title'}>{t('activity.title')}</PageTitle></PageHead>
       {status === 'loading' ? <p className="note">{t('common.loading')}</p> : null}
-      {status === 'offline' ? <p className="note" role="status">{t('activity.offline')}</p> : null}
-      {status === 'error' ? <button type="button" className="btn btn-outlined" data-testid="activity-retry" onClick={p.onRetry}>{t('common.tryAgain')}</button> : null}
+      {status === 'offline' ? <LoadFailed offline words={t('activity.offline')} onRetry={p.onRetry} retryTestId="activity-retry" /> : null}
+      {status === 'error' ? <LoadFailed onRetry={p.onRetry} retryTestId="activity-retry" /> : null}
       {status === 'idle' && sorted.length === 0 ? <p className="note" data-testid="activity-empty">{t('activity.empty')}</p> : null}
       {status === 'idle' || status === 'loading' ? (
-        <ul className="rows">
+        <ul className="rows activity-rows">
           {sorted.map((e) => e.document ? reportEntry(e, e.document) : (
             <li key={e.id} className="person-row" data-testid={`activity-entry-${e.id}`}>
               <span>{sentence(e)}</span> <span className="note activity-date">{formatDate(todayInIndia(new Date(e.at)))}</span>

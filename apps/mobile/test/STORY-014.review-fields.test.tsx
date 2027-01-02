@@ -36,7 +36,7 @@ describe('STORY-014 AC-2 VR-3 the typed value on Android', () => {
     expect(pageText(html)).not.toContain('Type what is printed on your paper.');
     expect(elements(html).find((e) => e.id === 'review-change')!.props.accessibilityViewIsModal).toBe(true);
   });
-  it('STORY-014 AC-8 the unit rows are the dictionary\'s units for the test, one row each with the id review-change-unit-<unit>, the read unit selected; each row is 56 dp or more', async () => {
+  it('STORY-014 AC-8 the unit rows are the dictionary\'s units for the test, one row each with the id review-change-unit-<unit>, the read unit selected; each row is 48 dp or more', async () => {
     const v = row(); const { store, state } = await setup(v);
     const els = elements(render(<ChangeValue state={state} store={store} value={v} online onClose={noop} />));
     const units = allowedUnits('LDL_C');
@@ -44,7 +44,7 @@ describe('STORY-014 AC-2 VR-3 the typed value on Android', () => {
     expect(rows.map((r) => r.id)).toEqual(units.map((u) => `review-change-unit-${u}`));
     expect(rows.find((r) => r.id === 'review-change-unit-mg/dL')!.props.accessibilityState).toMatchObject({ selected: true });
     expect(rows.filter((r) => (r.props.accessibilityState as { selected?: boolean }).selected).length).toBe(1);
-    for (const r of rows) expect(Number(r.props.style.minHeight)).toBeGreaterThanOrEqual(56);
+    for (const r of rows) expect(Number(r.props.style.minHeight)).toBeGreaterThanOrEqual(48);
   });
   it('STORY-014 AC-2 RNG: no range fields: only one text field in the sheet, and no id or label for a low or a high', async () => {
     const v = row(); const { store, state } = await setup(v);
@@ -53,11 +53,11 @@ describe('STORY-014 AC-2 VR-3 the typed value on Android', () => {
     for (const id of ['review-change-low', 'review-change-high', 'unreadable-low', 'unreadable-high']) expect(elements(html).find((e) => e.id === id), id).toBeUndefined();
     expect(elements(html).some((e) => /range|low|high/i.test(String(e.props.accessibilityLabel ?? '')))).toBe(false);
   });
-  it('STORY-014 AC-8 Save and Cancel are buttons; Save is 56 dp or more; a field problem is an alert with "Enter a number"', async () => {
+  it('STORY-014 AC-8 Save and Cancel are buttons; Save is 48 dp or more; a field problem is an alert with "Enter a number"', async () => {
     const v = row(); const { store, state } = await setup(v);
     const html = render(<ChangeValue state={{ ...state, problem: 'field' }} store={store} value={v} online onClose={noop} />);
     const save = elements(html).find((e) => e.id === 'review-change-save')!;
-    expect(Number(save.props.style.minHeight)).toBeGreaterThanOrEqual(56);
+    expect(Number(save.props.style.minHeight)).toBeGreaterThanOrEqual(48);
     expect(elements(html).find((e) => e.id === 'review-change-cancel')).toBeDefined();
     expect(elements(html).find((e) => e.id === 'review-change-value-error')!.props.accessibilityRole).toBe('alert');
     expect(elements(html).find((e) => e.id === 'review-change-value-error')!.text).toBe('Enter a number');
@@ -65,18 +65,18 @@ describe('STORY-014 AC-2 VR-3 the typed value on Android', () => {
 });
 
 describe('STORY-014 AC-8 VR-4 the typed row on Android', () => {
-  it('STORY-014 AC-8 the test name field, the value field with a decimal keyboard and no autofill, Save value and Skip; the test list is searchable (not a free-text unit)', async () => {
+  it('STORY-014 AC-8 the fields for name, value, unit and range, none offered to an autofill service, the value with letters ("Nil", "<0.5"), Save value and Skip', async () => {
     const v = row({ markerCode: null, valueOriginal: null, unitOriginal: null });
     const { store, state } = await setup(v);
     const html = render(<UnreadableRow state={state} store={store} pictures={{} as never} value={v} docDate="2026-06-14" personName="Asha" forName="Asha" canAnswer online footer={null} onBack={noop} />);
     const els = elements(html);
-    for (const id of ['unreadable-test', 'unreadable-value']) {
+    for (const id of ['unreadable-name', 'unreadable-value', 'unreadable-unit', 'unreadable-range']) {
       const f = els.find((e) => e.id === id)!;
       expect(f, id).toBeDefined(); expect(f.props.importantForAutofill, id).toBe('no');
     }
-    expect(['decimal-pad', 'numeric']).toContain(els.find((e) => e.id === 'unreadable-value')!.props.keyboardType);
+    expect(els.find((e) => e.id === 'unreadable-value')!.props.keyboardType).toBe('default');
     for (const id of ['unreadable-save', 'unreadable-skip', 'unreadable-more']) expect(els.find((e) => e.id === id), id).toBeDefined();
-    expect(Number(els.find((e) => e.id === 'unreadable-save')!.props.style.minHeight)).toBeGreaterThanOrEqual(56);
+    expect(Number(els.find((e) => e.id === 'unreadable-save')!.props.style.minHeight)).toBeGreaterThanOrEqual(48);
     for (const id of ['unreadable-low', 'unreadable-high']) expect(els.find((e) => e.id === id), id).toBeUndefined();
   });
 });

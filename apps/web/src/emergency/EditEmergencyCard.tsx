@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Notice } from '../look/Notice.tsx';
 import { BLOOD_GROUPS, LIST_MAX_ITEMS, addTyped, emptyCard, foldTyped, whySaveStopped, type SaveStop, type EmergencyCardErrors, type CardField, type EmergencyCardInput, type ListKey, type Typed } from '@fhr/core';
 
 /** The server's limits (security review of S5-B2): names and relationships 100 characters, a phone 20, 30 items to a list, each 200 characters. */
@@ -34,6 +35,8 @@ export interface EditEmergencyCardProps {
 
 /** The page goes to the notice's title when it appears, and a screen reader reads it. One function for every render, so React calls it only when the title is first drawn. */
 // after the page's own heading has taken focus, which it does when the screen appears
+/** The notice after a save takes the focus; it is found by its id (`focusId`). */
+const TAKES_FOCUS = (): void => {};
 const focusTitle = (node: HTMLElement | null): void => { if (node) setTimeout(() => node.focus(), 0); };
 
 /** For each reason: the field's label, the field (or the failure message) and the field's error. */
@@ -58,7 +61,7 @@ function goTo(root: HTMLElement | null, why: SaveStop): void {
   field?.scrollIntoView?.({ block: 'nearest' });
 }
 
-/** The emergency card (STORY-050): read-only for everyone, with an edit form (EC-3, a Standard screen: 56 px controls) for those who may edit. An empty field says "Not recorded". */
+/** The emergency card (STORY-050): read-only for everyone, with an edit form (EC-3, a Standard screen) for those who may edit. An empty field says "Not recorded". */
 export function EditEmergencyCard(p: EditEmergencyCardProps) {
   const { t } = useTranslation();
   const [typing, setTypingState] = useState<Typed>(p.typing ?? { allergies: '', conditions: '', medicines: '' });
@@ -124,8 +127,8 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
       const lines = (f: CardField): string[] => (f === 'bloodGroup' ? [newer.bloodGroup ?? ''] : f === 'contact' ? [newer.contact.name, newer.contact.relationship, newer.contact.phone] : newer[f]).filter((x) => x !== '');
       const failure = (
         <>
-          {p.status === 'failed' ? <p className="banner banner-error" role="alert" tabIndex={-1} data-testid="ec-save-failed">{t('emergency.saveFailedNoEdit')}</p> : null}
-          {p.status === 'unsure' ? <p className="banner" role="status" tabIndex={-1} data-testid="ec-save-unsure">{t('emergency.saveUnsureNoEdit')}</p> : null}
+          {p.status === 'failed' ? Notice({ kind: 'failed', live: 'alert', focusRef: TAKES_FOCUS, testId: 'ec-save-failed', children: t('emergency.saveFailedNoEdit') }) : null}
+          {p.status === 'unsure' ? Notice({ live: 'status', focusRef: TAKES_FOCUS, testId: 'ec-save-unsure', children: t('emergency.saveUnsureNoEdit') }) : null}
           {!p.online ? <p id="ec-offline-reason" className="note" role="status" data-testid="ec-offline">{t('emergency.offline')}</p> : null}
         </>
       );
@@ -226,8 +229,8 @@ export function EditEmergencyCard(p: EditEmergencyCardProps) {
             {p.errors?.contact ? <p id="ec-error-contact" className="error-text" role="alert" data-testid="ec-error-contact">{t('emergency.errorContact')}</p> : null}
             <p className="note">{t('emergency.c7Removal')}</p>
           </fieldset>
-          {p.status === 'failed' && !p.changed ? <p className="banner banner-error" role="alert" tabIndex={-1} data-testid="ec-save-failed">{t('emergency.saveFailed')}</p> : null}
-          {p.status === 'unsure' && !p.changed ? <p className="banner" role="status" tabIndex={-1} data-testid="ec-save-unsure">{t('emergency.saveUnsure')}</p> : null}
+          {p.status === 'failed' && !p.changed ? Notice({ kind: 'failed', live: 'alert', focusRef: TAKES_FOCUS, testId: 'ec-save-failed', children: t('emergency.saveFailed') }) : null}
+          {p.status === 'unsure' && !p.changed ? Notice({ live: 'status', focusRef: TAKES_FOCUS, testId: 'ec-save-unsure', children: t('emergency.saveUnsure') }) : null}
           {!p.online && !p.changed ? <p id="ec-offline-reason" className="note" role="status" data-testid="ec-offline">{t('emergency.offline')}</p> : null}
           {p.changed ? null : <button type="submit" className="btn btn-primary ec-button" data-testid="ec-save" aria-disabled={saveOff ? true : undefined} aria-describedby={!p.online ? 'ec-offline-reason' : undefined}>{saving ? t('emergency.saving') : t('emergency.save')}</button>}
           {/* the end of the form under the notice: a way to the Save, never a replacing of someone else's words away from them (section 2) */}

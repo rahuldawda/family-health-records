@@ -20,7 +20,7 @@ UNVERIFIED: react-developer / android-developer confirm each name exists at buil
 6. No text in images. Every string goes through i18n; keys are suggested in each flow spec as `m.<flow>.<screen>.<element>`; shared strings are in section 8. Key mapping rule (N5): the spec names `m.<flow>.<screen>.<element>` (and `w.` for web-only) are working names. In code there is one shared catalogue in `packages/i18n/locales/en/*.json` with keys `<flow>.<...>` and no `m.`/`w.` prefix (for example `signin.*`, `family.*`, `consent.*`). Strip the prefix. Mobile and web share a key when the words are the same; a string whose words differ on one platform gets its own key (for example mobile `signin.again.body` and `signin.again.wiped`, not web `signin.status.again`).
 7. Disclaimer footer (catalogue key `disclaimer.footer`, text in `packages/i18n/locales/en/disclaimer.json`) sits on every screen that shows lab values, and on the visit summary, emergency card and Doctor Mode (STORY-090; placement from `CONSENT.md` C6). Key `disclaimer.footer`.
 8. No advice and no interpretation text anywhere ("better", "worse", "improving", "normal for your age" never appear).
-9. Touch targets at least 48 dp (Calm 64 dp for primary buttons, tabs 72 dp), at least 8 dp apart. Screens shown before a look is chosen use Standard sizes (56 dp main buttons); Calm sizes apply only after Calm is chosen (owner, 20 Dec 2026, option B).
+9. Touch targets at least 48 dp (Calm 64 dp for primary buttons, tabs 72 dp), at least 8 dp apart. Screens shown before a look is chosen use Standard sizes (`size.targetMain`); Calm sizes apply only after Calm is chosen (owner, 20 Dec 2026, option B).
 10. The web app uses the same names. Differences: web has no camera scan, no app lock, no offline mode (OD-007, decided 19 Dec 2026: the web caches nothing), top navigation instead of a bottom bar above 768 px, and the entry button is "Show Doctor" on both platforms (REQ-027); "Doctor Mode" is the name of the screen it opens on both. STORY-029 AC-2 wording must change to match (requirements-analyst).
 11. Nothing moves under a finger (design-manager, 23 Dec 2026). Nothing that arrives after loading may stand above something that can be pressed, unless its room is kept from the first draw. On Home, web and Android, both looks:
     - Update banner (Android; none on the web): it has no kept room. It is drawn only if the offer was known before Home was drawn. Found later, it waits until Home is opened again or the app returns to the front.
@@ -144,6 +144,8 @@ Trash, Medicines, Insurance, Activity, the remaining Settings rows and "Export t
 
 ## 4. Standard mode (default look)
 
+**Android since STORY-132 (1 January 2027; `look/components.md` section 9):** the bottom bar is Home, Reports, Add, Trends, Family, in one row at every text size. There is no "More": Settings and Activity stand in the sheet behind the person's name on Home, and "Add" takes the place of the floating button. Where the rest of this section says otherwise it describes the look before. Calm is unchanged.
+
 Bottom navigation bar (Android), 4 destinations, fixed order, each icon with a visible label (`type.label`):
 
 | Order | Label | Icon | Root screen |
@@ -190,17 +192,26 @@ value waits. The card is as before (no warning colour or icon, no new words) and
 - v1.1, only if the family finds the card heavy: one shorter line in place of the card.
 Home has no Settings button in Standard and no "Sign out" in either look. Standard: More, Settings; "Sign out" is the last row of Settings. Calm is unchanged: "Settings" in the top bar, "Sign out" last in Settings.
 
-Web (>= 768 px): the same four destinations (Calm: its three) in a left sidebar; below 768 px a bottom bar. Top bar shows the
-person button. Names and order are identical. The owner asked on 1 Jan 2027 for a narrower sidebar with two states and an
+**The web app in the new look (STORY-133, `docs/design/look/components.md` section 9 and 10)** changes this in Standard; Calm keeps what stands below:
+- Phone: the bar is **Home, Reports, Add, Trends, Family** (a Viewer has no "Add"). There is no "More". Settings and Activity: press the name on Home, then choose.
+  The own account is also behind the initials at the top of Family. The chosen entry is darker and heavier, without a pill.
+- Laptop: the button that folds the sidebar and the account stand at its bottom. "Add a report" is a button in the top line of Home and Reports.
+- "Emergency card" on Home and on a person's page opens the card of that person; Back returns to where it was pressed.
+
+Web (>= 768 px): a left sidebar; below 768 px a bottom bar with the same four destinations (Calm: its three). Top bar shows the
+person button. Names and order of the first three are identical. The owner asked on 1 Jan 2027 for a narrower sidebar with two states and an
 account entry (STORY-121):
-- **Words** (the start): one row each, icon then word; only as wide as the longest word. **Icons**: about 4 rem (Calm 5). A
+- From 768 px the Standard sidebar lists **Home, Reports, Trends, Family, Activity** (the owner, 1 Jan 2027, STORY-128). "More" is only on a
+  phone and on Android; on a laptop Settings and "Sign out" are in the account. Calm keeps its three. A phone held sideways keeps the bar.
+- **Words**: one row each, icon then word; 11 rem wide (Calm: as wide as the longest word). **Icons**: 3.25 rem (Calm about 5). Standard
+  starts with icons up to 1024 px and with words above; Calm starts with words. A
   button at the top, "Hide words" or "Show words", changes it; this browser remembers it (`fhr.sidebar`), like the colours.
 - With icons only, each button keeps its name for a screen reader and shows it beside the icon on hover and on keyboard focus
   (Escape hides it). The current page has its pill and a ring.
 - At the bottom, in both states: a circle with the person's initial, with the name beside it when words show. It opens the
   full name, the Google email, "Settings" and "Sign out". No picture from Google is loaded. The ways above stay as well.
 - The sidebar also stands beside the signed-in pages that have no tabs on a phone (Settings and the pages under it; in Calm
-  also a report, the emergency card and the Family pages). Every page then starts at one left edge, 16 px beside the sidebar;
+  also a report, the emergency card and the Family pages). Every page then starts at one left edge, 20 px beside the sidebar (Calm 16);
   the line length stays 38 rem. Not beside: the pages before Home (consent, "Please read", choosing a look) and the steps of
   adding a report. While an export runs the sidebar is seen and off.
 

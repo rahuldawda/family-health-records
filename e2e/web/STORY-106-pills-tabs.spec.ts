@@ -10,7 +10,7 @@ import { expectTabState, openTrends, seedTrendsWorld } from './support/trends.ts
 test.beforeEach(async () => { requireEnv(); });
 
 for (const look of ['standard', 'calm'] as const) {
-  test(`STORY-106 AC7 AC8 AC9 ${look}: the selected tab has its own pill and weight, and Trends passes axe in each set (web)`, async ({ page }) => {
+  test(`STORY-106 AC7 AC8 AC9 ${look}: the selected tab has its own weight (and in Calm its pill), and Trends passes axe in each set (web)`, async ({ page }) => {
     test.setTimeout(180_000);
     await page.setViewportSize({ width: 360, height: 740 });
     const w = await seedTrendsWorld(db());
@@ -26,8 +26,8 @@ for (const look of ['standard', 'calm'] as const) {
       }));
       const on = tabs.filter((t) => t.on);
       expect(on, 'one selected tab').toHaveLength(1);
-      expect(on[0]!.weight).toBe('700');
-      expect(on[0]!.pill).toContain(await colourVar(page, '--color-primary-container'));
+      expect(on[0]!.weight).toBe(look === 'calm' ? '700' : '500');
+      if (look === 'calm') expect(on[0]!.pill).toContain(await colourVar(page, '--color-chip')); else expect(on[0]!.pill).toEqual([]); // STORY-133
       for (const t of tabs.filter((x) => !x.on)) expect([t.weight, t.pill]).toEqual(['400', []]);
       await expectNoAxeViolations(page, `trends ${look} ${s.palette} ${s.mode}`);
     }

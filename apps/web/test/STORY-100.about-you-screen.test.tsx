@@ -147,14 +147,14 @@ describe('STORY-100 AC11 handover: the saved name and date are shown to confirm'
 
 describe('STORY-100 AC13 Standard sizes', () => {
   const css = readFileSync(resolve(import.meta.dirname, '../src/styles.css'), 'utf8');
-  it('STORY-100 AC13 the main button and the fields use the 56 px classes of the Standard scale, never a Calm class', () => {
+  it('STORY-100 AC13 the main button and the fields use the main size of the Standard scale, never a Calm class', () => {
     const html = render(<AboutYouScreen {...base} initialDate={filled} />);
     expect(byId(html, 'about-continue')?.attrs.class).toMatch(/\bbtn\b/);
     expect(byId(html, 'about-continue')?.attrs.class).toMatch(/\bbtn-primary\b/);
     for (const id of ['about-name', 'about-day', 'about-month', 'about-year']) expect(byId(html, id)?.attrs.class, id).toMatch(/\bfield\b/);
     expect(html).not.toMatch(/calm/i);
-    expect(css).toMatch(/\.btn\s*\{[^}]*min-height:\s*56px/s);
-    expect(css).toMatch(/\.field\s*\{[^}]*min-height:\s*56px/s);
+    expect(css).toMatch(/\.btn\s*\{[^}]*min-height:\s*var\(--size-target-main\)/s);
+    expect(css).toMatch(/\.field\s*\{[^}]*min-height:\s*var\(--size-target-main\)/s);
   });
 });
 

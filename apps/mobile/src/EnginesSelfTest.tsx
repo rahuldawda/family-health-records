@@ -1,7 +1,8 @@
 // CI-only screen of the engine self-test (S5-A5): runs the PDFium service and the Hermes strip over synthetic files and writes the report the CI step checks. Required by AppRoot only when the E2E flag
 // is set, so no other build contains it. It shows no content, only two markers for Maestro.
 import { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from './text.tsx';
 
 export function EnginesSelfTest() {
   const [state, setState] = useState<'running' | 'done' | 'failed'>('running');

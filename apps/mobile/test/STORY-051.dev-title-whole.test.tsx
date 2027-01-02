@@ -5,7 +5,7 @@ import { byTestId, renderSettled, resetRender, type Node } from './helpers/mini-
 
 vi.mock('react', async (load) => ({ ...(await load<typeof import('react')>()), ...(await import('./helpers/mini-render.ts')).hooks }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
-vi.mock('react-native', () => ({ View: 'View', Text: 'Text', ScrollView: 'ScrollView', Pressable: 'Pressable' }));
+vi.mock('react-native', () => ({ View: 'View', Text: 'Text', ScrollView: 'ScrollView', Pressable: 'Pressable', useWindowDimensions: () => ({ width: 390, height: 844, scale: 1, fontScale: 1 }) }));
 vi.mock('../src/kit.tsx', () => ({ useColors: () => ({}), BackButton: 'Pressable' }));
 vi.mock('../src/title-cap.ts', () => ({ useTitleCap: (size: number, lineHeight: number) => ({ maxFontSizeMultiplier: 2, style: { fontSize: size, lineHeight } }) }));
 const { WhoseCard } = await import('../src/emergency/WhoseCard.tsx');

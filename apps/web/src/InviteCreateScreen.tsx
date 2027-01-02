@@ -1,8 +1,11 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { SectionHeading } from './look/SectionHeading.tsx';
+import { Notice } from './look/Notice.tsx';
 import { checkEmail } from '@fhr/core';
 import { roleMeaningKey, roleNameKey } from '@fhr/ui';
 import { PageTitle } from './Heading.tsx';
+import { PageHead } from './look/PageTop.tsx';
 import { RadioRows } from './RadioRows.tsx';
 
 export type InviteRole = 'caregiver' | 'member' | 'viewer';
@@ -52,9 +55,8 @@ export function InviteCreateScreen(p: InviteCreateScreenProps) {
   const disabled = reason !== null || creating;
   return (
     <main className="page">
-      {p.onBack ? <button type="button" className="btn btn-text btn-back" onClick={p.onBack}>{t('common.back')}</button> : null}
-      <PageTitle testId="invite-title">{t('signin.new.title')}</PageTitle>
-      <h2 className="block-title">{t('signin.new.role')}</h2>
+      <PageHead onBack={p.onBack}><PageTitle testId="invite-title">{t('signin.new.title')}</PageTitle></PageHead>
+      <SectionHeading>{t('signin.new.role')}</SectionHeading>
       <RadioRows
         label={t('signin.new.role')}
         rows={ROLES.map((r) => ({ id: r, testId: `invite-role-${r}`, checked: p.role === r, children: <><strong>{t(roleNameKey[r])}</strong><span className="radio-meaning">{t(roleMeaningKey[r])}</span></> }))}
@@ -88,7 +90,7 @@ export function InviteCreateScreen(p: InviteCreateScreenProps) {
         <input type="checkbox" checked={p.adultTicked ?? false} onChange={(e) => p.onTick(e.target.checked)} />
         <span>{t('signin.new.adult')}</span>
       </label>
-      {p.status === 'failed' ? <p className="banner banner-error" role="alert" data-testid="invite-banner">{t('signin.new.failed')}</p> : null}
+      {p.status === 'failed' ? <Notice kind="failed" live="alert" testId="invite-banner">{t('signin.new.failed')}</Notice> : null}
       {reason ? <p id="invite-reason-text" className="note" data-testid="invite-reason">{reason}</p> : null}
       <button type="button" className="btn btn-primary" data-testid="invite-create" aria-disabled={disabled} aria-describedby={reason ? 'invite-reason-text' : undefined} onClick={() => { setTouched(true); if (!disabled) p.onCreate(); }}>
         {creating ? t('signin.new.creating') : t('signin.new.cta')}

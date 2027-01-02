@@ -33,14 +33,34 @@ tags:
       ID: upload-values-trends
 - assertVisible:
     id: upload-values-trends
-    text: "5 of them are in Trends, marked \"Unverified\"\\. Compare them with your own copy\\."
+    text: "5 values in Trends, unverified\\. Compare them with your own copy\\."
+# Calm says it in words; in Standard the button says it (released words, 2 Jan 2027)
 - runFlow:
-    file: subflows/scroll-to.yaml
-    env:
-      ID: upload-values-waiting
-- assertVisible:
-    id: upload-values-waiting
-    text: "1 value is waiting to be checked\\..*"
+    when:
+      true: ${LOOK == 'calm'}
+    commands:
+      - runFlow:
+          file: subflows/scroll-to.yaml
+          env:
+            ID: upload-values-waiting
+      - assertVisible:
+          id: upload-values-waiting
+          text: "1 value is waiting to be checked\\..*"
+- runFlow:
+    when:
+      true: ${LOOK != 'calm'}
+    commands:
+      - runFlow:
+          file: subflows/scroll-to.yaml
+          env:
+            ID: upload-check-values
+      - assertVisible:
+          id: upload-check-values
+          text: "Check 1 value"
+      - runFlow:
+          file: subflows/scroll-to.yaml
+          env:
+            ID: upload-done
 - tapOn:
     id: upload-done
 - extendedWaitUntil:
@@ -76,20 +96,14 @@ tags:
     timeout: 60000
 - tapOn:
     id: review-card-check
+# one report waits, so its page opens at once, with the count in its title (STORY-134)
 - extendedWaitUntil:
     visible:
-      id: review-start
+      id: check-title
+      text: "1 value to check"
     timeout: 30000
-- scrollUntilVisible:
-    element:
-      id: review-title
-    direction: DOWN
-    timeout: 60000
-- assertVisible:
-    id: review-title
-    text: "1 value to check"
-- tapOn:
-    id: review-start
+- runFlow:
+    file: subflows/check-one-by-one.yaml
 - extendedWaitUntil:
     visible:
       id: review-check-title
@@ -109,15 +123,15 @@ tags:
 - assertVisible:
     id: review-read-value
     text: "170"
-# looked at, not answered
+# looked at, not answered: back to the page of the report, and from there to Home
 - tapOn:
     id: review-check-back
 - extendedWaitUntil:
     visible:
-      id: review-title
-    timeout: 20000
+      id: check-title
+    timeout: 30000
 - tapOn:
-    id: review-back
+    id: check-back
 - extendedWaitUntil:
     visible:
       id: home-title
@@ -181,11 +195,11 @@ tags:
     timeout: 60000
 - scrollUntilVisible:
     element:
-      id: trend-latest-chip-unverified
+      id: trend-latest-(status-)?chip-unverified
     direction: DOWN
     timeout: 60000
 - assertVisible:
-    id: trend-latest-chip-unverified
+    id: trend-latest-(status-)?chip-unverified
 - scrollUntilVisible:
     element:
       id: trend-point-.*
@@ -346,7 +360,7 @@ tags:
     id: trend-latest
     text: ".*207\\.35.*"
 - assertNotVisible:
-    id: trend-latest-chip-unverified
+    id: trend-latest-(status-)?chip-unverified
 - scrollUntilVisible:
     element:
       id: trend-back

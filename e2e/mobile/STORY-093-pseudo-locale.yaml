@@ -17,9 +17,15 @@ tags:
 - assertNotVisible: "Family Health Records"
 - assertNotVisible: "2 pages"
 # ... replaced by accented text (Latin-1 Supplement to Latin Extended-B)
+# the title is the person's name (STORY-132): the words around it are in the button that holds it
+- extendedWaitUntil:
+    visible:
+      id: home-title
+    timeout: 30000
 - assertVisible:
-    id: home-title
+    id: whose-button
     text: ".*[\\u00C0-\\u024F].*"
+- assertNotVisible: "Showing: .*"
 # the summary above it arrives after Home does and pushes this line below the fold: wait for the summary (no reports for this person), then scroll to the line
 - extendedWaitUntil:
     visible:

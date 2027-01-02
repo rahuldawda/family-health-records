@@ -1,7 +1,9 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { LoadFailed } from '../look/Notice.tsx';
 import { keepSign, lineRowOfListed, type ListedValue } from '@fhr/core';
 import { RangeLine } from '../RangeLine.tsx';
+import { RangeLineNote } from '../RangeLineNote.tsx';
 import { saidValue } from '../corrections/words.ts';
 import { usePointWords } from '../trends/words.ts';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
@@ -24,25 +26,22 @@ export interface ReportValuesProps {
   corrected?: ReadonlySet<string>;
 }
 
-/** DF-3 "Values in this report" (S5-B10, STORY-015 AC3): a table from 900 px in Standard, else one card a value. Nothing is drawn for a report with no values. */
+/** DF-3 "Values in this report" (S5-B10, STORY-015 AC3): a table from 768 px in Standard, else one card a value. Nothing is drawn for a report with no values. */
 export function ReportValues(p: ReportValuesProps) {
   const { t } = useTranslation();
   const words = usePointWords();
-  // from 900 px: below it the table is wider than its box once a button says "Needs a connection" (design review, 23 Dec 2026)
-  const wide = useMinWidth(56.25) && !p.calm;
+  // STORY-128: the laptop sizes leave room for the table from 768 px; where its own box is still too narrow, the style sheet stacks it
+  const wide = useMinWidth(48) && !p.calm;
   const ready = p.status === 'ready' && p.values.length > 0;
   useEffect(() => {
     if (!ready) return;
-    const id = takeValueFocus();
+    const id = takeValueFocus((x) => x !== 'report-add-value'); // that button is ReportValuesHost's
     if (id) document.querySelector<HTMLElement>(`[data-testid="${id}"]`)?.focus();
   }, [ready]);
   if (p.status === 'loading') return <p role="status" data-testid="report-values-loading">{t('reports.values.loading')}</p>;
   if (p.status === 'error') {
     return (
-      <div role="alert" data-testid="report-values-error">
-        <p>{t('common.loadFailed')}</p>
-        <button type="button" className="btn btn-outlined" data-testid="report-values-retry" onClick={p.onRetry}>{t('common.tryAgain')}</button>
-      </div>
+      <LoadFailed testId="report-values-error" retryTestId="report-values-retry" onRetry={p.onRetry} />
     );
   }
   if (p.values.length === 0) return null;
@@ -71,7 +70,7 @@ export function ReportValues(p: ReportValuesProps) {
           {v.waiting ? <span className="chip report-chip report-chip--waiting" data-testid={`report-value-tocheck-${v.id}`}>{t('reports.values.toCheck')}</span> : null}
         </span>
       ),
-      line: row ? <RangeLine {...row} unverified={v.unverified} look={size} testId={`report-value-rangeline-${v.id}`} /> : null,
+      line: row ? <RangeLine {...row} unverified={v.unverified} look={wide ? 'table' : size} testId={`report-value-rangeline-${v.id}`} /> : null,
       range: range ? <span data-testid={`report-value-range-${v.id}`}>{range}</span> : null,
       cellRange: bare ? <span data-testid={`report-value-range-${v.id}`}>{bare}</span> : null,
       // a value still to check is answered in "Values to check", not corrected
@@ -100,8 +99,10 @@ export function ReportValues(p: ReportValuesProps) {
         ),
     };
   };
+  const note = <RangeLineNote rows={p.values.map(lineRowOfListed)} className="report-value-note" testId="report-values-bar-note" />;
   if (wide) {
     return (
+      <>
       <div className="report-value-wrap">
       <table className="report-value-table" data-testid="report-values" aria-labelledby="report-values-title">
         <thead>
@@ -114,9 +115,12 @@ export function ReportValues(p: ReportValuesProps) {
         </tbody>
       </table>
       </div>
+      {note}
+      </>
     );
   }
   return (
+    <>
     <ul className="report-value-list" data-testid="report-values" aria-labelledby="report-values-title">
       {p.values.map((v) => { const c = parts(v); return (
         <li key={v.id} className="report-value-card" data-testid={`report-value-${v.id}`}>
@@ -129,5 +133,7 @@ export function ReportValues(p: ReportValuesProps) {
         </li>
       ); })}
     </ul>
+    {note}
+    </>
   );
 }

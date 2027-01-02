@@ -2,9 +2,10 @@
 // Plain Node, no device: a tiny renderer runs the real CalmShell, CalmTab and ReportsContent with their effects; layouts are given by the test, scrolls are recorded. Maestro covers the device.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactElement, ReactNode } from 'react';
+import { gapPhone as gap } from '@fhr/ui';
 
 type Cell = { v?: unknown; deps?: unknown[] | undefined };
-const h = vi.hoisted(() => ({ cells: new Map<string, Cell[]>(), path: '', at: 0, ctx: new Map<unknown, unknown>(), effects: [] as (() => void)[], dirty: false, state: null as unknown }));
+const h = vi.hoisted(() => ({ cells: new Map<string, Cell[]>(), path: '', at: 0, ctx: new Map<unknown, unknown>(), effects: [] as (() => void)[], dirty: false, state: null as unknown, look: false }));
 const cell = (init: () => Cell): Cell => { const list = h.cells.get(h.path) ?? []; h.cells.set(h.path, list); return (list[h.at++] ??= init()); };
 const changed = (a: unknown[] | undefined, b: unknown[] | undefined) => !a || !b || a.some((x, i) => !Object.is(x, b[i]));
 
@@ -26,7 +27,7 @@ vi.mock('react-native', () => ({
 const INSET_TOP = 48;
 vi.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: INSET_TOP, bottom: 24, left: 0, right: 0 }) }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
-vi.mock('../src/kit.tsx', () => ({ useColors: () => ({}), useScale: () => ({ calm: false, title: {}, heading: {}, body: {}, label: {} }), Banner: 'View', Body: 'Text', Button: 'Pressable', Title: 'Text' }));
+vi.mock('../src/kit.tsx', () => ({ useColors: () => ({}), useScale: () => ({ calm: false, look: h.look, small: {}, gap: {}, title: {}, heading: {}, body: {}, label: {} }), Banner: 'View', Body: 'Text', Button: 'Pressable', Title: 'Text' }));
 vi.mock('../src/CalmIcons.tsx', () => ({ CalmIcon: 'View' }));
 vi.mock('../src/DisclaimerFooter.tsx', () => ({ DisclaimerFooter: 'View' }));
 vi.mock('../src/home/EmergencySlot.tsx', () => ({ EmergencySlot: 'View' }));
@@ -104,6 +105,7 @@ const layCalm = (large: boolean) => {
   layout(byId('reports-group-2016'), 400, 46);
 };
 
+const ids = (n: Node): string[] => [String(n.props.testID ?? ''), ...n.children.flatMap(ids)];
 beforeEach(() => { h.cells.clear(); h.ctx.clear(); h.effects.length = 0; handles.clear(); scrolls = []; h.state = listState(); });
 
 describe('STORY-025 AC-4 Android Calm: "Go to year" scrolls the scroll area that holds the list', () => {
@@ -151,8 +153,21 @@ describe('STORY-025 AC-4 Android Standard: the pinned year heading stays below t
     show(standard());
     const list = byId('reports-list');
     expect(list.type).toBe('ScrollView');
-    expect(list.props.contentContainerStyle.paddingTop).toBe(32);
+    expect(list.props.contentContainerStyle.paddingTop).toBe(gap.top);
     expect(find((n) => n.children.includes(list))!.props.style.paddingTop).toBe(INSET_TOP);
+  });
+});
+
+describe('STORY-132 Android Standard: "Go to year" stands at the right end of the person\'s line', () => {
+  it('STORY-132 STORY-025 AC-4 it is above every group, and the headings that stay in view are still the years', () => {
+    h.look = true; show(<ReportsContent {...reports(null)} role="member" frame="scroll" personBar />); h.look = false;
+    const list = byId('reports-list');
+    const line = find((n) => n.children.some((x) => x.props.testID === 'reports-go-year'))!;
+    expect(line.props.style).toMatchObject({ flexDirection: 'row', justifyContent: 'space-between' });
+    const top = list.children.findIndex((n) => JSON.stringify(ids(n)).includes('reports-go-year')); const groups = list.children.flatMap((n, i) => (String(n.props.testID).startsWith('reports-group-') ? [i] : []));
+    expect(top).toBeGreaterThan(-1); expect(Math.min(...groups)).toBeGreaterThan(top);
+    const pinned = list.props.stickyHeaderIndices as number[]; const drawn = (list.props.children as unknown[]).flat() as { props: { testID?: string } }[];
+    expect(pinned.length).toBeGreaterThan(1); for (const i of pinned) expect(drawn[i]!.props.testID).toMatch(/^reports-group-/);
   });
 });
 

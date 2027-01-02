@@ -1,6 +1,8 @@
-import { useState, type PointerEvent } from 'react';
+import { useEffect, useState, type PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Notice } from '../look/Notice.tsx';
 import type { ReviewState, ReviewStore } from '@fhr/core';
+import { cameByMove, isMove } from './pointer.ts';
 import { snackWords } from './words.ts';
 
 /** What the person is told about the save: saving, offline, failed (with Try again), not waiting any more, not allowed, too many. Fixed words only. */
@@ -13,9 +15,9 @@ export function SaveNotices({ state, store, online, inDialog = false }: { state:
       {!online ? <p className="note" data-testid="review-offline-reason">{t('review.offline')}</p> : null}
       {pr === 'saveError' ? <div role="alert" className="banner banner-error"><p data-testid="review-save-error">{t('review.saveFailed')}</p><button type="button" className="btn btn-outlined" data-testid="review-save-retry" onClick={() => void store.retrySave()}>{t('common.tryAgain')}</button></div> : null}
       {pr === 'gone' ? <p role="status" data-testid="review-gone">{t('review.gone')}</p> : null}
-      {pr === 'refused' ? <p role="alert" className="banner banner-error" data-testid="review-refused">{t('review.refused')}</p> : null}
-      {pr === 'limit' ? <p role="alert" className="banner banner-error" data-testid="review-limit">{t('review.limit')}</p> : null}
-      {!inDialog && state.lastFailed ? <p role="status" className="banner banner-error" data-testid="review-last-failed">{t('review.lastFailed')}</p> : null}
+      {pr === 'refused' ? <Notice kind="failed" live="alert" testId="review-refused">{t('review.refused')}</Notice> : null}
+      {pr === 'limit' ? <Notice kind="failed" live="alert" testId="review-limit">{t('review.limit')}</Notice> : null}
+      {!inDialog && state.lastFailed ? <Notice kind="failed" live="status" testId="review-last-failed">{t('review.lastFailed')}</Notice> : null}
     </div>
   );
 }
@@ -36,13 +38,15 @@ function pressedWhereItStood(press: PointerEvent<HTMLButtonElement>, act: () => 
   window.addEventListener('pointercancel', end, true);
 }
 
-/** "Marked as matching. Undo" and its kind: Undo only for the two held answers; "Value changed." has none. The held answer waits while the pointer or focus is on it. */
+/** "Marked as matching. Undo" and its kind: Undo only for the two held answers; "Value changed." has none. The held answer waits while the person points at it or has the focus on it. A page that moved under a pointer that stands still is no pointing: after "Yes, it matches" the message can come up exactly there, and it stayed, with its answer unsent, until the mouse was moved. */
 export function Snack({ state, store, reserve = false }: { state: ReviewState; store: ReviewStore; /** Keep the message's place while it is not shown, so the buttons below never move: the free height before the first one, the last one's own size after it (design section 152). */ reserve?: boolean }) {
   const { t } = useTranslation();
   const s = state.snackbar;
   // the last message this screen showed: each value is a new screen, so it is forgotten with the value
   const [last, setLast] = useState(s);
   if (s && s !== last) setLast(s);
+  // gone from the page while the time stood still: no "left" comes for it any more, so the time goes on here (nothing held: nothing happens)
+  useEffect(() => () => store.resumeSnackbar(), [store]);
   if (!s) {
     if (!reserve) return null;
     // drawn again, neither seen nor read nor pressable, so that it keeps its own height at any text size
@@ -58,7 +62,7 @@ export function Snack({ state, store, reserve = false }: { state: ReviewState; s
     );
   }
   const bar = (
-    <div className="snackbar review-snackbar" role="status" data-testid="review-snackbar" onMouseEnter={() => store.pauseSnackbar()} onMouseLeave={() => store.resumeSnackbar()} onFocus={() => store.pauseSnackbar()} onBlur={() => store.resumeSnackbar()}>
+    <div className="snackbar review-snackbar" role="status" data-testid="review-snackbar" onMouseEnter={(e) => { if (cameByMove(e)) store.pauseSnackbar(); }} onMouseMove={() => { if (isMove()) store.pauseSnackbar(); }} onMouseLeave={() => store.resumeSnackbar()} onFocus={() => store.pauseSnackbar()} onBlur={() => store.resumeSnackbar()}>
       <span>{snackWords(t, s.kind)}</span>
       {s.undo ? <button type="button" className="btn btn-text snackbar-undo" data-testid="review-undo" onPointerDown={(e) => pressedWhereItStood(e, () => store.undo())} onClick={() => store.undo()}>{t('common.undo')}</button> : null}
     </div>

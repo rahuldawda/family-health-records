@@ -1,9 +1,11 @@
 import { useRef, useState, type ComponentRef } from 'react';
-import { Modal, ScrollView, Text, View } from 'react-native';
+import { Modal, ScrollView, View } from 'react-native';
+import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import { allowedUnits, cleanTyped, hasSign, signChoices, splitSign, ungrouped, parseUnit, validateChange, type ReviewState, type ReviewStore, type ReviewValue, type ValueSign } from '@fhr/core';
 import { signId, signSpoken, signWord } from '../corrections/words.ts';
-import { radius, space } from '@fhr/ui';
+import { space } from '@fhr/ui';
+import { useRadius } from '../regular-sizes.tsx';
 import { KeyboardSafe } from '../keyboard-safe.tsx';
 import { Button, Heading, useColors, useScale } from '../kit.tsx';
 import { ChoiceRow, ErrorLine, ReviewField } from './fields.tsx';
@@ -14,6 +16,7 @@ import { useUnsavedWork } from '../unsaved-work.ts';
 
 /** VR-3 Change this value: a sheet with the value (numeric keyboard) and the units the dictionary allows for the test. Saved at once as `confirmed`, never held; no range fields. The typed text is kept while offline or after a failed save. */
 export function ChangeValue(p: { state: ReviewState; store: ReviewStore; value: ReviewValue; online: boolean; onClose: () => void }) {
+  const radius = useRadius();
   useUnsavedWork(true); // open means a value is being typed
   const { t } = useTranslation();
   const c = useColors();

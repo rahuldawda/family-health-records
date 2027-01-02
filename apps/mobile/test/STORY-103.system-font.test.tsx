@@ -13,7 +13,11 @@ const SRC = join(import.meta.dirname, '../src');
 const sources = () => readdirSync(SRC, { recursive: true, encoding: 'utf8' }).filter((f) => /\.tsx?$/.test(f)).map((f) => [f, readFileSync(join(SRC, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')] as const);
 
 describe('STORY-103 AC8 the system font (Android)', () => {
-  it('STORY-103 AC8 no style sets a font family (guard)', () => expect(sources().filter(([, s]) => /\bfontFamily\s*:/.test(s)).map(([f]) => f)).toEqual([]));
+  // STORY-132 AC9: the app brings its own fonts. One file says which; the large letters of the card and the numbers in a chart name theirs; every other text goes through src/text.tsx
+  it('STORY-103 AC8 STORY-132 AC9 a font is named in one place, and Calm has the phone\'s own (guard)', () => {
+    expect(sources().filter(([, s]) => /\bfontFamily\s*:/.test(s)).map(([f]) => f).sort()).toEqual([join('emergency', 'EmergencyCard.tsx'), 'text.tsx', join('trends', 'LookChartView.tsx')]);
+    expect(sources().filter(([f, s]) => f !== 'text.tsx' && /import \{[^}]*\bText\b[^}]*\} from 'react-native'/.test(s)).map(([f]) => f)).toEqual([]);
+  });
   it('STORY-103 AC8 only the weights 400, 500 and 700', () => {
     expect(sources().flatMap(([f, s]) => [...s.matchAll(/fontWeight:\s*'(\d+)'/g)].filter((m) => !['400', '500', '700'].includes(m[1]!)).map((m) => `${f} ${m[1]}`))).toEqual([]);
   });

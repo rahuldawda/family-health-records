@@ -29,13 +29,19 @@ tags:
 - assertVisible:
     id: ec-title
 - assertVisible:
-    id: ec-last-updated
-- assertVisible:
     id: ec-blood-group
 - assertVisible:
     id: ec-allergies
 - assertVisible:
     id: ec-call
+# the date is at the end of the card (STORY-132)
+- scrollUntilVisible:
+    element:
+      id: ec-last-updated
+    direction: DOWN
+    timeout: 20000
+- assertVisible:
+    id: ec-last-updated
 # Back from a card opened from the list returns to the list; Back again returns to Home
 - back
 - assertVisible:

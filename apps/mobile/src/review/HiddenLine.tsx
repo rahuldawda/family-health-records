@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Text } from 'react-native';
+import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import { space } from '@fhr/ui';
 import { useColors, useScale } from '../kit.tsx';

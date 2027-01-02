@@ -90,40 +90,28 @@ tags:
     notVisible:
       id: trend-details
     timeout: 30000
+# one result has no list (STORY-132): its value and status stand above the chart
 - runFlow:
     file: subflows/find-on-home.yaml
     env:
-      ID: trend-list-toggle-1
-- tapOn:
-    id: trend-list-toggle-1
-- runFlow:
-    file: subflows/find-on-home.yaml
-    env:
-      ID: trend-table-1
-- runFlow:
-    file: subflows/find-on-home.yaml
-    env:
-      ID: trend-table-status-${HDL_ID}-word
+      ID: trend-latest-status-word
 - assertVisible:
-    id: trend-table-status-${HDL_ID}-word
+    id: trend-latest-status-word
 - runFlow:
     file: subflows/find-on-home.yaml
     env:
       ID: disclaimer-footer
 - assertVisible:
     id: disclaimer-footer
-# Go where the button would be, both ways, before saying it is not there: an off-screen one must not pass. This also gives her role time to load.
-- scrollUntilVisible:
-    element:
-      id: trend-row-change-${HDL_ID}
-    direction: DOWN
-    timeout: 15000
-    optional: true
-- scrollUntilVisible:
-    element:
-      id: trend-row-change-${HDL_ID}
-    direction: UP
-    timeout: 15000
-    optional: true
-- assertNotVisible:
-    id: trend-row-change-${HDL_ID}
+# no "Correct" at the end of the page, beside "Add a test" (where a list and its buttons would be), and at the top
+- assertNotVisible: ".*Correct .*"
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-add
+- assertNotVisible: ".*Correct .*"
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-latest
+- assertNotVisible: ".*Correct .*"

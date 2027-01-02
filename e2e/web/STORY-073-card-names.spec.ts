@@ -7,13 +7,14 @@ import { db, requireEnv } from './support/app.ts';
 import { signInAs } from './support/family.ts';
 import { chooseLookSql } from './support/look.ts';
 import { seedTrendsWorld } from './support/trends.ts';
+import { pageAnswered, resize } from './support/viewport.ts';
 
 const dictionary = JSON.parse(readFileSync(new URL('../../packages/core/src/markers/dictionary-v0.json', import.meta.url), 'utf8')) as { entries: { name: string }[] };
 const names = dictionary.entries.map((e) => e.name);
 /** The words design saw split; they fit at every size measured, so they must never be split. */
 const MUST_FIT = ['cholesterol', 'Potassium', 'Hemoglobin', 'Triglycerides'];
 
-for (const look of ['standard', 'calm'] as const) {
+for (const look of ['calm'] as const) { // STORY-133: the cards are Calm's; the names in the rows of Standard are in STORY-073-design-153
   test(`STORY-073 AC3 (${look}) marker names on the summary cards wrap between words only, with no sideways scroll (web)`, async ({ page }) => {
     requireEnv();
     const w = await seedTrendsWorld(db());
@@ -22,8 +23,8 @@ for (const look of ['standard', 'calm'] as const) {
     await expect(page.locator('.summary-name').first()).toBeVisible();
     // back to 100% with the page open: an answer kept from 200% would leave the name light
     for (const width of [320, 360, 640]) for (const text of [100, 200, 100]) {
-      await page.setViewportSize({ width, height: 740 });
-      await page.evaluate((t) => { document.documentElement.style.fontSize = `${t}%`; }, text);
+      await resize(page, { width, height: 740 });
+      await page.evaluate((t) => { document.documentElement.style.fontSize = `${t}%`; }, text); await pageAnswered(page);
       const out = await page.evaluate(({ list, mustFit }) => {
         const el = document.querySelector<HTMLElement>('.summary-name')!;
         const card = el.closest<HTMLElement>('.summary-card')!;
@@ -64,9 +65,8 @@ for (const look of ['standard', 'calm'] as const) {
       expect(out.bad, `${width} px at ${text}%`).toEqual([]);
       // one card a row under 768 px: narrower than 17rem, the name is the lighter weight at the same size (design, section 146)
       expect(out.weight, `weight at ${width} px, ${text}%`).toBe((width - 32) / (16 * text / 100) < 17 ? '500' : '700');
-      // 16 px is one rem at 100% text. Calm: never below the Calm body size (22 px). Standard: type.title, 20 px (tokens.md 5.2)
-      if (look === 'calm') expect(out.size).toBeGreaterThanOrEqual(22 / 16);
-      else expect(out.size).toBeCloseTo(20 / 16, 3);
+      // 16 px is one rem at 100% text: never below the Calm body size (22 px)
+      expect(out.size).toBeGreaterThanOrEqual(22 / 16);
     }
   });
 }

@@ -18,10 +18,10 @@ tags:
     timeout: 30000
 - scrollUntilVisible:
     element:
-      text: "14 Jun 2026"
+      text: ".*14 Jun 2026.*"
     direction: DOWN
     timeout: 20000
-- tapOn: "14 Jun 2026"
+- tapOn: ".*14 Jun 2026.*"
 - extendedWaitUntil:
     visible:
       id: report-title
@@ -29,7 +29,13 @@ tags:
 - runFlow:
     file: subflows/find-on-home.yaml
     env:
-      ID: report-value-see-${HDL_ID}
+      ID: report-value-${HDL_ID}
+- tapOn:
+    id: report-value-${HDL_ID}
+- extendedWaitUntil:
+    visible:
+      id: report-value-see-${HDL_ID}
+    timeout: 10000
 - tapOn:
     id: report-value-see-${HDL_ID}
 - extendedWaitUntil:

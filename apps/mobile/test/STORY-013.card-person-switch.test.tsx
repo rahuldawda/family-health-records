@@ -41,8 +41,8 @@ describe('STORY-013 AC-8 the card after a change of person (Android)', () => {
     await show('A', card); await show('B', card);
     const tree = await show('A', card);
     expect(byTestId(tree, 'review-card')).not.toBeNull();
-    expect(textOf(tree)).toContain('review.card.count:3');
-    expect(saidTo('A')).not.toContain('review.card.count:7'); expect(saidTo('B')).not.toContain('review.card.count:3');
+    expect(textOf(tree)).toContain('look.phone.toCheck:3');
+    expect(saidTo('A')).not.toContain('look.phone.toCheck:7'); expect(saidTo('B')).not.toContain('look.phone.toCheck:3');
   });
   it('STORY-013 AC-8 while B\'s counts are still loading, nothing of A is drawn under B', async () => {
     world.counts = { A: has(3, 1), B: () => new Promise(() => {}) };

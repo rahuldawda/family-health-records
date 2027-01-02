@@ -3,25 +3,30 @@
 import type { ComponentRef, ReactNode, Ref } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { size, space } from '@fhr/ui';
-import { ScaleProvider, useColors, useScale, type Scale } from '../kit.tsx';
+import { space } from '@fhr/ui';
+import { BackButton, ScaleProvider, useColors, useScale, type Scale } from '../kit.tsx';
+import { useRegular } from '../regular-sizes.tsx';
+import { useSide } from '../look.ts';
 
-export function UploadFrame({ look, footer, testID, scrollRef, children }: { look?: Scale; footer?: ReactNode; testID?: string; /** The scrolling column, for a screen that has to scroll to something (the repeat warning). */ scrollRef?: Ref<ComponentRef<typeof ScrollView>>; children: ReactNode }) {
-  return <ScaleProvider scale={look === 'calm' ? 'calm' : 'standard'}><Inner footer={footer} testID={testID} scrollRef={scrollRef}>{children}</Inner></ScaleProvider>;
+export function UploadFrame({ look, footer, testID, scrollRef, onBack, children }: { /** The look: the arrow at the top; what the phone's own Back does. */ onBack?: () => void; look?: Scale; footer?: ReactNode; testID?: string; /** The scrolling column, for a screen that has to scroll to something (the repeat warning). */ scrollRef?: Ref<ComponentRef<typeof ScrollView>>; children: ReactNode }) {
+  return <ScaleProvider scale={look === 'calm' ? 'calm' : 'standard'}><Inner footer={footer} testID={testID} scrollRef={scrollRef} onBack={onBack}>{children}</Inner></ScaleProvider>;
 }
 
-function Inner({ footer, testID, scrollRef, children }: { footer?: ReactNode; testID?: string; scrollRef?: Ref<ComponentRef<typeof ScrollView>>; children: ReactNode }) {
+function Inner({ footer, testID, scrollRef, onBack, children }: { onBack?: () => void; footer?: ReactNode; testID?: string; scrollRef?: Ref<ComponentRef<typeof ScrollView>>; children: ReactNode }) {
   const c = useColors();
   const sc = useScale();
+  const reg = useRegular(sc.calm);
   const insets = useSafeAreaInsets();
-  const side = { paddingLeft: insets.left + space[4], paddingRight: insets.right + space[4] };
+  const room = useSide();
+  const side = { paddingLeft: insets.left + room, paddingRight: insets.right + room };
   return (
     <View testID={testID} style={{ flex: 1, backgroundColor: c.surface }}>
-      <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" style={{ flex: 1 }} contentContainerStyle={{ paddingTop: insets.top + space[6], paddingBottom: Math.max(sc.buttonMin, size.targetMain) + space[4], ...side }}>
+      {sc.look && onBack ? <View style={{ paddingTop: insets.top + reg.gap.top, ...side }}><BackButton testID="upload-back" onPress={onBack} /></View> : null}
+      <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" style={{ flex: 1 }} contentContainerStyle={{ paddingTop: sc.look && onBack ? space[2] : insets.top + reg.gap.top, paddingBottom: sc.buttonMin + space[4], ...side }}>
         {children}
       </ScrollView>
       {footer ? (
-        <ScrollView keyboardShouldPersistTaps="handled" style={[styles.footer, { backgroundColor: c.surface, borderTopColor: c.outlineVariant }]} contentContainerStyle={{ paddingTop: space[1], paddingBottom: insets.bottom + space[3], ...side }}>
+        <ScrollView keyboardShouldPersistTaps="handled" style={[styles.footer, { backgroundColor: c.surface, borderTopColor: c.outlineVariant }, sc.look ? { borderTopWidth: 0 } : null]} contentContainerStyle={{ paddingTop: space[1], paddingBottom: insets.bottom + space[3], ...side }}>
           {footer}
         </ScrollView>
       ) : null}

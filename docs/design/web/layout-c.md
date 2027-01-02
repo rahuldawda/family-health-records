@@ -12,10 +12,11 @@ No token is forked; proposals are in section 9. Stories: STORY-103 to STORY-107.
 |---|---|---|---|
 | Side padding | `space.4` | `space.4` | `space.4` |
 | Content | one column | one column up to 48rem (forms and lists 38rem) | container 80rem; two columns only where section 5 says; text at most 38rem |
+| Sizes | tokens 5.2 | Standard: tokens 5.3 (STORY-128); Calm: as before | Standard: tokens 5.3, full width up to 90rem; Calm: as before |
 | Navigation | bottom bar | left sidebar, words or icons (STORY-121) | left sidebar, words or icons (STORY-121) |
 
 Page `color.surface`; content sits on it in groups. Font: `system-ui, -apple-system, "Segoe UI", Roboto,
-"Helvetica Neue", Arial, sans-serif`; no font file. Root size is never set in px. Smallest text 16 px, body 18 px (Calm and
+"Helvetica Neue", Arial, sans-serif`; no font file. Root size is never set in px. Smallest text `type.caption`, body `type.body` (Calm and
 Doctor scales as tokens 5.2). Lab values use `tabular-nums`. No shadow on content; `elevation.dialog` on modals only.
 
 **Large title**: every screen's h1, `type.headline` (Calm `type.calm.headline`), left aligned, first in the content under
@@ -43,14 +44,14 @@ wraps, never truncates; goes to its own line when it does not fit. Source delete
 tokens 3 (one pill with both words; noRange colours). Forced colours: transparent fill, 1 px `CanvasText`
 border. A system `error` style is never used inside a value row or pill.
 
-**Range line** (`RangeLine.tsx`, tokens 4.3, drawn from `rangeLineLayout` in `packages/core`): inline SVG, full row width,
-24 px high (Calm 32), marker 20 px (Calm 24), unverified hollow. Positions are SVG attributes, never a `style` attribute
-(CSP). `aria-hidden`, not focusable, fixed height under text zoom. Forced colours: `CanvasText` strokes. Used on Home value
-rows, TR-1 rows, VR-2 "Read as" and DF-3 value rows only; absent when tokens 4.3 says so. The words "Report range ..." or
-"No range on report" are always there as text.
+**Range bar** (`RangeLine.tsx`, tokens 4.3, drawn from `rangeLineLayout` in `packages/core`): inline SVG, full row width,
+24 px high on cards (Calm 28, table rows 18 with `look="table"`), unverified hollow, the limits under the band on cards and
+in Calm. Positions are SVG attributes, never a `style` attribute (CSP). `aria-hidden`, not focusable, fixed height under
+text zoom. Forced colours: `CanvasText` strokes. Used on Home value rows and DF-3 value rows only; absent when tokens 4.3
+says so. `RangeLineNote.tsx` explains it once per page. The words "Report range ..." or "No range on report" are always there as text.
 
 **Value row**, DOM order: test name (`type.title`), value and unit (`type.value`), pill, range line, range text, date and
-change line on Home. TR-1, VR-2 "Read as" and DF-3 rows have no change line, and TR-1 has the range text (tokens 4.3).
+change line on Home. TR-1, VR-2 "Read as" and DF-3 rows have no change line; TR-1 and VR-2 have the range text and no bar (tokens 4.3).
 
 **Buttons** `radius.lg`, no shadow. Filled `primary`, one per screen. Outlined: 1.5 px `outline`, `primary` words. Text:
 `primary`, underlined. Destructive: `error` words and border, or `error` fill in the final dialog. Sizes unchanged (56,
@@ -174,8 +175,8 @@ out" is a text button under the group, not a row. Same in Calm with 72 px rows.
 | UP-6 Getting ready, UP-8 Import many | Card with words, count and bar (`primary` on `outlineVariant`; the words carry it) | Column | UP-8 failed list in a right card |
 | UP-7 Check before saving (`UploadReview`) | Each region a group; result card; neutral notices; filled "Save report" last. Page thumbnails have `radius.sm`. A value that shows a status uses the pill; **no range line** | Column | Two columns as upload-and-share, right one sticky |
 | UP-9 Saved, refused, not allowed | Title with icon and words, one card, one main button | Column | Column |
-| Values to check (VR-1 to VR-4) | List groups by report; VR-2 picture, "Read as" card with pill, range line and range text (`type.value`), buttons | One column, row strip full width; "Yes" and "No, change it" in one row in Standard, stacked in Calm (tokens 6.0b) | Two columns: whole page left, card right; Calm one column |
-| Trends (TR-1 to TR-4) | Preset buttons, test groups with pill, range line and range text (no change line); TR-2 `type.hero` latest value above the chart (TR-2 only), beside it the same pills as that test's TR-1 row (range status with "Source deleted", plus "Unverified" when unverified), `space.2` after the unit and wrapping below when they do not fit, no range line there; chart in a card | Table and larger chart | Chart with legend card beside it |
+| Values to check (VR-1 to VR-4) | List groups by report; VR-2 picture, "Read as" card with pill and range text, no range bar (STORY-130) (`type.value`), buttons | One column, row strip full width; "Yes" and "No, change it" in one row in Standard, stacked in Calm (tokens 6.0b) | Two columns: whole page left, card right; Calm one column |
+| Trends (TR-1 to TR-4) | Preset buttons, test groups with pill and range text, no range bar (STORY-130) and no change line; TR-2 `type.hero` latest value above the chart (TR-2 only), beside it the same pills as that test's TR-1 row (range status with "Source deleted", plus "Unverified" when unverified), `space.2` after the unit and wrapping below when they do not fit, no range line there; chart in a card | Table and larger chart | Chart with legend card beside it |
 
 The TR-2 chart sits on a `color.surface` plot area inside its card, because series colours were checked on `surface`.
 Legend swatches keep the line patterns.

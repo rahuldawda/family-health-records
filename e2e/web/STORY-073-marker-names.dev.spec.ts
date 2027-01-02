@@ -8,6 +8,7 @@ import { signInAs } from './support/family.ts';
 import { chooseLookSql } from './support/look.ts';
 import { openTest, pointLocs, seedTrendsWorld } from './support/trends.ts';
 import { seedReviewWorld } from './support/review.ts';
+import { pageAnswered } from './support/viewport.ts';
 
 test.beforeEach(async () => { requireEnv(); });
 
@@ -59,7 +60,7 @@ const split = (page: Page, sel: string) => page.evaluate((s) => {
   }
   return [...new Set(out)];
 }, sel);
-const large = (page: Page) => page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+const large = (page: Page) => page.evaluate(() => { document.documentElement.style.fontSize = '200%'; }).then(() => pageAnswered(page));
 const go = (page: Page, path: string) => page.evaluate((p) => { history.pushState(null, '', p); dispatchEvent(new PopStateEvent('popstate')); }, path);
 /** One line per place measured, printed for the report. */
 const whole = async (page: Page, sel: string, place: string) => {
@@ -83,7 +84,7 @@ for (const calm of [false, true]) for (const width of [320, 360]) {
     await expect(page.getByTestId('trends-row-LDL_C')).toBeVisible();
     await large(page);
     await whole(page, '[data-testid="trends-list"]', 'Trends list');
-    await everyName(page, '.trends-row-name', 'Trends list');
+    await everyName(page, calm ? '.trends-row-name' : '.look-cell__name', 'Trends list'); // STORY-133
     for (const code of ['LDL_C', 'CHOL_TOTAL', 'HBA1C']) {
       await page.goto('/trends');
       if (calm) await page.getByTestId('trends-more').click();
@@ -119,7 +120,7 @@ for (const calm of [false, true]) for (const width of [320, 360]) {
     await page.goto(`/reports/${w.data.docs.A.id}`);
     await expect(page.locator('[data-testid^="report-value-name-"]').first()).toBeVisible();
     await large(page);
-    await whole(page, '.report-values-section', 'report value cards');
-    await everyName(page, '.report-value-head strong', 'report value cards');
+    await whole(page, calm ? '.report-values-section' : '[data-testid="report-values"]', 'report value cards');
+    await everyName(page, calm ? '.report-value-head strong' : '[data-testid^="report-value-name-"]', 'report value cards');
   });
 }

@@ -38,6 +38,7 @@ for (const look of ['standard', 'calm'] as const) {
     await page.getByTestId('delete-managed-open').click();
     await expect(page).toHaveURL(/\/family$/);
     await page.getByTestId(`family-person-${nani}`).click();
+    if (look === 'standard') await page.getByTestId('family-open-person').click(); // the person stands beside the list; "More" opens their page (STORY-133)
     await expect(page.getByTestId('person-withdraw')).toBeVisible();
   });
 }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { AccessibilityInfo, findNodeHandle, Text } from 'react-native';
+import { AccessibilityInfo, findNodeHandle } from 'react-native';
+import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import type { ReviewState, ReviewStore, ReviewValue } from '@fhr/core';
 import { BackButton, Screen, Title, useColors, useScale } from '../kit.tsx';

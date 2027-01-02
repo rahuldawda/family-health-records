@@ -9,11 +9,13 @@ import { CASES, drawn, reportData } from '../../../packages/core/test/helpers/re
 vi.mock('react-native', async () => (await import('./helpers/rn-stub.tsx')).reactNativeStub);
 vi.mock('react-native-safe-area-context', async () => (await import('./helpers/rn-stub.tsx')).safeAreaStub);
 const { ReportScreen } = await import('../src/reports/ReportScreen.tsx');
+const { LookSizes } = await import('../src/regular-sizes.tsx');
 
-describe('STORY-108 AC14 the report screen and the chart agree (Android)', () => {
+// Calm has the whole line; Standard leaves out what the page shows by itself (STORY-132.fewer-words.test.tsx)
+describe('STORY-108 AC14 the report screen and the chart agree (Android, Calm)', () => {
   it.each(CASES)('STORY-108 AC14 %s', async (_name, rows, date, want) => {
     const report = await reportData(rows, date);
-    const html = renderToString(<I18nextProvider i18n={createI18n({ locale: 'en-IN' }).instance}><ReportScreen report={report} onBack={() => {}} onRetry={() => {}} /></I18nextProvider>);
+    const html = renderToString(<I18nextProvider i18n={createI18n({ locale: 'en-IN' }).instance}><LookSizes calm><ReportScreen report={report} onBack={() => {}} onRetry={() => {}} /></LookSizes></I18nextProvider>);
     const line = text(byId(html, 'report-values-line')).replace(/\s+/g, ' ').trim().replace(/&quot;/g, '"');
     expect(line).toBe(want);
     const said = /(\d+) values? (?:is|are) in Trends\./.exec(line);

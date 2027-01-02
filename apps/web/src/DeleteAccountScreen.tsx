@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Notice } from './look/Notice.tsx';
 import { LAST_CHECK_HOLD_MS, pressAllowed } from '@fhr/core';
 import { formatDate, formatDateTime } from '@fhr/i18n';
 import { PageTitle } from './Heading.tsx';
+import { PageHead } from './look/PageTop.tsx';
 
 export type DeleteStep = 'explain' | 'confirm' | 'confirm_last' | 'working' | 'done' | 'owner' | 'managed' | 'offline' | 'error';
 export interface DeleteResult { requestedAt: string; cancelUntil: string; deleteBy: string; backupsGoneBy: string }
@@ -50,11 +52,11 @@ export function DeleteAccountScreen(p: DeleteAccountScreenProps) {
     window.addEventListener('keydown', on);
     return () => window.removeEventListener('keydown', on);
   }, [confirming, keep]);
-  if (step === 'working') return <main className="page"><PageTitle>{t('del.title')}</PageTitle><p role="status" data-testid="delete-working">{t('del.working')}</p></main>;
+  if (step === 'working') return <main className="page"><PageHead><PageTitle>{t('del.title')}</PageTitle></PageHead><p role="status" data-testid="delete-working">{t('del.working')}</p></main>;
   if (step === 'done' && p.result) {
     return (
       <main className="page">
-        <PageTitle>{t('del.received')}</PageTitle>
+        <PageHead><PageTitle>{t('del.received')}</PageTitle></PageHead>
         <p data-testid="delete-done-dates">{t('del.untilDate', { date: formatDateTime(p.result.cancelUntil) })} {t('del.howToKeep')}</p>
         <p>{t('del.fullyBy', { date: formatDate(p.result.backupsGoneBy) })}</p>
         <button type="button" className="btn btn-primary" data-testid="delete-done-ok" onClick={p.onDone}>{t('del.ok')}</button>
@@ -64,7 +66,7 @@ export function DeleteAccountScreen(p: DeleteAccountScreenProps) {
   if (step === 'owner') {
     return (
       <main className="page">
-        <PageTitle>{t('del.owner')}</PageTitle>
+        <PageHead><PageTitle>{t('del.owner')}</PageTitle></PageHead>
         <button type="button" className="btn btn-primary" data-testid="delete-transfer" onClick={p.onTransfer}>{t('del.transfer')}</button>
         {p.onLeave ? <button type="button" className="btn btn-outlined" data-testid="delete-leave" onClick={p.onLeave}>{t('del.leave')}</button> : null}
       </main>
@@ -73,7 +75,7 @@ export function DeleteAccountScreen(p: DeleteAccountScreenProps) {
   if (step === 'managed') {
     return (
       <main className="page">
-        <PageTitle>{t('del.title')}</PageTitle>
+        <PageHead><PageTitle>{t('del.title')}</PageTitle></PageHead>
         <p data-testid="delete-managed">{t('del.managed', { count: p.count ?? 0 })}</p>
         <button type="button" className="btn btn-primary" data-testid="delete-managed-open" onClick={p.onOpenPeople ?? p.onTransfer}>{t('del.managedOpen')}</button>
         {p.onLeave ? <button type="button" className="btn btn-outlined" data-testid="delete-leave" onClick={p.onLeave}>{t('del.leave')}</button> : null}
@@ -83,8 +85,8 @@ export function DeleteAccountScreen(p: DeleteAccountScreenProps) {
   if (step === 'offline' || step === 'error') {
     return (
       <main className="page">
-        <PageTitle>{t('del.title')}</PageTitle>
-        {step === 'offline' ? <p role="status" data-testid="delete-offline">{t('family.needsConnection')}</p> : <p className="banner banner-error" role="alert" data-testid="delete-error">{t('del.error')}</p>}
+        <PageHead><PageTitle>{t('del.title')}</PageTitle></PageHead>
+        {step === 'offline' ? <p role="status" data-testid="delete-offline">{t('family.needsConnection')}</p> : <Notice kind="failed" live="alert" testId="delete-error">{t('del.error')}</Notice>}
         <button type="button" className="btn btn-primary" data-testid="delete-retry" onClick={p.onRetry}>{t('del.retry')}</button>
       </main>
     );
@@ -93,7 +95,7 @@ export function DeleteAccountScreen(p: DeleteAccountScreenProps) {
     const last = step === 'confirm_last';
     return (
       <main className="page" role="alertdialog" aria-labelledby="delete-confirm-title">
-        <h1 id="delete-confirm-title" className="page-title" tabIndex={-1}>{last ? t('del.lastCheck') : t('del.confirmTitle')}</h1>
+        <PageHead><h1 id="delete-confirm-title" className="page-title" tabIndex={-1}>{last ? t('del.lastCheck') : t('del.confirmTitle')}</h1></PageHead>
         <button type="button" className="btn btn-primary" data-testid="delete-cancel" autoFocus onClick={p.onKeep}>{t('del.keep')}</button>
         {last
           ? <LastCheckButton label={t('del.confirmLast')} onPress={p.onConfirmLast} />
@@ -103,7 +105,7 @@ export function DeleteAccountScreen(p: DeleteAccountScreenProps) {
   }
   return (
     <main className="page">
-      <PageTitle>{t('del.title')}</PageTitle>
+      <PageHead><PageTitle>{t('del.title')}</PageTitle></PageHead>
       <p>{t('del.body')}</p>
       <ul className="list">
         <li>{t('del.b4')}</li><li>{t('del.b3')}</li><li>{t('del.b1')}</li><li>{t('del.b8')}</li><li>{t('del.b5')}</li><li>{t('del.b6')}</li><li>{t('del.b7')}</li>

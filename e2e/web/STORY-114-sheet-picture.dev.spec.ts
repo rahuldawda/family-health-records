@@ -1,4 +1,5 @@
 // STORY-114 in layout C (design section 130): in the "Correct" sheet "Bigger" really widens the picture, and the frame stands outside the row. Synthetic people only.
+import { firstCorrect } from './support/new-look.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { db, requireEnv } from './support/app.ts';
 import { signInAs } from './support/family.ts';
@@ -21,7 +22,7 @@ test('STORY-114 the picture in the Correct sheet: "Bigger" widens it, and the fr
   const w = await seedReviewWorld(db(), { roles: ['member'] });
   await signInAs(page, 'owner');
   await page.goto(`/reports/${docOf(w, 'A')}`);
-  await page.locator('[data-testid^="report-value-change-"]').first().click();
+  await (await firstCorrect(page)).click();
   await biggerWidens(page, 'review-crop-bigger', 'review-crop-smaller');
   const frame = await page.locator('.value-sheet [data-testid="page-highlight"]').evaluate((e) => {
     const s = getComputedStyle(e);

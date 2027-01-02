@@ -57,13 +57,17 @@ describe('STORY-072 AC1 the setup step (mobile)', () => {
     expect(byId(html, 'look-reason')).toBeNull();
   });
 
-  it('STORY-072 AC1 the step is in the Standard scale (OD-023): Continue is 56 dp, the cards at least 120 dp, and nothing is 64 dp or 22 sp, even with Calm selected', () => {
+  it('STORY-072 AC1 the step is in the Standard scale (OD-023): Continue is 48 dp, the cards at least 120 dp, nothing is 64 dp, and only the sample on the Calm card has the Calm letters, even with Calm selected', () => {
     for (const selected of [null, 'calm'] as const) {
       const html = look({ selected });
-      expect(px(css(byId(html, 'look-submit'))['min-height']), 'Continue').toBe(56);
+      expect(px(css(byId(html, 'look-submit'))['min-height']), 'Continue').toBe(48);
       for (const m of ['calm', 'standard']) expect(px(css(byId(html, `look-choice-${m}`))['min-height']), m).toBeGreaterThanOrEqual(120);
       expect(html).not.toMatch(/min-height:\s*64px/);
-      expect(html).not.toMatch(/font-size:\s*22px/);
+      // the title is 22 sp on a 28 line in Standard; Calm's own letters are 22 sp on another line
+      const calmLetters = (root: string | El) => all(root, (e) => css(e)['font-size'] === '22px' && px(css(e)['line-height']) !== 28).length;
+      const sample = calmLetters(byId(html, 'look-choice-calm')!);
+      expect(sample, 'the Calm card shows its real letters').toBeGreaterThan(0);
+      expect(calmLetters(html), 'Calm letters outside the Calm card').toBe(sample);
     }
   });
 
@@ -93,12 +97,12 @@ describe('STORY-072 AC3 AC5 Settings and the way back from Calm Home (mobile)', 
   });
 
   const lock = { enabled: false, explain: null, onToggle: noop, onOpenSystemSettings: noop };
-  it('STORY-072 AC5 Settings has a row labelled in words, "Appearance", with the current look as a sub-line', () => {
+  it('STORY-072 AC5 Settings has a row labelled in words, "Appearance" (Standard, whose colours stand beside it: "Size and layout"), with the current look as a sub-line', () => {
     for (const [mode, word] of [['calm', 'Calm'], ['standard', 'Standard']] as const) {
       const html = render(<SettingsScreen {...lock} uiMode={mode} onBack={noop} onOpenPrivacy={noop} onOpenLook={noop} />);
       const row = byId(html, 'settings-look');
       expect(row?.tag).toBe('button');
-      expect(text(row)).toContain('Appearance');
+      expect(text(row)).toContain(mode === 'calm' ? 'Appearance' : 'Size and layout');
       expect(text(byId(html, 'settings-look-current'))).toBe(word);
     }
   });

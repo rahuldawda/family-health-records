@@ -86,18 +86,18 @@ describe('STORY-006 the check screen is read-only until the outcome is known', (
     const field = (locked: boolean) => styleOf(walk(ReviewField({ label: 'Lab', value: 'Lab A', onChangeText: () => {}, testID: 'f', suggestedId: 's', suggestedWord: null, locked })).find((e) => e.props['testID'] === 'f')!);
     expect(field(true)).toMatchObject({ ...offBox(false), color: c.onSurfaceVariant });
     expect(field(true)['opacity']).toBeUndefined();
-    expect(field(false)).toMatchObject({ color: c.onSurface, borderColor: c.outline, borderWidth: 2 });
+    expect(field(false)).toMatchObject({ color: c.onSurface, borderColor: c.edge, borderWidth: 1 });
   });
   it('STORY-103 AC11 a type row that is off looks off, in Calm too, and still shows which one is chosen', () => {
     const rows = walk(TypeRows({ types: ['bill', 'other'], chosen: 'bill', onPick: () => {}, off: true, icons: true })).filter((e) => typeof e.type === 'function');
     for (const [i, chosen] of [[0, true], [1, false]] as const) {
       const drawn = rows[i]!.type(rows[i]!.props) as El;
-      expect(styleOf(drawn)).toMatchObject(offBox(chosen));
+      expect(styleOf(drawn)).toMatchObject({ borderWidth: 0, backgroundColor: 'transparent' }); // the look (STORY-132): a row without a box
       expect(styleOf(drawn)['opacity']).toBeUndefined();
       const inside = walk(drawn.props['children']);
       expect(inside.filter((e) => e.props['children'] !== undefined).map((e) => styleOf(e)['color'])).toEqual([c.onSurfaceVariant, c.onSurfaceVariant]);
-      const mark = inside.find((e) => e.props['children'] === undefined)!;
-      expect(styleOf(mark)).toMatchObject({ borderColor: c.onSurfaceVariant, backgroundColor: chosen ? c.onSurfaceVariant : 'transparent' });
+      const mark = inside.find((e) => e.props['round'] === true)!;
+      expect(mark.props).toMatchObject({ on: chosen, off: true });
     }
   });
 });

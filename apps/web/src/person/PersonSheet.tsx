@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { LoadFailed } from '../look/Notice.tsx';
 import { goneDismissMs, type ChoicePerson } from '@fhr/core';
+import { Icon } from '../look/Icon.tsx';
+
+const SP = ' ';
 
 export interface PersonSheetProps {
   /** Exactly what the server listed, own person first. The sheet never adds or removes a row; a child waiting and a withdrawn adult are listed but cannot be chosen. */
@@ -17,6 +21,8 @@ export interface PersonSheetProps {
   onPickEveryone?: () => void;
   onClose: () => void;
   onRetry?: () => void;
+  /** Settings and Activity under the people (on a phone in the Standard look, STORY-133). */
+  onAccount?: ((to: 'settings' | 'activity') => void) | undefined;
 }
 
 const initialsOf = (name: string): string => {
@@ -109,10 +115,7 @@ export function PersonSheet(p: PersonSheetProps) {
       </div>
       {status === 'loading' ? <p role="status" data-testid="whose-loading">{t('person.loading')}</p> : null}
       {status === 'error' ? (
-        <div role="alert" data-testid="whose-error">
-          <p>{t('person.loadFailed')}</p>
-          <button type="button" className="btn btn-primary" data-testid="whose-retry" onClick={p.onRetry}>{t('common.tryAgain')}</button>
-        </div>
+        <LoadFailed calm="filled" testId="whose-error" retryTestId="whose-retry" onRetry={p.onRetry} />
       ) : null}
       {status === 'ready' ? (
         <ul className="whose-list" data-testid="whose-list" onKeyDown={onKeyDown}>
@@ -125,6 +128,7 @@ export function PersonSheet(p: PersonSheetProps) {
                   {disabledOffline(p.everyone === true) ? <span className="note" data-testid="whose-offline-reason-everyone">{t('family.needsConnection')}</span> : null}
                   {p.everyone ? <Selected id="everyone" /> : null}
                 </span>
+                {p.everyone ? <Icon name="check" /> : null}
               </button>
             </li>
           ) : null}
@@ -150,24 +154,35 @@ export function PersonSheet(p: PersonSheetProps) {
                     {off && !blocked ? <span className="note whose-reason" data-testid={`whose-offline-reason-${x.id}`}>{t('family.needsConnection')}</span> : null}
                     {selected ? <Selected id={x.id} /> : null}
                   </span>
+                  {selected ? <Icon name="check" /> : null}
                 </button>
               </li>
             );
           })}
         </ul>
       ) : null}
+      {p.onAccount ? (
+        <ul className="look-lines whose-account">
+          <li><button type="button" className="look-line-row" data-testid="whose-settings" onClick={() => p.onAccount!('settings')}><Icon name="settings" /><span>{t('home.settings')}</span><Icon name="chevron-right" small /></button></li>
+          <li><button type="button" className="look-line-row" data-testid="whose-activity" onClick={() => p.onAccount!('activity')}><Icon name="history" /><span>{t('nav.activity')}</span><Icon name="chevron-right" small /></button></li>
+        </ul>
+      ) : null}
     </dialog>
   );
 }
 
-/** The person button of Home, Reports and Trends: the initials, "<name> (you)" or "Everyone", and a down arrow. A screen reader hears "Showing: <name> (you)"; expanded is set while the sheet is open. Long names wrap. */
-export function WhoseButton(p: { name: string; isYou?: boolean; everyone?: boolean; expanded: boolean; onOpen: () => void }) {
+/** The person button of Home, Reports and Trends: "Showing: <name> (you)" or "Showing: Everyone". The accessible name is its text; expanded is set while the sheet is open. Long names wrap. */
+export function WhoseButton(p: { name: string; isYou?: boolean; everyone?: boolean; /** An id on the name itself. */ nameId?: string | undefined; /** The name alone: `page` is the page's title, `beside` stands beside one. The button is still named "Showing: <name>". */ place?: 'page' | 'beside' | undefined; expanded: boolean; onOpen: () => void }) {
   const { t } = useTranslation();
   const label = p.everyone ? t('person.showingEveryone') : p.isYou ? t('person.showingYou', { name: p.name }) : t('person.showing', { name: p.name });
+  if (p.place) {
+    // the name alone for the eye; a screen reader hears "Showing: <name> (you)", which has the words on the screen in it
+    return <button type="button" className={p.place === 'page' ? 'look-title look-title--button' : 'look-button look-button--text look-name'} data-testid="whose-button" aria-label={label} aria-haspopup="dialog" aria-expanded={p.expanded} onClick={p.onOpen}><span data-testid="whose-name">{p.everyone ? t('person.everyone') : p.nameId ? <span data-testid={p.nameId}>{p.name}</span> : p.name}{p.isYou && !p.everyone ? <span className="visually-hidden">{SP}{t('family.list.you')}</span> : null}</span><Icon name="chevron-down" small /></button>;
+  }
   return (
     <button type="button" className="btn btn-outlined whose-button" data-testid="whose-button" aria-haspopup="dialog" aria-expanded={p.expanded} aria-label={label} onClick={p.onOpen}>
       {p.everyone ? <span className="whose-initials whose-groups" aria-hidden="true" /> : <span className="whose-initials" aria-hidden="true" data-initials={initialsOf(p.name)} />}
-      <span className="whose-name" data-testid="whose-name">{p.everyone ? t('person.everyone') : p.isYou ? <>{p.name} {t('family.list.you')}</> : p.name}</span>
+      <span className="whose-name" data-testid="whose-name">{p.everyone ? t('person.everyone') : p.isYou ? <>{p.name}<span className="whose-you">{SP}{t('family.list.you')}</span></> : p.name}</span>
       <span className="whose-arrow" aria-hidden="true" />
     </button>
   );

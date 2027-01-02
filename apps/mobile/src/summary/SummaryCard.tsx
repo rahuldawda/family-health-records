@@ -1,13 +1,15 @@
 import { useRef, type ComponentRef, type Ref } from 'react';
-import { Pressable, Text, View, type TextStyle } from 'react-native';
+import { Pressable, View, type TextStyle } from 'react-native';
+import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import { keepSign, cardLabel, changeSentence, lineRowOf, newerSentence, rangeLine, type SummaryCard as Card, type TextEnv } from '@fhr/core';
 import { formatDate } from '@fhr/i18n';
-import { radius, size as targets, space, summaryWords, type, typeCalm } from '@fhr/ui';
+import { size as targets, space, summaryWords, typeCalm } from '@fhr/ui';
 import { Button, useColors } from '../kit.tsx';
 import { RangeLine } from '../RangeLine.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
 import { SummaryGlyph } from './Glyph.tsx';
+import { asText, useRegular, useRadius } from '../regular-sizes.tsx';
 
 const CHANGE_ICON = { up: 'trending_up', down: 'trending_down', same: 'trending_flat' } as const;
 const weight = (w: number) => String(w) as TextStyle['fontWeight'];
@@ -24,13 +26,15 @@ export function useTextEnv(): TextEnv {
  */
 export type CardNode = ComponentRef<typeof View>;
 export function SummaryCardView({ card, look, onOpen, onSee, online = true, cardRef, onLayout }: { card: Card; look: 'standard' | 'calm'; onOpen?: () => void; /** "See on report" (AC-8): a second target under the card, never inside it; `node` takes TalkBack focus back. */ onSee?: (node: unknown) => void; online?: boolean; cardRef?: Ref<CardNode>; onLayout?: () => void }) {
+  const radius = useRadius();
   const seeNode = useRef<unknown>(null);
   const env = useTextEnv();
   const { t } = useTranslation();
   const c = useColors();
   const k = card.code;
   const calm = look === 'calm';
-  const ts = calm ? typeCalm : type;
+  const reg = useRegular(calm);
+  const ts = calm ? typeCalm : reg.type;
   const words = rangeLine(card, env);
   const range = words === null ? null : keepSign(words);
   const change = changeSentence(card, env);
@@ -49,12 +53,12 @@ export function SummaryCardView({ card, look, onOpen, onSee, online = true, card
       </View>
       {card.reportedText !== null ? <Text testID={`summary-reported-${k}`} style={[small, { marginTop: space[1] }]}>{t('summary.reportedAs', { value: card.reportedText, unit: card.reportedUnit ?? '' })}</Text> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', marginTop: space[2], gap: space[2] }}>
-        <RangeStatus none={!!card.unread} state={card.status} size={calm ? 'calm' : 'standard'} testId={`summary-status-${k}`} sourceDeleted={card.sourceDeleted} deletedIds={{ words: `summary-deleted-${k}`, chip: `summary-chip-${k}-chip-sourceDeleted` }} />
+        <RangeStatus none={!!card.unread} hollow={card.unverified} state={card.status} size={calm ? 'calm' : 'standard'} testId={`summary-status-${k}`} sourceDeleted={card.sourceDeleted} deletedIds={{ words: `summary-deleted-${k}`, chip: `summary-chip-${k}-chip-sourceDeleted` }} />
         {card.unverified ? <View testID={`summary-unverified-${k}`}><StatusChip kind="unverified" size={calm ? 'calm' : 'standard'} testId={`summary-chip-${k}`} /></View> : null}
       </View>
       {line !== null ? <View style={{ alignSelf: 'stretch', marginTop: space[2] }}><RangeLine {...line} unverified={card.unverified} look={look} testId={`summary-rangeline-${k}`} /></View> : null}
       {range !== null ? <Text testID={`summary-range-${k}`} style={[body, { marginTop: space[2] }]}>{range}</Text> : null}
-      <Text testID={`summary-date-${k}`} style={[small, { marginTop: space[1] }]}>{env.formatDate(card.date)}</Text>
+      <Text testID={`summary-date-${k}`} style={[small, asText(ts.caption), { marginTop: space[1] }]}>{env.formatDate(card.date)}</Text>
       {change !== null ? (
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', marginTop: space[1] }}>
           {card.change && card.change.kind !== 'first' ? <View style={{ marginRight: space[2] }}><SummaryGlyph name={CHANGE_ICON[card.change.kind]} color={c.onSurface} size={calm ? 28 : 24} testID={`summary-change-${k}-icon-${CHANGE_ICON[card.change.kind]}`} /></View> : null}

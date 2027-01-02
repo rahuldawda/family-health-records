@@ -4,6 +4,9 @@ Owner: mobile-designer. Status: DRAFT for design-manager review. Date: 22 Dec 20
 Tokens: `docs/design/tokens.md` section 2. Story: STORY-102. ("appearance" is only the internal name: this file,
 string keys, storage key and module.)
 
+**Since STORY-132 the colours are Green (default), Wine, Blue and Graphite** (`docs/design/look/components.md` sections 1 and 3), not Cool and Warm; a stored Cool or Warm is read as Green. Where this file says Cool or Warm,
+the rules about storing, applying and following the device still hold.
+
 Purpose: one place for how the app looks. The single name people see is **"Appearance"**, the row and
 screen that already exist (STORY-072; team-lead ruling, 22 Dec 2026). Colours (Cool / Warm) and Mode (Same as
 device / Light / Dark) are added inside that screen, under the Calm or Standard cards. There is no separate

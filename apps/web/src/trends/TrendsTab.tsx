@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { navigate } from '../router.ts';
 import { useTranslation } from 'react-i18next';
-import { keepSign, cardForRow, dayMonthYear, isSigned, lineRowOf, rangeLine, rowsById, presetsWithResults, signedOf, spokenSigned, testGroups, unitWords, type ChartRow, type PresetKey, type Series, type TestEntry } from '@fhr/core';
-import { RangeLine } from '../RangeLine.tsx';
+import { keepSign, cardForRow, dayMonthYear, isSigned, rangeLine, rowsById, presetsWithResults, signedOf, spokenSigned, testGroups, unitWords, type ChartRow, type PresetKey, type Series, type TestEntry } from '@fhr/core';
+import { Nothing } from '../look/Nothing.tsx';
 import { RowChevron } from '../RowChevron.tsx';
 import { useTextEnv } from '../summary/SummaryCard.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
@@ -15,11 +15,11 @@ export interface WaitingInfo { count: number; /** The person who may check them,
 
 export interface TrendsTabProps {
   calm: boolean; series: Series[];
-  /** The chart rows behind the series: each test's range words and line come from its newest one. */
+  /** The chart rows behind the series: each test's range words come from its newest one. */
   rows?: ChartRow[];
   query: string; onQuery: (q: string) => void;
   onOpenTest: (code: string) => void; onOpenPreset: (key: PresetKey) => void; onMore: () => void;
-  waiting?: WaitingInfo; emptyKind: 'none' | 'read' | 'not_shown'; addReport?: ReactNode;
+  waiting?: WaitingInfo; emptyKind: 'none' | 'read' | 'not_shown'; addReport?: ReactNode; /** This person may add a report: on a phone the page itself has no entry. */ canAdd?: boolean;
 }
 
 function Row({ e, calm, row }: { e: TestEntry; calm: boolean; row: ChartRow | undefined }) {
@@ -27,7 +27,6 @@ function Row({ e, calm, row }: { e: TestEntry; calm: boolean; row: ChartRow | un
   const words = usePointWords();
   const env = useTextEnv();
   const card = row ? cardForRow(row) : null;
-  const line = card ? lineRowOf(card) : null;
   const range = card ? keepSign(rangeLine(card, env) ?? '') || null : null;
   const size = calm ? 'calm' : 'standard';
   const spoken = isSigned(e.latest) ? spokenSigned(e.latestText, words, unitWords(e.unit)) : null;
@@ -39,7 +38,6 @@ function Row({ e, calm, row }: { e: TestEntry; calm: boolean; row: ChartRow | un
         {e.verified
           ? <RangeStatus none={!!e.unread} state={e.status} size={size} testId={`trends-row-status-${e.code}`} sourceDeleted={e.latest.sourceDeleted} />
           : <span className="trends-row-pills" data-testid={`trends-row-status-${e.code}`}><RangeStatus none={!!e.unread} state={e.status} size={size} testId={`trends-row-pill-${e.code}`} sourceDeleted={e.latest.sourceDeleted} /><StatusChip kind="unverified" size={size} testId={`trends-row-${e.code}`} /></span>}
-        {line ? <RangeLine {...line} unverified={!e.verified} look={size} testId={`trends-row-rangeline-${e.code}`} /> : null}
         {range !== null ? <span className="trends-row-range" data-testid={`trends-row-range-${e.code}`}>{wholeUnits(range)}</span> : null}
       </span>
       <span className="visually-hidden" data-testid={`trends-row-count-${e.code}`}>{t('trends.row.count', { count: e.count })}</span>
@@ -98,7 +96,8 @@ export function TrendsTab(p: TrendsTabProps) {
         {waitingPanel}
         {!waitingPanel && p.emptyKind === 'not_shown' ? <><p data-testid="trends-empty-read">{t('summary.notShown')}</p><button type="button" className="btn btn-outlined" data-testid="trends-open-reports" onClick={() => navigate('/reports')}>{t('summary.openReports')}</button></> : null}
         {!waitingPanel && p.emptyKind === 'read' ? <p data-testid="trends-empty-read">{t('trends.emptyRead')}</p> : null}
-        {!waitingPanel && p.emptyKind === 'none' ? (
+        {!waitingPanel && p.emptyKind === 'none' && !p.calm ? <Nothing words={t('calm.tab.noReports')} testId="trends-empty" entry={p.addReport ? <EmptyAdd>{p.addReport}</EmptyAdd> : undefined} canAdd={p.canAdd} addId="trends-empty-add" /> : null}
+        {!waitingPanel && p.emptyKind === 'none' && p.calm ? (
           <>
             <p data-testid="trends-empty">{t('calm.tab.noReports')}</p>
             {p.addReport ? <EmptyAdd>{p.addReport}</EmptyAdd> : null}

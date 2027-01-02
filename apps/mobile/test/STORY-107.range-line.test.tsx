@@ -19,23 +19,22 @@ const c = color.light as Record<string, string>;
 const used = (html: string, id: string, attr: 'fill' | 'stroke') => { const e = byId(html, id)!; return e.attrs[attr] ?? all(e, (x) => attr in x.attrs)[0]?.attrs[attr]; };
 
 describe('STORY-107 the range line (Android)', () => {
-  it.each([['standard', '24'], ['calm', '32']] as const)('STORY-107 AC5 %s: %s dp high', async (look, height) => {
+  it.each([['standard', '18'], ['calm', '28']] as const)('STORY-107 AC5 %s: %s dp high', async (look, height) => {
     expect(byId(await draw({ look }), 'line')!.attrs['height']).toBe(height);
   });
-  it.each([['in_range', '150', 'statusInRange', 'circle'], ['high', '900', 'statusHigh', 'path'], ['low', '3', 'statusLow', 'path']])('STORY-107 AC5 %s: marker shape and status colour, neutral track and segment', async (status, valueText, role, tag) => {
+  it.each([['in_range', '150', 'ink', 'path'], ['high', '900', 'high', 'path'], ['low', '3', 'low', 'path']])('STORY-107 AC5 %s: marker shape and status colour, neutral track and segment', async (status, valueText, role, tag) => {
     const html = await draw({ status, valueText });
     const marker = byId(html, 'line-marker')!;
     expect(marker.tag === tag || all(marker, (e) => e.tag === tag).length === 1).toBe(true);
     expect(used(html, 'line-marker', 'fill')).toBe(c[role]);
-    expect(used(html, 'line-marker', 'stroke')).toBe(c['surfaceContainer']);
-    expect(used(html, 'line-segment', 'fill')).toBe(c['chartBandFill']);
-    expect(used(html, 'line-segment', 'stroke')).toBe(c['outline']);
-    expect(used(html, 'line-track', 'stroke') ?? used(html, 'line-track', 'fill')).toBe(c['outline']);
+    expect(used(html, 'line-marker', 'stroke')).toBe(c['ground']);
+    expect(used(html, 'line-segment', 'fill')).toBe(c['band']);
+    expect(used(html, 'line-track', 'stroke') ?? used(html, 'line-track', 'fill')).toBe(c['track']);
   });
-  it('STORY-107 AC5 an unverified value has a hollow marker with a 2.5 dp outline in the status colour', async () => {
+  it('STORY-107 AC5 an unverified value has a hollow marker with an outline in the ink of its status', async () => {
     const html = await draw({ unverified: true });
-    expect(used(html, 'line-marker', 'stroke')).toBe(c['statusInRange']);
-    expect(String(used(html, 'line-marker', 'fill'))).not.toBe(c['statusInRange']);
+    expect(used(html, 'line-marker', 'stroke')).toBe(c['ink']);
+    expect(String(used(html, 'line-marker', 'fill'))).toBe(c['ground']);
   });
   it('STORY-107 AC6 hidden from TalkBack and not touchable', async () => {
     const html = await draw();

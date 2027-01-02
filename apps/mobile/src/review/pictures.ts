@@ -2,7 +2,7 @@
 // copied to the engines' private temporary folder (the one place PDFium can read it, security S5-B10 R3.2); the page is drawn to a PNG there by the isolated PDFium service. There is NO crop file: the
 // screen shows that page picture clipped to the crop rectangle (extraction/crop.ts) inside a view. The copy and the pictures are removed when the review is left, at lock and at sign-out
 // (and the start sweep removes what a kill leaves). Nothing is cached by the network client: the GET asks for no-store as a header and never as an option.
-import { REVIEW_CONFIG, boxFromStored, cropView, type CropView, type ReviewApi } from '@fhr/core';
+import { REVIEW_CONFIG, boxFromStored, cropView, lineAbove, lineAt, stripOf, type CropView, type Pixels, type ReviewApi, type StripCut } from '@fhr/core';
 import { encodeBase64Async } from '../../modules/fhr-pdf/base64.ts';
 
 export type PictureFailure = 'not_found' | 'rate_limited' | 'offline' | 'failed';
@@ -14,11 +14,18 @@ export class PictureError extends Error {
 /** The page picture (a file in the app's private folder), its size, the crop and the row on the page, all as fractions. */
 export interface PagePicture { uri: string; privateDir: string; width: number; height: number; view: CropView; row: { x: number; y: number; w: number; h: number } }
 
+/** STORY-134: one row cut from the page for a list. `src` is the picture itself (`data:`), in memory only, as on the web. `heading`: the line of type above its group, when it stands there. */
+export interface Strip { src: string; cut: StripCut; heading: { src: string; cut: StripCut } | null }
+export interface StripRow { id: string; pageNo: number | null; bbox: readonly number[] | null; printedHeading?: string | null }
+
 // typed locally: a type import of native.ts would pull the Expo global types into the Node-side typecheck; required only when called, so tests and the web never load it
 interface Native {
   createTemp(base64: string): Promise<string>;
   render(path: string, pageIndex: number, width: number): Promise<{ width: number; height: number; path: string }>;
   removeTemp(path: string): Promise<void>;
+  /** STORY-134. Absent only in the older test doubles. */
+  pixels?(path: string): Promise<Uint8Array>;
+  cut?(path: string, rects: number[]): Promise<string[]>;
   /** Absent only in the older test doubles; the native module has it. */
   stop?(): Promise<void>;
 }
@@ -135,6 +142,12 @@ export function createPictures(api: ReviewApi, getToken: () => Promise<string | 
     p.catch(() => { if (pages.get(key) === p) pages.delete(key); });
     return p;
   }
+  /** The pixels of a page that is drawn. They go as soon as the caller is done with them: a page is about 9 MB. */
+  async function pixelsOf(pg: { path: string; width: number; height: number }): Promise<Pixels> {
+    const data = await load().pixels?.(pg.path);
+    if (!data || data.length !== pg.width * pg.height * 4) throw new PictureError('failed');
+    return { data, width: pg.width, height: pg.height };
+  }
   /** A page picture must sit directly in the app's own cache folder, which comes from the file system, never from the picture's own path. */
   function shown(path: string): { uri: string; privateDir: string } {
     const dir = cacheDir();
@@ -158,6 +171,58 @@ export function createPictures(api: ReviewApi, getToken: () => Promise<string | 
       const pg = await page(documentId, pageNo);
       if (disposed) throw new PictureError('failed');
       return { ...shown(pg.path), width: pg.width, height: pg.height, view, row: { x: row[0], y: row[1], w: row[2] - row[0], h: row[3] - row[1] } };
+    },
+    /** STORY-134: the row of the page that stands where the person pressed (fractions of the page), for its frame; null where nothing is printed. */
+    async rowAt(documentId: string, pageNo: number, x: number, y: number): Promise<{ x: number; y: number; w: number; h: number } | null> {
+      const px = await pixelsOf(await page(documentId, pageNo));
+      const box = disposed ? null : lineAt(px, x, y);
+      return box ? { x: box[0], y: box[1], w: box[2] - box[0], h: box[3] - box[1] } : null;
+    },
+    /**
+     * STORY-134: the strips of many rows, page after page in the order asked for: a page is drawn once and all its strips are cut from it. A row with no box, or whose page cannot be drawn, gets null. `all` are the
+     * report's rows, asked for or not: nothing above a neighbour's row is taken for a heading. Between two rows the screen gets its turn. Ends early when `live` says so.
+     */
+    async strips(documentId: string, rows: readonly StripRow[], all: readonly StripRow[], give: (id: string, strip: Strip | null) => void, live: () => boolean): Promise<void> {
+      const turn = () => new Promise<void>((done) => { setTimeout(done, 0); });
+      await dropOthers(documentId);
+      const boxed = rows.filter((r) => { const ok = r.pageNo !== null && boxFromStored(r.bbox) !== null; if (!ok) give(r.id, null); return ok; });
+      for (const pageNo of new Set(boxed.map((r) => r.pageNo as number))) {
+        const mine = boxed.filter((r) => r.pageNo === pageNo);
+        const neighbours = all.filter((r) => r.pageNo === pageNo).map((r) => ({ box: boxFromStored(r.bbox), heading: (r.printedHeading ?? '').trim() })).filter((r): r is { box: NonNullable<typeof r.box>; heading: string } => r.box !== null).sort((a, b) => a.box[1] - b.box[1]);
+        try {
+          const pg = await page(documentId, pageNo);
+          const px = await pixelsOf(pg);
+          const headings = new Map<string, StripCut | null>();
+          const headingOf = (name: string): StripCut | null => {
+            if (name === '') return null;
+            const had = headings.get(name);
+            if (had !== undefined) return had;
+            const i = neighbours.findIndex((n) => n.heading === name);
+            const first = i < 0 ? null : stripOf(px, neighbours[i]!.box);
+            const cut = first ? lineAbove(px, first, i > 0 ? neighbours[i - 1]!.box[3] * pg.height : 0) : null;
+            headings.set(name, cut);
+            return cut;
+          };
+          const found: { id: string; cut: StripCut; heading: StripCut | null }[] = [];
+          for (const r of mine) {
+            const cut = stripOf(px, boxFromStored(r.bbox)!);
+            if (cut) found.push({ id: r.id, cut, heading: headingOf((r.printedHeading ?? '').trim()) }); else give(r.id, null);
+            await turn();
+            if (disposed || !live()) return;
+          }
+          // each part is asked for once: the rows of a group share their heading
+          const parts = [...new Set(found.flatMap((f) => (f.heading ? [f.cut, f.heading] : [f.cut])))];
+          const pngs = parts.length === 0 ? [] : await load().cut!(pg.path, parts.flatMap((c) => [c.x, c.y, c.w, c.h]));
+          if (disposed || !live()) return;
+          const src = new Map(parts.map((c, i) => [c, `data:image/png;base64,${pngs[i]!}`] as const));
+          for (const f of found) give(f.id, { src: src.get(f.cut)!, cut: f.cut, heading: f.heading ? { src: src.get(f.heading)!, cut: f.heading } : null });
+        } catch {
+          if (disposed || !live()) return;
+          for (const r of mine) give(r.id, null);
+        }
+        await turn();
+        if (!live()) return;
+      }
     },
     /** The page is no longer looked at: a render still running for it is stopped. A finished picture stays for the visit. */
     leave(documentId: string, pageNo: number): void { running.get(`${documentId}:${pageNo}`)?.(); },

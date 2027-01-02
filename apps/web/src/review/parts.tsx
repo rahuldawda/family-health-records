@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { REVIEW_CONFIG, log, openingStep, padHighlight, rowHidden, rowScrollLeft, answersAfter, settleWhen, type ReviewValue } from '@fhr/core';
 import { useWidth } from '../trends/useSize.ts';
 import { PageImage } from '../pages/PageImage.tsx';
-import { RangeLine } from '../RangeLine.tsx';
 import { SignButton } from '../SignButton.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
 import { type Crop, type Pictures, type WholePage } from './pictures.ts';
@@ -37,7 +36,6 @@ export function ReadBlock({ value, calm }: { value: ReviewValue; calm: boolean }
           {m.state ? <RangeStatus state={m.state} testId="review-read-pill" size={calm ? 'calm' : 'standard'} /> : null}
           <span data-testid="review-read-unverified"><StatusChip kind="unverified" testId="review-read-unv" size={calm ? 'calm' : 'standard'} /></span>
         </p>
-        {m.line ? <RangeLine {...m.line} unverified look={calm ? 'calm' : 'standard'} testId="review-read-rangeline" /> : null}
         {m.range ? <p className="review-read-range" data-testid="review-read-range">{m.range}</p> : null}
       </div>
     </div>

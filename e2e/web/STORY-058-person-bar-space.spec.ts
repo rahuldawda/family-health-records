@@ -18,7 +18,9 @@ test('STORY-058 "Emergency card" pressed while the people load and released afte
   await page.mouse.down();
   release();
   await expect(page.getByTestId('whose-button')).toBeVisible();
-  expect(await card.boundingBox()).toEqual(before);
+  const now = (await card.boundingBox())!; // a pressed button goes down by 1 px (STORY-133); it has not moved otherwise
+  for (const side of ['x', 'width', 'height'] as const) expect(Math.abs(now[side] - before[side]), side).toBeLessThan(0.01);
+  expect(Math.abs(now.y - before.y), 'y').toBeLessThanOrEqual(1.01);
   await page.mouse.up();
-  await expect(page).toHaveURL(/\/emergency$/);
+  await expect(page).toHaveURL(/\/emergency\/[0-9a-f-]+$/); // the card of the person Home shows
 });

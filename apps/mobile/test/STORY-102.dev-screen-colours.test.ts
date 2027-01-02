@@ -10,7 +10,7 @@ const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true 
 const BAD = /['"`]#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})['"`]|\b(?:rgba?|hsla?)\(|[cC]olor:\s*['"](?:white|black|red|green|blue|gr[ae]y)['"]|\bcolor\.(?:light|dark)\b|\bcolor\[|\buseColorScheme\b|\bpalettes\[/;
 const ALLOWED: Record<string, RegExp[]> = {
   // the provider of the chosen set itself
-  'appearance.tsx': [/useColorScheme/, /palettes\[provided\.palette\]/],
+  'appearance.tsx': [/useColorScheme/, /palettes\[provided\.palette\]/, /theme \? palettes\[theme\]\[resolved\]/],
   // the swatches show each set, not the chosen one
   'AppearanceChoice.tsx': [/palettes\[palette\]\[resolved\]/],
   // a QR code is black on white so that a camera can read it
@@ -27,5 +27,11 @@ describe('STORY-102 screens take their colours from the chosen set (Android)', (
       return readFileSync(path, 'utf8').split('\n').flatMap((line, i) => (BAD.test(line) && !(ALLOWED[file] ?? []).some((a) => a.test(line)) && !/^\s*(\/\/|\*|\/\*)/.test(line) ? [`${file}:${i + 1}`] : []));
     });
     expect(found).toEqual([]);
+  });
+  // the exception above opens a door: without this any screen could ask for a fixed colour (qa-lead, reports/qa-amend-new-look.md point 5)
+  it('STORY-102 STORY-132 only the colour choice draws in a colour that was not chosen', () => {
+    const users = (re: RegExp) => files(SRC).filter((p) => /\.tsx?$/.test(p) && re.test(readFileSync(p, 'utf8'))).map((p) => relative(SRC, p)).sort();
+    expect(users(/\btheme=\{/)).toEqual(['AppearanceChoice.tsx']);
+    expect(users(/\buseThemeColors\(/)).toEqual(['appearance.tsx', join('emergency', 'CardFace.tsx')]);
   });
 });

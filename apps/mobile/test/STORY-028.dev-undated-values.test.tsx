@@ -13,7 +13,7 @@ vi.mock('react-native', () => ({
   View: 'View', Text: 'Text', ScrollView: 'ScrollView', Pressable: 'Pressable', AccessibilityInfo: { setAccessibilityFocus: () => {} }, findNodeHandle: () => null,
   useWindowDimensions: () => ({ width: 360, height: 640, scale: 2, fontScale: 1 }), StyleSheet: { create: <T,>(s: T) => s, hairlineWidth: 1 }, Platform: { OS: 'android' },
 }));
-vi.mock('../src/kit.tsx', () => ({ useColors: () => ({}), useScale: () => ({ heading: {}, body: {} }), Banner: 'View', Button: (p: { label: string; testID?: string }) => <button data-testid={p.testID}>{p.label}</button> }));
+vi.mock('../src/kit.tsx', () => ({ Heading: 'Text', Sheet: 'View', useColors: () => ({}), useScale: () => ({ heading: {}, body: {}, small: {}, label: {}, regular: { value: {} } }), Banner: 'View', Button: (p: { label: string; testID?: string }) => <button data-testid={p.testID}>{p.label}</button> }));
 vi.mock('../src/home/home-scroll.ts', () => ({ scrollHomeTo: () => {} }));
 vi.mock('../src/person/usePersonChoice.ts', () => ({ useOptionalPersonChoice: () => ({ status: 'ready', people: [] }) }));
 const world = vi.hoisted(() => ({ waiting: 0, checked: 0 }));
@@ -59,10 +59,12 @@ describe('STORY-028 Home and checked values it cannot draw (Android)', () => {
       expect(textOf([byTestId(t, 'summary-open-reports')!]).trim(), 'the way to them is a button').toBe('Open Reports');
       expect(textOf(t)).not.toContain('No results to show');
     });
-    it(`STORY-028 ${look}: an undated High with others waiting: one panel, one "Check them", and the High or Low line above it`, async () => {
+    it(`STORY-028 ${look}: an undated High with others waiting: one way to check them, and the High or Low line above it`, async () => {
       const t = await home([undatedHigh()], 3, look);
       expect(byTestId(t, 'review-card')).toBeNull();
-      expect(textOf(t).match(/Check them/g)).toHaveLength(1);
+      // Standard: the count is itself the button (STORY-132); Calm has its panel with "Check them"
+      expect(textOf([byTestId(t, 'summary-waiting-check')!]).trim()).toBe(look === 'calm' ? 'Check them' : '3 values to check');
+      expect(textOf(t).match(/Check them/g) ?? []).toHaveLength(look === 'calm' ? 1 : 0);
       expect(textOf(t).match(/3 values/g)).toHaveLength(1);
       expect(textOf(t).indexOf(FLAGGED_1)).toBeGreaterThan(-1);
       expect(textOf(t).indexOf(FLAGGED_1)).toBeLessThan(textOf(t).indexOf('3 values to check'));
@@ -70,7 +72,7 @@ describe('STORY-028 Home and checked values it cannot draw (Android)', () => {
   }
   it('STORY-028 an undated High beside a drawn value in range: the line is first, and "No High or Low in the latest results." is not said', async () => {
     const t = await home([undatedHigh(), val('HDL_C', '50', '2026-01-01', { flag: null, ref_low: 40, ref_high: null })]);
-    expect(textOf(t).indexOf(FLAGGED_1)).toBeLessThan(textOf(t).indexOf('Latest results'));
+    expect(textOf(t).indexOf(FLAGGED_1)).toBeLessThan(textOf(t).indexOf('In range'));
     expect(textOf(t)).not.toContain('No High or Low in the latest results.');
   });
   it('STORY-028 drawn values and others waiting: the Values to check card as before', async () => {

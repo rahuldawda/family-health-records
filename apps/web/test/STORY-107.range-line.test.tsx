@@ -12,10 +12,10 @@ const draw = async (p: Partial<Props> = {}) => {
 };
 
 describe('STORY-107 the range line', () => {
-  it.each([['standard', '24'], ['calm', '32']] as const)('STORY-107 AC5 %s: %s px high, a fixed height', async (look, height) => {
+  it.each([['standard', '24'], ['calm', '28']] as const)('STORY-107 AC5 %s: %s px high, a fixed height', async (look, height) => {
     expect(byId(await draw({ look }), 'line')!.attrs['height']).toBe(height);
   });
-  it.each([['in_range', '150', 'circle'], ['high', '900', 'triangle-up'], ['low', '3', 'triangle-down']])('STORY-107 AC5 %s: the marker shape says it without colour', async (status, valueText, shape) => {
+  it.each([['in_range', '150', 'upright'], ['high', '900', 'triangle-up'], ['low', '3', 'triangle-down']])('STORY-107 AC5 %s: the marker shape says it without colour', async (status, valueText, shape) => {
     const html = await draw({ status, valueText });
     const marker = byId(html, 'line-marker')!;
     expect(marker.attrs['data-shape']).toBe(shape);

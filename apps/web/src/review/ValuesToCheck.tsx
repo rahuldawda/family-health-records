@@ -1,7 +1,10 @@
+import { InfoSign } from '../look/InfoSign.tsx';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { LoadFailed, Notice } from '../look/Notice.tsx';
 import { doneKind, type ReviewState, type ReviewStore } from '@fhr/core';
 import { PageTitle } from '../Heading.tsx';
+import { PageHead } from '../look/PageTop.tsx';
 import { useWidth } from '../trends/useSize.ts';
 import { CheckCircle } from './parts.tsx';
 import { Snack } from './Notices.tsx';
@@ -33,15 +36,14 @@ export function ValuesToCheck(p: ValuesToCheckProps) {
   const kind = done ? doneKind(s) : null;
   const open = (id: string) => { if (p.onOpenReport) p.onOpenReport(id); else p.store.start(id); };
   const start = p.canAnswer ? <button type="button" className="btn btn-primary review-start" data-testid="review-start" onClick={() => { const first = q.reports.find((r) => r.waiting > 0); if (p.onOpenReport && first) p.onOpenReport(first.documentId); else p.store.start(); }}>{checkedAny ? t('review.carryOn') : t('review.start')}</button>
-    : <div className="review-readonly-row"><span aria-hidden="true">{t('common.iconInfo')}</span><p className="note review-readonly" data-testid="review-readonly">{t('review.onlyThese', { name: p.forName })}</p></div>;
+    : <div className="review-readonly-row"><InfoSign /><p className="note review-readonly" data-testid="review-readonly">{t('review.onlyThese', { name: p.forName })}</p></div>;
   return (
     <div className="page review review-list" ref={ref}>
-      <button type="button" className="btn btn-text btn-back" data-testid="review-back" onClick={p.onBack}>{t('common.back')}</button>
-      <PageTitle testId="review-title" docTitle={t('review.title')}>{s.status === 'ready' && !done ? t('review.card.count', { count: q.counts.waiting }) : t('review.title')}</PageTitle>
+      <PageHead onBack={p.onBack} backTestId="review-back"><PageTitle testId="review-title" docTitle={t('review.title')}>{s.status === 'ready' && !done ? t('review.card.count', { count: q.counts.waiting }) : t('review.title')}</PageTitle></PageHead>
       {s.status === 'loading' || s.status === 'idle' ? <p role="status" data-testid="review-loading">{t('review.loading')}</p> : null}
-      {s.status === 'error' ? <div role="alert" data-testid="review-error"><p>{t('common.loadFailed')}</p><button type="button" className="btn btn-outlined" data-testid="review-retry" onClick={() => void p.store.retry()}>{t('common.tryAgain')}</button></div> : null}
-      {s.status === 'offline' ? <div role="status" data-testid="review-offline"><p>{t('review.offline')}</p><button type="button" className="btn btn-outlined" data-testid="review-retry" onClick={() => void p.store.retry()}>{t('common.tryAgain')}</button></div> : null}
-      {s.status === 'ready' && s.lastFailed ? <p role="status" className="banner banner-error" data-testid="review-last-failed">{t('review.lastFailed')}</p> : null}
+      {s.status === 'error' ? <LoadFailed testId="review-error" retryTestId="review-retry" onRetry={() => void p.store.retry()} /> : null}
+      {s.status === 'offline' ? <LoadFailed offline words={t('review.offline')} testId="review-offline" retryTestId="review-retry" onRetry={() => void p.store.retry()} /> : null}
+      {s.status === 'ready' && s.lastFailed ? <Notice kind="failed" live="status" testId="review-last-failed">{t('review.lastFailed')}</Notice> : null}
       {done && p.personName ? <p className="note" data-testid="review-person">{t('review.person', { name: p.personName })}</p> : null}
       {done ? (
         <div role="status" className="review-done" data-testid="review-done">

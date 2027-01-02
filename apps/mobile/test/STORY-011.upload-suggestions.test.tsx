@@ -40,11 +40,11 @@ const inOrder = (h: string, ids: string[]) => { const v = ids.map((id) => at(h, 
 
 describe('STORY-008 AC-3 the suggested type is a chip with the word Suggested', () => {
   const h = view();
-  it('STORY-008 AC-3 a lab report: the chip reads Lab report, upload-type-suggested reads Suggested, and Change is a button of 48 dp or more that TalkBack names "Change type"', () => {
+  it('STORY-008 AC-3 a lab report: the chip reads Lab report, upload-type-suggested reads Suggested, and the row is a button of 48 dp or more that says the type and that it changes it', () => {
     expect(by(h, 'upload-type-chip')!.text).toBe(word('upload.type.lab_report'));
     expect(by(h, 'upload-type-suggested')!.text).toBe(word('upload.suggested'));
     gone(h, ['upload-type-help']);
-    const b = by(h, 'upload-type-change')!; expect(b.text).toBe(word('upload.personChange')); expect(b.props.accessibilityLabel).toBe(word('upload.type.change')); expect(b.props.accessibilityRole).toBe('button'); expect(Number(b.props.style.minHeight)).toBeGreaterThanOrEqual(size.target);
+    const b = by(h, 'upload-type-change')!; expect(b.props.accessibilityLabel).toBe([word('upload.type.label'), word('upload.type.lab_report'), word('upload.suggested')].join(', ')); expect(b.props.accessibilityHint).toBe(word('upload.type.change')); expect(b.props.accessibilityRole).toBe('button'); expect(Number(b.props.style.minHeight)).toBeGreaterThanOrEqual(size.target);
   });
   it('STORY-008 AC-3 edge: the suggester failed (type null): the chip says "Choose a type", no Suggested word, and Save is disabled through accessibilityState with "Choose a type first"', () => {
     const f = view({ s: { type: null } });
@@ -80,7 +80,7 @@ describe('STORY-011 AC-5 the date, lab and doctor are values with a Suggested wo
   });
   it('STORY-011 AC-5 the regions come in the contract\'s order, with Save and Cancel pinned after the scroll content', () => {
     const o = view({ s: { namedId: 'asha' } });
-    inOrder(o, ['upload-person-line', 'upload-person-change', 'upload-type-chip', 'upload-type-change', 'upload-suggest', 'upload-name-banner', 'upload-kept-pages', 'upload-save-reason', 'upload-save', 'upload-cancel']);
+    inOrder(o, ['upload-kept-pages', 'upload-person-change', 'upload-person-line', 'upload-type-change', 'upload-type-chip', 'upload-suggest', 'upload-name-banner', 'upload-save-reason', 'upload-save', 'upload-cancel']);
   });
 });
 

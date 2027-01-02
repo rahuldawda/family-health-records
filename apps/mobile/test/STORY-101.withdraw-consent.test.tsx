@@ -1,7 +1,7 @@
 // STORY-101 AC9 and AC10 (mobile): the minimal person page FS-5, the FS-11 "Withdraw consent" screen (a full screen on Android), the withdrawn banner and Undo
 // (docs/design/mobile/family-setup.md, approved 20 Dec 2026). Contract: apps/mobile/src/PersonScreen.tsx and WithdrawConsentScreen.tsx, same props as the web
 // components (apps/web/test/STORY-101.withdraw-consent.test.tsx) with `name`, `kind`, `dates`, `hasOpenInvite`, `state`, `online`, `onCancel`, `onConfirm`, `onDone`.
-// The server supplies every date. Standard sizes (OD-023): 56 dp main buttons, never Calm sizes.
+// The server supplies every date. Standard sizes (STORY-129): 48 dp main buttons, never Calm sizes.
 import { renderToString } from 'react-dom/server';
 import { I18nextProvider } from 'react-i18next';
 import { describe, expect, it, vi } from 'vitest';
@@ -39,12 +39,12 @@ describe('STORY-101 AC9 the minimal person page (mobile)', () => {
     expect(pageText(person())).not.toMatch(/reports|emergency card|visit summary|medicines|show doctor|edit details|invite/i);
   });
 
-  it('STORY-101 AC9 "Withdraw consent" is a 56 dp button in the error colour for a person allowed to withdraw, for an adult or a child', () => {
+  it('STORY-101 AC9 "Withdraw consent" is a 48 dp button in the error colour for a person allowed to withdraw, for an adult or a child', () => {
     for (const p of [NANI, KAVI]) {
       const row = byId(person({ person: p }), 'person-withdraw');
       expect(row, p.name).not.toBeNull();
       expect(text(row)).toContain('Withdraw consent');
-      expect(parseFloat(css(row)['min-height'] ?? 'NaN'), p.name).toBeGreaterThanOrEqual(56);
+      expect(parseFloat(css(row)['min-height'] ?? 'NaN'), p.name).toBeGreaterThanOrEqual(48);
     }
   });
 
@@ -118,12 +118,12 @@ describe('STORY-101 AC9 FS-11 the confirm screen (mobile)', () => {
     expect(pageText(screen({ hasOpenInvite: false }))).not.toMatch(/invite/i);
   });
 
-  it('STORY-101 AC9 "Cancel" comes before "Withdraw consent"; the destructive button is 56 dp (Standard), last, and changes nothing until pressed', () => {
+  it('STORY-101 AC9 "Cancel" comes before "Withdraw consent"; the destructive button is 48 dp (Standard), last, and changes nothing until pressed', () => {
     const html = screen();
     const buttons = all(html, (e) => e.tag === 'button' && (e.attrs['data-testid'] ?? '').startsWith('withdraw-'));
     expect(buttons.map((b) => b.attrs['data-testid'])).toEqual(['withdraw-cancel', 'withdraw-confirm']);
     expect(buttons.map(text)).toEqual(['Cancel', 'Withdraw consent']);
-    expect(parseFloat(css(buttons[1]!)['min-height'] ?? 'NaN')).toBe(56);
+    expect(parseFloat(css(buttons[1]!)['min-height'] ?? 'NaN')).toBe(48);
     expect(html).not.toMatch(/min-height:\s*64px/);
   });
 

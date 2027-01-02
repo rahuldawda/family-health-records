@@ -64,8 +64,8 @@ describe('STORY-009 AC-3 the same file for the chosen person', () => {
   it('STORY-009 AC-4 Save anyway and Skip are available when nothing else blocks, and neither uses the disabled prop', () => {
     expect(off(h, 'upload-repeat-save')).toBe(false); expect(off(h, 'upload-repeat-skip')).toBe(false); expect(by(h, 'upload-repeat-save')!.props.disabled).toBeUndefined();
   });
-  it('STORY-009 AC-3 the order: person, type, suggestions, result lines, the warning (sentence, Skip, Save anyway), the reason, Save report, Cancel', () => {
-    inOrder(h, ['upload-person-line', 'upload-type-chip', 'upload-suggest', 'upload-kept-pages', 'upload-repeat', 'upload-repeat-same', 'upload-repeat-skip', 'upload-repeat-save', 'upload-save-reason', 'upload-save', 'upload-cancel']);
+  it('STORY-009 AC-3 the order: result lines, person, type, suggestions, the warning (sentence, Skip, Save anyway), the reason, Save report, Cancel', () => {
+    inOrder(h, ['upload-kept-pages', 'upload-person-line', 'upload-type-chip', 'upload-suggest', 'upload-repeat', 'upload-repeat-same', 'upload-repeat-skip', 'upload-repeat-save', 'upload-save-reason', 'upload-save', 'upload-cancel']);
   });
 });
 

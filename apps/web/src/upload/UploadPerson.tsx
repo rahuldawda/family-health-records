@@ -1,18 +1,19 @@
 import { useTranslation } from 'react-i18next';
 import { PageTitle } from '../Heading.tsx';
+import { PageHead } from '../look/PageTop.tsx';
 
 export interface UploadPerson { id: string; name: string; isYou?: boolean; /** A child still waiting for the owner: reports cannot be added yet. */ waiting?: boolean; /** Consent withdrawn: never listed, compared or named. */ withdrawn?: boolean }
 export interface UploadPersonProps { people: UploadPerson[]; /** The only person a member may choose, when the role is member; null for owner and caregiver (anyone). */
   onlyId: string | null; chosen: string | null; look?: 'standard' | 'calm'; onChoose: (id: string) => void; onContinue: () => void; onCancel: () => void }
 
-/** UP-2 Who is this for? Radio rows of 72 px: owner and caregiver may choose anyone, a member only themselves (the others are listed, disabled, with the reason). */
+/** UP-2 Who is this for? Radio rows: owner and caregiver may choose anyone, a member only themselves (the others are listed, disabled, with the reason). */
 export function UploadPersonScreen(p: UploadPersonProps) {
   const { t } = useTranslation();
   const calm = p.look === 'calm';
   const limited = p.onlyId !== null;
   return (
     <main className="page upload-page" data-testid="upload-person-screen">
-      <PageTitle testId="upload-person-title">{t('upload.personTitle')}</PageTitle>
+      <PageHead><PageTitle testId="upload-person-title">{t('upload.personTitle')}</PageTitle></PageHead>
       <div className="upload-people" role="radiogroup" aria-label={t('upload.personTitle')}>
         {p.people.map((x) => {
           const off = x.waiting === true || (limited && x.id !== p.onlyId);

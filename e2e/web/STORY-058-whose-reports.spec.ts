@@ -1,11 +1,13 @@
 // STORY-058 UI on the web (S5-B4, qa-lead): "Whose reports?" (CM-4) against the real stack, in three browsers and at 360, 768 and 1280 px. Plan: docs/testing/s5/S5-B4.md (PC-2 to 5, 7 to 13, 15, 16).
 // Ids and words: docs/design/contracts/S5-B4.md. Readiness: `whose-button` exists only once the people and the stored choice have loaded; `[data-loaded-people="true"]` marks that the list settled (OPEN-1).
 // Synthetic people only. Needs local Supabase and the stand-in. The Everyone row and the Reports/Trends tabs arrive in S5-B9; the cross-tab half of the one-pick rule is proved in core, here only Home.
+import { least } from './support/new-look.ts';
 import { expect, test } from '@playwright/test';
 import { db, expectNoAxeViolations, requireEnv } from './support/app.ts';
 import { CHILD_DOB, OLD_DOB, WHO, addChild, addManagedAdult, newSessionAs, seedFamily, signInAs, tabTo, VIEWPORTS, failWrites, type Family } from './support/family.ts';
 import { chooseLookSql } from './support/look.ts';
 import { addOtherFamily, browserState, buttonText, expectNoButton, openSheet, pickPerson, recordButtonTexts, rows, watchRealWrites, withdrawManaged } from './support/person.ts';
+import { pageAnswered, resize } from './support/viewport.ts';
 
 let fam: Family;
 let X: string; let Y: string; let K: string; let K2: string; let OTHER: string;
@@ -254,12 +256,12 @@ test('STORY-058 keyboard: Enter or Space opens, first focus is on the selected r
 
 // ---------------------------------------------------------------------------------------------------- PC-11, PC-12: layout and accessibility, Standard and Calm
 for (const look of ['standard', 'calm'] as const) {
-  test(`STORY-058 layout and axe with the sheet open, ${look}: a full-width dialog at 360, a popover of 22 rem at 768 and 1280, rows 56 px (Calm 72), targets 48 or more, no axe violation (web)`, async ({ page }) => {
+  test(`STORY-058 layout and axe with the sheet open, ${look}: a full-width dialog at 360, a popover of 22 rem at 768 and 1280, rows 48 px for a finger (Calm 72), targets 48 or more, no axe violation (web)`, async ({ page }) => {
     const m = fam.members.member!;
     await db().exec(chooseLookSql(m.userId, look));
     await signInAs(page, 'member');
     for (const vp of VIEWPORTS) {
-      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await resize(page, { width: vp.width, height: vp.height });
       await openSheet(page);
       const sheet = await page.getByTestId('whose-sheet').boundingBox();
       expect(sheet).not.toBeNull();
@@ -268,13 +270,13 @@ for (const look of ['standard', 'calm'] as const) {
         const rem = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
         expect(Math.abs(sheet!.width - 22 * rem), `popover of 22 rem at ${vp.width}`).toBeLessThanOrEqual(4);
       }
-      const minRow = look === 'calm' ? 72 : 56;
+      const minRow = look === 'calm' ? 72 : least(vp.width); const min = look === 'calm' ? 48 : least(vp.width);
       for (const r of await page.locator('[data-testid^="whose-row-"]').all()) expect((await r.boundingBox())!.height).toBeGreaterThanOrEqual(minRow - 1);
       const close = await page.getByTestId('whose-close').boundingBox();
-      expect(close!.height).toBeGreaterThanOrEqual(48);
-      expect(close!.width).toBeGreaterThanOrEqual(48);
+      expect(close!.height).toBeGreaterThanOrEqual(min);
+      expect(close!.width).toBeGreaterThanOrEqual(min);
       const btn = await page.getByTestId('whose-button').boundingBox();
-      expect(btn!.height).toBeGreaterThanOrEqual(look === 'calm' ? 56 : 48);
+      expect(btn!.height).toBeGreaterThanOrEqual(look === 'calm' ? 56 : min);
       await expectNoAxeViolations(page, `whose-reports ${look} ${vp.name}`);
       await page.keyboard.press('Escape');
       await expect(page.getByTestId('whose-sheet')).toHaveCount(0);
@@ -284,8 +286,8 @@ for (const look of ['standard', 'calm'] as const) {
 
 test('STORY-058 at 200 percent zoom the names and chips wrap and nothing is cut off or scrolls sideways (web)', async ({ page }) => {
   await signInAs(page, 'owner');
-  await page.setViewportSize({ width: 360, height: 740 });
-  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  await resize(page, { width: 360, height: 740 });
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; }); await pageAnswered(page);
   await openSheet(page);
   const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(over, 'no horizontal overflow').toBeLessThanOrEqual(0);

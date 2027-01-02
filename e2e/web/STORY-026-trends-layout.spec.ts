@@ -5,11 +5,12 @@ import { db, requireEnv } from './support/app.ts';
 import { signInAs } from './support/family.ts';
 import { chooseLookSql } from './support/look.ts';
 import { T, expectTabState, mainPoints, openDetails, openTest, openTrends, pageOverflowsX, seedTrendsWorld, type World } from './support/trends.ts';
+import { pageAnswered, resize } from './support/viewport.ts';
 
 let w: World;
 test.beforeEach(async () => { requireEnv(); w = await seedTrendsWorld(db()); });
 
-const bigText = (page: Page) => page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+const bigText = (page: Page) => page.evaluate(() => { document.documentElement.style.fontSize = '200%'; }).then(() => pageAnswered(page));
 /** The words (split at spaces and hyphens) drawn on more than one line inside the matched elements. */
 const splitWords = (page: Page, selector: string): Promise<string[]> => page.evaluate((sel) => {
   const out: string[] = [];
@@ -40,7 +41,7 @@ for (const look of ['standard', 'calm'] as const) {
     for (const big of [false, true]) {
       if (big) await bigText(page);
       for (const width of [360, 768, 1280]) {
-        await page.setViewportSize({ width, height: 800 });
+        await resize(page, { width, height: 800 });
         const at = `${look} ${width} ${big ? '200%' : '100%'}`;
         await expect.poll(tableSpills, `${at}: the table fits its box`).toBeLessThanOrEqual(0);
         expect(await splitWords(page, '.range-status, .range-chip'), `${at}: split status words`).toEqual([]);
@@ -114,7 +115,7 @@ test('STORY-026 AC-8 at 360 px the chart text grows with the text size, no year 
       cut: years.filter((t) => { const r = t.getBoundingClientRect(); return (r.left < edge.left - 0.5 && r.right > edge.left + 0.5) || (r.right > edge.right + 0.5 && r.left < edge.right); }).map((t) => t.textContent),
     };
   });
-  for (const [big, size] of [[false, 16], [true, 32]] as const) {
+  for (const [big, size] of [[false, 12], [true, 24]] as const) {
     if (big) await bigText(page);
     await expect.poll(async () => (await measure()).size, 'chart text size').toBe(size);
     await expect.poll(async () => (await measure()).cut, `${size} px: year labels cut at the edge`).toEqual([]);

@@ -1,8 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { SectionHeading } from './look/SectionHeading.tsx';
+import { Notice } from './look/Notice.tsx';
 import { exportIsDue, type ExportView } from '@fhr/core';
 import { formatDate } from '@fhr/i18n';
 import { PageTitle } from './Heading.tsx';
+import { PageHead } from './look/PageTop.tsx';
 
 export interface ExportScreenProps {
   scope: 'mine' | 'family';
@@ -62,9 +65,8 @@ export function ExportScreen({ scope, view, online, lastExport, lastFailed, buff
 
   return (
     <main className="page" data-testid="export-screen" data-scope={scope}>
-      {online ? null : <p className="banner banner-error" role="status" data-testid="offline-banner">{t('common.offlineBanner')}</p>}
-      <button type="button" className="btn btn-text btn-back" data-testid="export-back" aria-disabled={running} onClick={() => { if (!running) onBack(); }}>{t('common.back')}</button>
-      <PageTitle testId="export-title">{scope === 'family' ? t('export.titleFamily') : t('export.titleMine')}</PageTitle>
+      {online ? null : <Notice kind="offline" live="status" testId="offline-banner">{t('common.offlineBanner')}</Notice>}
+      <PageHead onBack={onBack} backTestId="export-back" backOff={running}><PageTitle testId="export-title">{scope === 'family' ? t('export.titleFamily') : t('export.titleMine')}</PageTitle></PageHead>
       <p>{scope === 'family' ? t('export.bodyFamily') : t('export.bodyMine')}</p>
       {scope === 'family' ? (
         <>
@@ -75,14 +77,14 @@ export function ExportScreen({ scope, view, online, lastExport, lastFailed, buff
         </>
       ) : <p className="note" data-testid="export-note-others">{t('export.noteMine')}</p>}
       {bufferWarning ? <p className="note" data-testid="export-buffer-warning">{t('export.bufferWarning')}</p> : null}
-      {running ? <h2 ref={heading} tabIndex={-1} className="block-title" data-testid="export-status">{t('export.working')}</h2> : null}
+      {running ? <SectionHeading focusRef={heading} testId="export-status">{t('export.working')}</SectionHeading> : null}
       {view.k === 'failed' ? (
         <>
-          <h2 ref={heading} tabIndex={-1} className="block-title" data-testid="export-status">{t('export.failedTitle')}</h2>
+          <SectionHeading focusRef={heading} testId="export-status">{t('export.failedTitle')}</SectionHeading>
           {offlineFailure ? null : (
-            <p className="banner banner-error" role="alert" data-testid="export-error">
+            <Notice kind="failed" live="alert" testId="export-error">
               {view.code === 'owner_only' ? t('export.ownerOnly') : view.code === 'archive_too_large' ? t('export.tooLarge') : view.code === 'unavailable' ? t('export.unavailable') : t('export.error')}
-            </p>
+            </Notice>
           )}
         </>
       ) : null}
@@ -94,7 +96,7 @@ export function ExportScreen({ scope, view, online, lastExport, lastFailed, buff
       ) : null}
       {view.k === 'done' ? (
         <div data-testid="export-done">
-          <h2 ref={heading} tabIndex={-1} className="block-title">{partial ? t('export.partial', { count: view.missing }) : t('export.done')}</h2>
+          <SectionHeading focusRef={heading}>{partial ? t('export.partial', { count: view.missing }) : t('export.done')}</SectionHeading>
           <p>{view.files === 0 && view.missing === 0 ? (scope === 'family' ? t('export.doneEmptyFamily') : t('export.doneEmpty')) : t('export.doneWhere')}</p>
         </div>
       ) : null}

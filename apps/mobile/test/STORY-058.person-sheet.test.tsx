@@ -13,6 +13,7 @@ import { all, allById, byId, idsOf, isDisabled, pageText, text, type El } from '
 vi.mock('react-native', async () => (await import('./helpers/rn-stub-s4.tsx')).reactNativeStub);
 vi.mock('react-native-safe-area-context', async () => (await import('./helpers/rn-stub-s4.tsx')).safeAreaStub);
 const { PersonSheet, WhoseButton, WhoseGone, WhoseNotSaved } = await import('../src/person/PersonSheet.tsx');
+const { LookSizes } = await import('../src/regular-sizes.tsx');
 const css = (e: El | null): Record<string, string> => Object.fromEntries((e?.attrs.style ?? '').split(';').filter(Boolean).map((d) => { const i = d.indexOf(':'); return [d.slice(0, i).trim(), d.slice(i + 1).trim()]; }));
 
 const render = (el: React.ReactElement, locale = 'en-IN') => renderToString(<I18nextProvider i18n={createI18n({ locale }).instance}>{el}</I18nextProvider>);
@@ -72,18 +73,28 @@ describe('STORY-058 the title, close and the selected row', () => {
     expect(text(byId(html, 'whose-close'))).toBe('Close');
     expect(parseFloat(css(byId(html, 'whose-close'))['min-height']!)).toBeGreaterThanOrEqual(48);
   });
-  it('STORY-058 every row is at least 72 dp tall', () => {
+  it('STORY-058 every row is at least 56 dp tall', () => {
     const html = sheet({ people: [...visibleSet, P.Y, P.K], showEveryone: true });
-    for (const id of [...visibleSet, P.Y, P.K].map((p) => p.id).concat('everyone')) expect(parseFloat(css(byId(html, `whose-row-${id}`))['min-height']!), id).toBeGreaterThanOrEqual(72);
+    for (const id of [...visibleSet, P.Y, P.K].map((p) => p.id).concat('everyone')) expect(parseFloat(css(byId(html, `whose-row-${id}`))['min-height']!), id).toBeGreaterThanOrEqual(56);
   });
-  it('STORY-058 exactly one row is selected: a check and the word "Selected"', () => {
+  it('STORY-058 exactly one row is selected: a check, and the word "Selected" for TalkBack', () => {
     const html = sheet({ selectedId: 'p-x' });
     const marks = all(html, (e) => (e.attrs['data-testid'] ?? '').startsWith('whose-selected-'));
     expect(marks.map((m) => m.attrs['data-testid'])).toEqual(['whose-selected-p-x']);
-    expect(text(marks[0]!)).toContain('Selected');
+    expect(all(marks[0]!, (e) => e.tag === 'svg')).toHaveLength(1);
+    expect(byId(html, 'whose-row-p-x')!.attrs['aria-label']).toMatch(/, Selected$/);
   });
-  it('STORY-058 the selected word is text, not only an icon or a colour', () => {
-    expect(pageText(sheet())).toContain('Selected');
+  it('STORY-058 STORY-132 who is selected is a sign and not a colour; the word is heard with its row, and only there', () => {
+    const html = sheet();
+    expect(pageText(html)).not.toContain('Selected');
+    expect(all(html, (e) => /, Selected$/.test(e.attrs['aria-label'] ?? ''))).toHaveLength(1);
+  });
+});
+
+describe('STORY-058 the chosen row in Calm', () => {
+  it('STORY-058 Calm keeps the word "Selected" on the chosen row', () => {
+    const html = render(<LookSizes calm><PersonSheet people={visibleSet} selectedId="p-x" everyone={false} showEveryone={false} status="ready" offline={false} onPick={noop} onClose={noop} onRetry={noop} /></LookSizes>);
+    expect(text(byId(html, 'whose-selected-p-x'))).toContain('Selected');
   });
 });
 
@@ -103,6 +114,7 @@ describe('STORY-058 Everyone belongs to Reports only', () => {
   it('STORY-058 when Everyone is chosen only its row is selected', () => {
     const html = sheet({ showEveryone: true, everyone: true, selectedId: null });
     expect(all(html, (e) => (e.attrs['data-testid'] ?? '').startsWith('whose-selected-')).map((e) => e.attrs['data-testid'])).toEqual(['whose-selected-everyone']);
+    expect(all(html, (e) => e.attrs['aria-selected'] === 'true').map((e) => e.attrs['data-testid'])).toEqual(['whose-row-everyone']);
   });
 });
 
@@ -148,18 +160,18 @@ describe('STORY-058 the states of the sheet', () => {
 describe('STORY-058 the person button', () => {
   const button = (o: Record<string, unknown> = {}) => render(<WhoseButton name="Mina Member" isYou everyone={false} expanded={false} onOpen={noop} {...o} />);
   it('STORY-058 it shows "<name> (you)" for the own person and "<name>" for another, and is spoken "Showing: ..."', () => {
-    expect(text(byId(button(), 'whose-name'))).toBe('Mina Member (you)'); expect(byId(button(), 'whose-button')!.attrs['aria-label']).toBe('Showing: Mina Member (you)');
+    expect(text(byId(button(), 'whose-button'))).toBe('Mina Member'); expect(byId(button(), 'whose-button')!.attrs['aria-label']).toBe('Showing: Mina Member (you)');
     const other = button({ name: 'Xavier Xtra', isYou: false });
-    expect(text(byId(other, 'whose-name'))).toBe('Xavier Xtra'); expect(byId(other, 'whose-button')!.attrs['aria-label']).toBe('Showing: Xavier Xtra');
+    expect(text(byId(other, 'whose-button'))).toBe('Xavier Xtra'); expect(byId(other, 'whose-button')!.attrs['aria-label']).toBe('Showing: Xavier Xtra');
   });
   it('STORY-058 on Reports with Everyone it shows "Everyone" and is spoken "Showing: Everyone"', () => {
     const html = button({ everyone: true });
-    expect(text(byId(html, 'whose-name'))).toBe('Everyone'); expect(byId(html, 'whose-button')!.attrs['aria-label']).toBe('Showing: Everyone');
+    expect(text(byId(html, 'whose-button'))).toBe('Everyone'); expect(byId(html, 'whose-button')!.attrs['aria-label']).toBe('Showing: Everyone');
   });
-  it('STORY-058 it is a button whose height is at least 56 dp and whose long name wraps (no line limit in the style)', () => {
+  it('STORY-058 it is a button whose height is at least 48 dp and whose long name wraps (no line limit in the style)', () => {
     const el = byId(button({ name: 'A Very Long Full Name That Keeps Going Beyond One Line' }), 'whose-button')!;
     expect(el.tag).toBe('button');
-    expect(parseFloat(css(el)['min-height']!)).toBeGreaterThanOrEqual(56);
+    expect(parseFloat(css(el)['min-height']!)).toBeGreaterThanOrEqual(48);
   });
 });
 

@@ -8,6 +8,7 @@ import {
   ADULT_DOB, CHILD_DOB, VIEWPORTS, WHO, acceptConsent, beginSignIn, dobYearsAgo, expectNoHorizontalOverflow, failWrites, indiaToday, iso, must, newInviteFor,
   secondsToIndiaMidnight, seedFamily, tabTo, traceCount, typeDate, typed, unconfirmSql, type Family,
 } from './support/family.ts';
+import { pageAnswered } from './support/viewport.ts';
 
 let fam: Family;
 test.beforeEach(async () => { requireEnv(); fam = await seedFamily(db(), ['viewer']); });
@@ -204,14 +205,14 @@ test.describe('STORY-100 FS-1 About you (web)', () => {
     await expect(page.getByTestId('home-title')).toBeVisible();
   });
 
-  test('STORY-100 AC13 the Standard scale: the fields and the button are at least 56 px high and the body text is 18 px', async ({ page }) => {
+  test('STORY-100 AC13 the Standard scale: the fields and the button are at least 48 px high and the text in a field is 16 px', async ({ page }) => {
     await toAboutYou(page);
     for (const id of ['about-name', 'about-day', 'about-month', 'about-year', 'about-continue']) {
       const box = await page.getByTestId(id).boundingBox();
-      expect(box!.height, `${id} height`).toBeGreaterThanOrEqual(55.5);
+      expect(box!.height, `${id} height`).toBeGreaterThanOrEqual(47.5);
     }
     const size = await page.getByTestId('about-name').evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
-    expect(size).toBeGreaterThanOrEqual(18);
+    expect(size).toBeGreaterThanOrEqual(16);
   });
 });
 
@@ -245,7 +246,7 @@ test.describe('STORY-100 FS-1 accessibility (web)', () => {
   test('STORY-100 AC14 at 200% text size on a phone (360 px) the form scrolls, nothing overlaps Continue and nothing is cut off', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await toAboutYou(page);
-    await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+    await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; }); await pageAnswered(page);
     await expectNoHorizontalOverflow(page, 'FS-1 at 200% text');
     const go = page.getByTestId('about-continue');
     await go.scrollIntoViewIfNeeded();

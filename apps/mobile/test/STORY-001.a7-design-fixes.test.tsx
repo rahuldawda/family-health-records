@@ -30,11 +30,7 @@ describe('STORY-001 AC1 the UP-1 sheet scrolls at large text', () => {
 });
 
 describe('STORY-001 AC8 TalkBack focus returns to "Add a report"', () => {
-  it('STORY-001 AC8 Home and Calm pass the host\'s focusKey on to the button', async () => {
-    const { HomeScreen } = await import('../src/HomeScreen.tsx');
-    seen.length = 0;
-    render(<HomeScreen addReport={{ canAdd: true, onOpen: noop, focusKey: 7 }} />);
-    expect(seen.at(-1)).toMatchObject({ canAdd: true, focusKey: 7 });
+  it('STORY-001 AC8 Calm passes the host\'s focusKey on to the button (in Standard the bottom bar has it: WithTabs)', async () => {
     const { CalmTab } = await import('../src/CalmTab.tsx');
     seen.length = 0;
     render(<CalmTab tab="home" status="empty" role="owner" addReport={{ canAdd: true, onOpen: noop, focusKey: 9 }} {...({} as object)} />);
@@ -79,9 +75,8 @@ describe('STORY-001 AC8 the reason for a disabled button is visible, and focus r
     expect(render(<AddReportFab canAdd onOpen={noop} />)).not.toContain('add-report-reason');
   });
   it('STORY-001 AC8 a focus key is used once: the same key on a later visit to Home does nothing; a new key works', async () => {
-    const { takeFocusKey, fabReserve } = await import('../src/home/AddReportFab.tsx');
+    const { takeFocusKey } = await import('../src/home/AddReportFab.tsx');
     expect(takeFocusKey(undefined)).toBe(false); expect(takeFocusKey(0)).toBe(false);
     expect(takeFocusKey(5)).toBe(true); expect(takeFocusKey(5)).toBe(false); expect(takeFocusKey(6)).toBe(true);
-    expect(fabReserve(1, true)).toBeGreaterThan(fabReserve(1));
   });
 });

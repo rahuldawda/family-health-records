@@ -1,18 +1,33 @@
 // UP-1 (design B): the sheet of "Add a report": a file or photos, then Cancel. Nothing else (no camera, no import many, no WhatsApp help in this slice).
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
-import { radius, space } from '@fhr/ui';
+import { space } from '@fhr/ui';
 import { Button, ScaleProvider, Title, useColors, useScale, type Scale } from '../kit.tsx';
+import { useRegular, useRadius } from '../regular-sizes.tsx';
+import { EndArrow, Icon } from '../Icon.tsx';
 
 export interface UploadSourceSheetProps { look?: Scale; onChooseFile: () => void; onChoosePhotos: () => void; onCancel: () => void }
 
 function Row({ id, title, hint, main, onPress }: { id: string; title: string; hint: string; main?: boolean; onPress: () => void }) {
+  const radius = useRadius();
   const c = useColors();
   const sc = useScale();
+  const reg = useRegular(sc.calm);
+  if (sc.look) return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`${title}. ${hint}`} testID={id} onPress={onPress} style={{ minHeight: 64, flexDirection: 'row', alignItems: 'center', paddingVertical: space[2] }}>
+      <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ marginRight: space[3] }}><Icon name={main ? 'reports' : 'image'} color={c.ink} /></View>
+      <View style={{ flexGrow: 1, flexShrink: 1 }}>
+        <Text style={{ ...sc.body, color: c.ink }}>{title}</Text>
+        <Text style={{ ...sc.small, color: c.ink2 }}>{hint}</Text>
+      </View>
+      <EndArrow />
+    </Pressable>
+  );
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${title}. ${hint}`} testID={id} onPress={onPress} style={[styles.row, { minHeight: Math.max(72, sc.buttonMin), backgroundColor: main ? c.primary : 'transparent', borderColor: c.primary }]}>
-      <Text style={[styles.title, sc.label, { color: main ? c.onPrimary : c.primary }]}>{title}</Text>
-      <Text style={[sc.body, { color: main ? c.onPrimary : c.onSurfaceVariant }]}>{hint}</Text>
+    <Pressable accessibilityRole="button" accessibilityLabel={`${title}. ${hint}`} testID={id} onPress={onPress} style={[styles.row, { borderRadius: radius.md }, { minHeight: reg.row, backgroundColor: main ? c.accent : 'transparent', borderColor: c.primary }]}>
+      <Text style={[styles.title, sc.label, { color: main ? c.onAccent : c.primary }]}>{title}</Text>
+      <Text style={[sc.body, { color: main ? c.onAccent : c.onSurfaceVariant }]}>{hint}</Text>
     </Pressable>
   );
 }
@@ -31,6 +46,6 @@ export function UploadSourceSheet(p: UploadSourceSheetProps) {
   );
 }
 const styles = StyleSheet.create({
-  row: { justifyContent: 'center', padding: space[3], marginBottom: space[3], borderWidth: 2, borderRadius: radius.md },
+  row: { justifyContent: 'center', padding: space[3], marginBottom: space[3], borderWidth: 2 },
   title: { fontWeight: '700' },
 });

@@ -1,5 +1,6 @@
 import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { AccessibilityInfo, findNodeHandle, Text, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, findNodeHandle, useWindowDimensions, View } from 'react-native';
+import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import type { ReviewState, ReviewStore, ReviewValue } from '@fhr/core';
 import { space } from '@fhr/ui';

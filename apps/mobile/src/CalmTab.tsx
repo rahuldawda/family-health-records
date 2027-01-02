@@ -1,5 +1,6 @@
 import { useContext, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { AccessibilityInfo, findNodeHandle, Pressable, ScrollView, Text, View } from 'react-native';
+import { AccessibilityInfo, findNodeHandle, Pressable, ScrollView, View } from 'react-native';
+import { Text } from './text.tsx';
 import { useTranslation } from 'react-i18next';
 import type { FamilyApi, PersonChoiceController, RoleWord } from '@fhr/core';
 import { space, typeCalm } from '@fhr/ui';
@@ -20,7 +21,7 @@ import { useTitleCap } from './title-cap.ts';
 import { useTopWhenStopped } from './top-on-change.ts';
 
 /** One Calm tab's content until slice 5 fills it: its title and the design's empty, loading, offline or load-failure state, in Calm type. */
-export function CalmTab(p: { /** The Reports tab's list (S5-B9). Without it Reports keeps its empty state. */ reports?: { api: FamilyApi; token: () => Promise<string | null>; online: boolean; choice: PersonChoiceController; onOpenReport: (documentId: string) => void; returnTo: string | null; onReturned?: () => void }; tab: CalmTabName; /** The Values to check card (S5-A11), Home only; it is handed the way to say its count has answered. */ review?: (onCounts: (personId: string) => void) => ReactNode; choice?: PersonChoiceController; /** False unless the counts say the Home person has no value at all: "No results yet" is shown only then (NAVIGATION 11.4). Default true. */ homeEmpty?: boolean; status: 'empty' | 'loading' | 'error' | 'offline'; /** Set when the people or the stored choice could not load (S5-B4): shown in place of the content, with its own retry. */ personState?: ReactNode; /** The "not saved" line and the "person gone" message (S5-B4), at the top of the content. */ notices?: ReactNode; role: RoleWord; viewing?: 'own' | 'other'; online?: boolean; onRetry?: () => void; onOpenEmergency?: () => void; /** The way into "Add a report" (S5-A7), Home only: an outlined full-width button in the flow, never for a viewer. */ addReport?: { canAdd: boolean; unavailable?: boolean; onOpen: () => void; focusKey?: number; answered?: boolean } }) {
+export function CalmTab(p: { /** The Reports tab's list (S5-B9). Without it Reports keeps its empty state. */ reports?: { api: FamilyApi; token: () => Promise<string | null>; online: boolean; choice: PersonChoiceController; onOpenReport: (documentId: string) => void; returnTo: string | null; onReturned?: () => void }; tab: CalmTabName; /** The Values to check card (S5-A11), Home only; it is handed the way to say its count has answered. */ review?: (onCounts: (personId: string) => void) => ReactNode; choice?: PersonChoiceController; /** False unless the counts say the Home person has no value at all: "No results yet" is shown only then (NAVIGATION 11.4). Default true. */ homeEmpty?: boolean; status: 'empty' | 'loading' | 'error' | 'offline'; /** Set when the people or the stored choice could not load (S5-B4): shown in place of the content, with its own retry. */ personState?: ReactNode; /** The "not saved" line and the "person gone" message (S5-B4), at the top of the content. */ notices?: ReactNode; role: RoleWord | null; viewing?: 'own' | 'other'; online?: boolean; onRetry?: () => void; onOpenEmergency?: () => void; /** The way into "Add a report" (S5-A7), Home only: an outlined full-width button in the flow, never for a viewer. */ addReport?: { canAdd: boolean; unavailable?: boolean; onOpen: () => void; focusKey?: number; answered?: boolean } }) {
   const { t } = useTranslation();
   const c = useColors();
   const cap = useTitleCap(typeCalm.headline.size, typeCalm.headline.lineHeight);
@@ -52,9 +53,9 @@ export function CalmTab(p: { /** The Reports tab's list (S5-B9). Without it Repo
           <Text accessibilityRole="alert" style={body}>{t('common.loadFailed')}</Text>
           <Pressable
             accessibilityRole="button" accessibilityLabel={t('common.tryAgain')} testID="calm-retry" onPress={p.onRetry}
-            style={{ minHeight: 64, alignItems: 'center', justifyContent: 'center', borderRadius: 999, backgroundColor: c.primary, paddingHorizontal: space[5] }}
+            style={{ minHeight: 64, alignItems: 'center', justifyContent: 'center', borderRadius: 999, backgroundColor: c.accent, paddingHorizontal: space[5] }}
           >
-            <Text style={{ color: c.onPrimary, fontSize: typeCalm.label.size, lineHeight: typeCalm.label.lineHeight, fontWeight: '500' }}>{t('common.tryAgain')}</Text>
+            <Text style={{ color: c.onAccent, fontSize: typeCalm.label.size, lineHeight: typeCalm.label.lineHeight, fontWeight: '500' }}>{t('common.tryAgain')}</Text>
           </Pressable>
         </>
       ) : null}

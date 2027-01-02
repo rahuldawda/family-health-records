@@ -1,0 +1,83 @@
+/* The page that checks a whole report, in the look (STORY-127 in STORY-133; docs/design/look: 06-check, 05-check). Standard only: Calm keeps check-all.css. The paper is a white strip; nothing else has a box. */
+html:not([data-ui-mode='calm']) .page.check { --c-edge: 0px; --c-control: 48px; --c-pad: 0px; --c-radius: var(--radius-control); max-width: none; padding: 0 var(--space-7) 0 var(--space-5); font-size: inherit; line-height: inherit; }
+html[data-compact] .page.check { --c-control: 2.5rem; }
+@media (pointer: coarse) { html[data-compact] .page.check { --c-control: 48px; } }
+html[data-phone] .page.check { padding-inline: var(--phone-side); }
+html:not([data-ui-mode='calm']) .page.check > .page-head { padding-block-start: var(--space-6); } /* the page has no room of its own above, as .look-top brings it */
+html[data-phone] .page.check > .page-head { padding-block-start: var(--space-3); }
+html:not([data-ui-mode='calm']) .check :is(.check-sub, .check-columns, .check-range, .check-mark, .check-label, .check-unit, .note) { color: var(--color-ink3); font-size: var(--look-quiet-size); line-height: var(--look-quiet-line); font-weight: 400; }
+html:not([data-ui-mode='calm']) .check :is(.check-sub, .check-range, .check-mark) { color: var(--color-ink2); }
+html:not([data-ui-mode='calm']) .check .look-top { padding-inline: 0; }
+html:not([data-ui-mode='calm']) .check .check-about { margin-block: 0; font-size: inherit; }
+html:not([data-ui-mode='calm']) .check-start { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-5); margin-top: var(--space-2); }
+html:not([data-ui-mode='calm']) .check-intro { margin: 0; color: var(--color-ink2); font-size: inherit; line-height: inherit; }
+html:not([data-ui-mode='calm']) .check-jumps { gap: 0 var(--space-5); }
+html:not([data-ui-mode='calm']) .check .check-jump { min-height: max(2.5rem, var(--c-control)); padding: 0; border: 0; border-radius: var(--radius-mark); background: none; color: var(--color-ink); font-weight: 400; }
+.check-jump:hover { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+html:not([data-ui-mode='calm']) .check .check-one { margin: 0; padding: 0; font-weight: 400; color: var(--color-ink2); text-decoration: underline; text-decoration-color: var(--color-edge); text-underline-offset: 3px; }
+html:not([data-ui-mode='calm']) .check-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); margin: var(--space-4) 0 var(--space-2); }
+html:not([data-ui-mode='calm']) .check-heading { margin: 0; font-size: var(--look-strong-size); line-height: var(--look-strong-line); font-weight: 500; }
+html:not([data-ui-mode='calm']) .check-sub { margin: 0; }
+html:not([data-ui-mode='calm']) .check-group > .check-sub { margin-block-end: var(--space-2); }
+html:not([data-ui-mode='calm']) .check-card { border: 0; border-radius: 0; background: none; overflow: visible; }
+html:not([data-ui-mode='calm']) .check-columns { padding: 0 0 var(--space-2); }
+html:not([data-ui-mode='calm']) .check-rows { display: grid; gap: var(--space-4); }
+html:not([data-ui-mode='calm']) .check .check-read p { margin: 0; }
+html:not([data-ui-mode='calm']) :is(.check-item + .check-item, .check-group-foot, .check-columns + .check-rows) { border-top: 0; }
+html:not([data-ui-mode='calm']) .check-item { padding: 0; border-radius: var(--radius-mark); background: none; }
+html:not([data-ui-mode='calm']) .check-doubt { align-items: center; padding: 0; border-radius: 0; background: none; color: var(--color-ink2); font-size: var(--look-quiet-size); line-height: var(--look-quiet-line); font-weight: 400; }
+html:not([data-ui-mode='calm']) .check-item--apart { margin-top: var(--space-4); }
+html:not([data-ui-mode='calm']) .check-strip { padding: 6px var(--space-2); border: 1px solid var(--color-line); border-radius: var(--radius-mark); background: var(--color-surface-container); }
+html[data-phone] .check-strip { display: flex; flex-direction: column; justify-content: center; min-height: 48px; border-color: var(--color-edge); }
+html:not([data-ui-mode='calm']) .check-strip-line { gap: 0 var(--space-1); }
+html:not([data-ui-mode='calm']) .check-name { font-weight: 500; }
+html:not([data-ui-mode='calm']) .check-value b { font-weight: 400; }
+html:not([data-ui-mode='calm']) .check-number { font-size: 1em; }
+html:not([data-ui-mode='calm']) .check-tick { flex: 1 1 auto; gap: var(--space-3); padding: 0; border: 0; background: none; font-weight: 400; }
+html:not([data-ui-mode='calm']) .check-tick input { width: 20px; height: 20px; accent-color: var(--color-accent); }
+html[data-phone] .check-tick input { width: 24px; height: 24px; }
+html:not([data-ui-mode='calm']) .check .check-answer > .check-btn { min-width: 4rem; padding-inline: var(--space-3); border-color: transparent; background: none; }
+html:not([data-ui-mode='calm']) .check .check-answer > .check-btn:hover { background: var(--color-hover); }
+html:not([data-ui-mode='calm']) .check .btn { margin-block: 0; font-size: inherit; line-height: inherit; font-weight: 400; border-radius: var(--radius-control); }
+html:not([data-ui-mode='calm']) .check .btn-primary { font-weight: 500; }
+html:not([data-ui-mode='calm']) .check .check-add { display: inline-flex; align-items: center; gap: var(--space-2); margin-inline-start: calc(-1 * var(--space-3)); padding-inline: var(--space-3); border-color: transparent; background: none; }
+html:not([data-ui-mode='calm']) .check .check-add:hover { background: var(--color-hover); }
+html:not([data-ui-mode='calm']) .check-group-foot { padding: var(--space-4) 0 0; }
+html[data-phone] .check .check-group-foot .btn { border-color: transparent; background: var(--color-pressed); font-weight: 500; }
+html:not([data-ui-mode='calm']) .check-group + .check-group { margin-top: var(--space-6); }
+html:not([data-ui-mode='calm']) .check-section > .check-heading { margin: var(--space-6) 0 var(--space-1); }
+/* the save bar: a line over it, its words and its button at the end */
+html:not([data-ui-mode='calm']) .check-bar { justify-content: flex-end; margin: var(--space-6) calc(-1 * var(--space-7)) 0 calc(-1 * var(--space-5)); padding: var(--space-3) var(--space-7) var(--space-3) var(--space-5); border-top: 1px solid var(--color-line); background: var(--color-ground); }
+html[data-phone] .check .check-bar { margin-inline: calc(-1 * var(--phone-side)); padding-inline: var(--phone-side); }
+html:not([data-ui-mode='calm']) .check .check-bar .check-count { flex: 1 1 auto; color: var(--color-ink2); text-align: end; }
+html[data-phone] .check .check-bar .check-count { text-align: start; }
+html:not([data-ui-mode='calm']) .check-count strong { color: var(--color-ink); font-weight: 500; }
+html:not([data-ui-mode='calm']) .check .check-bar .btn { flex: 0 0 auto; min-width: 5.5rem; max-width: 100%; padding-inline: var(--space-4); }
+/* side by side: the paper, what the app read, the answer */
+html:not([data-ui-mode='calm']) .check--columns :is(.check-columns, .check-item) { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 17rem; gap: var(--space-1) var(--space-5); }
+html:not([data-ui-mode='calm']) .check--columns .check-group-foot .btn { min-width: 0; }
+html[data-compact] .check--columns .check-group-foot { padding-inline-end: 0; }
+html:not([data-ui-mode='calm']) .check--columns .check-read { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); }
+html:not([data-ui-mode='calm']) .check--columns .check-name { flex: 1 0 100%; }
+/* under each other (a phone, large text): name and number in one line, the range under the name */
+html:not([data-ui-mode='calm']) .check--stacked .check-rows { gap: var(--space-5); }
+html[data-phone] .check .check-jumps { flex-basis: 100%; }
+html[data-phone] .check--stacked .check-read { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); }
+html[data-phone] .check--stacked .check-line { display: contents; }
+html[data-phone] .check--stacked :is(.check-label, .check-range, .check-mark) { flex: 1 0 100%; }
+html[data-phone] .check--stacked .check-value { margin-inline-start: auto; }
+html[data-phone] .check--stacked .check-name { flex: 1 1 9rem; min-width: 0; font-weight: 400; }
+html[data-phone] .check--stacked .check-number { font: var(--look-value-weight) var(--look-value-size)/var(--look-value-line) var(--look-value-family); font-variant-numeric: tabular-nums lining-nums; }
+html[data-phone] .check .check-label { margin-bottom: var(--space-1); }
+html[data-phone] .check .check-answer > .check-btn { min-width: 3.5rem; margin-inline-end: calc(-1 * var(--space-3)); text-align: end; }
+/* the form of one row, and the page beside it */
+html:not([data-ui-mode='calm']) .check-step { padding-block-start: var(--space-6); }
+html[data-phone] .check-step { padding-block-start: var(--space-3); }
+html:not([data-ui-mode='calm']) .check .paper-choice { padding: 0; border: 0; background: none; }
+html:not([data-ui-mode='calm']) .check .paper-choice .paper-field + .paper-radio { border-top: 0; }
+html:not([data-ui-mode='calm']) .check .paper-radio { min-height: max(2.5rem, var(--c-control)); font-weight: 400; }
+html:not([data-ui-mode='calm']) .check .paper-radio input { width: 20px; height: 20px; accent-color: var(--color-accent); }
+html:not([data-ui-mode='calm']) .check .check-page { border-color: var(--color-line); border-radius: var(--radius-mark); }
+.check-page-sheet .page-highlight { border-radius: var(--radius-mark); } /* exactly the row: nothing of the rows beside it lies under the line */
+html:not([data-ui-mode='calm']) .check-note { background: var(--color-surface-container); color: var(--color-ink); font-weight: 500; }
+@media (forced-colors: active) { html:not([data-ui-mode='calm']) .check-item--on { outline: 1px solid Highlight; } }

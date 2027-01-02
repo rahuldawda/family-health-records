@@ -1,4 +1,5 @@
 // STORY-051: what is typed on one person's emergency card never reaches another person's form or card. Edit A, browser Back, open B. Needs local Supabase. Synthetic people only.
+import { openCardOf } from './support/new-look.ts';
 import { expect, test } from '@playwright/test';
 import { db, requireEnv } from './support/app.ts';
 import { seedFamily, signInAs } from './support/family.ts';
@@ -15,7 +16,7 @@ test('STORY-051 typing on A, Back, open B: no form and nothing of A; saving B wr
   const cards = async () => Object.fromEntries((await db().rows(`select profile_id, array_to_string(allergies, ',') from public.emergency_cards;`)).map((r) => [r[0]!, r[1]!]));
   await signInAs(page, 'owner');
   await page.getByTestId('home-emergency').click();
-  await page.getByTestId(`ec-person-${a}`).click();
+  await expect(page.getByTestId('ec-title')).toBeVisible(); // STORY-133: straight to the card of the person Home shows
   const heading = page.getByTestId('ec-title');
   await expect(page.getByTestId('ec-allergies')).toContainText('Saved for A');
   const nameOfA = await heading.innerText();
@@ -34,7 +35,7 @@ test('STORY-051 typing on A, Back, open B: no form and nothing of A; saving B wr
   await page.getByTestId('ec-add-allergy').click();
   await page.getByTestId('ec-input-condition').fill('Not added yet for A');
   await page.goBack();
-  await page.getByTestId(`ec-person-${b}`).click();
+  await openCardOf(page, b);
   await expect(page.getByTestId('ec-allergies')).toContainText('Saved for B');
   await expect(page.getByTestId('ec-form')).toHaveCount(0);
   await expect(page.locator('body')).not.toContainText('Typed for A');
@@ -63,7 +64,7 @@ test('STORY-051 typing on A, Back, open B: no form and nothing of A; saving B wr
 
   // A's typing is still A's: Edit there brings it back (EC-3: the draft is kept for the session)
   await page.goBack();
-  await page.getByTestId(`ec-person-${a}`).click();
+  await openCardOf(page, a);
   await page.getByTestId('ec-edit').click();
   await expect(heading).toHaveText(nameOfA);
   await expect(page.locator('body')).toContainText('Typed for A');
@@ -76,7 +77,7 @@ test('STORY-051 the form keeps the card it opened with when the connection drops
   await db().exec(`insert into public.emergency_cards (profile_id, blood_group, allergies) values ('${a}', 'A+', '{"Saved for A"}');`);
   await signInAs(page, 'owner');
   await page.getByTestId('home-emergency').click();
-  await page.getByTestId(`ec-person-${a}`).click();
+  await expect(page.getByTestId('ec-title')).toBeVisible(); // STORY-133: straight to the card of the person Home shows
   await expect(page.getByTestId('ec-allergies')).toContainText('Saved for A');
   await page.getByTestId('ec-edit').click();
   await expect(page.getByTestId('ec-form')).toContainText('Saved for A');
@@ -104,7 +105,7 @@ test('STORY-051 Save on a slow connection, Cancel, Edit: no form until the save 
   await db().exec(`insert into public.emergency_cards (profile_id, blood_group, allergies, conditions) values ('${a}', 'A+', '{"Saved for A"}', '{"Old condition"}');`);
   await signInAs(page, 'owner');
   await page.getByTestId('home-emergency').click();
-  await page.getByTestId(`ec-person-${a}`).click();
+  await expect(page.getByTestId('ec-title')).toBeVisible(); // STORY-133: straight to the card of the person Home shows
   await page.getByTestId('ec-edit').click();
   await page.getByTestId('ec-input-allergy').fill('From the slow save');
   await page.getByTestId('ec-add-allergy').click();

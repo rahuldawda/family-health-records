@@ -5,6 +5,7 @@ import { renderToString } from 'react-dom/server';
 import { I18nextProvider } from 'react-i18next';
 import { describe, expect, it, vi } from 'vitest';
 import { createI18n } from '@fhr/i18n';
+import { color } from '@fhr/ui';
 
 vi.mock('react-native', async () => (await import('./helpers/upload-rn.tsx')).recordingReactNative);
 vi.mock('react-native-safe-area-context', async () => (await import('./helpers/upload-rn.tsx')).safeAreaStub);
@@ -17,20 +18,23 @@ const render = (el: React.ReactElement) => renderToString(<I18nextProvider i18n=
 const noop = () => {};
 const n = (s: string, count: number) => s.replace('{{count}}', String(count));
 const R = (values: Record<string, unknown>) => ({ kind: 'made_smaller', beforeBytes: 2, afterBytes: 1, keptPages: 1, removedPages: 0, hasText: true, values: { state: 'saved', count: 3, toCheck: 1, unreadPages: 0, unreadRows: 0, dated: true, ...values } });
-const saved = (values: Record<string, unknown> = {}) => render(<UploadSaved result={R(values) as never} personName="Asha Synthetic" onDone={noop} />);
+const saved = (values: Record<string, unknown> = {}, look?: 'calm') => render(<UploadSaved result={R(values) as never} personName="Asha Synthetic" look={look} onDone={noop} />);
 
 describe('STORY-108 AC14 UP-9 on Android', () => {
-  it.each(['standard', 'calm'] as const)('STORY-108 AC14 %s: read, in Trends, waiting, in that order, after whose reports', (look) => {
+  it.each(['standard', 'calm'] as const)('STORY-108 AC14 %s: read (Calm), in Trends, waiting, in that order, after whose reports', (look) => {
     const h = render(<UploadSaved result={R({}) as never} personName="Asha Synthetic" look={look} onDone={noop} />);
-    expect(by(h, 'upload-values-read')!.text).toBe(n(cat.values.read_other!, 3));
-    expect(by(h, 'upload-values-trends')!.text).toContain('2 of them are in Trends');
-    expect(by(h, 'upload-values-waiting')!.text).toBe(`${n(cat.values.waiting_one!, 1)} ${cat.values.waitingTrends_one}`);
-    expect(by(h, 'upload-saved')!.at).toBeLessThan(by(h, 'upload-values-read')!.at);
+    const calm = look === 'calm';
+    expect(by(h, 'upload-values-read')?.text).toBe(calm ? n(cat.values.read_other!, 3) : undefined);
+    expect(by(h, 'upload-values-trends')!.text).toBe('2 values in Trends, unverified. Compare them with your own copy.');
+    expect(by(h, 'upload-values-waiting')!.text).toBe(calm ? `${n(cat.values.waiting_one!, 1)} ${cat.values.waitingTrends_one}` : '1 value to check');
+    expect(by(h, 'upload-saved')!.at).toBeLessThan(by(h, calm ? 'upload-values-read' : 'upload-values-trends')!.at);
+    expect(by(h, 'upload-values-trends')!.at).toBeLessThan(by(h, 'upload-values-waiting')!.at);
     expect(by(h, 'upload-check-values')).toBeUndefined();
   });
-  it('STORY-108 AC14 a waiting value that cannot be drawn gets no promise of a chart', () => {
-    expect(by(saved({ undrawable: true }), 'upload-values-waiting')!.text).toBe(`${n(cat.values.waiting_one!, 1)} ${cat.values.waitingTrendsMaybe_one}`);
-    expect(by(saved({ toCheck: 2, undrawable: true }), 'upload-values-waiting')!.text).toBe(`${n(cat.values.waiting_other!, 2)} ${cat.values.waitingTrendsMaybe_other}`);
+  it('STORY-108 AC14 a waiting value that cannot be drawn gets no promise of a chart; Standard promises none at all', () => {
+    for (const o of [{ undrawable: true }, { dated: false }, {}]) expect(by(saved(o), 'upload-values-waiting')!.text).toBe('1 value to check');
+    expect(by(saved({ undrawable: true }, 'calm'), 'upload-values-waiting')!.text).toBe(`${n(cat.values.waiting_one!, 1)} ${cat.values.waitingTrendsMaybe_one}`);
+    expect(by(saved({ toCheck: 2, undrawable: true }, 'calm'), 'upload-values-waiting')!.text).toBe(`${n(cat.values.waiting_other!, 2)} ${cat.values.waitingTrendsMaybe_other}`);
   });
   it('STORY-108 AC14 without a date nothing says the values are in Trends', () => {
     const h = saved({ dated: false });
@@ -63,14 +67,14 @@ describe('STORY-108 UP-7 on Android', () => {
 
 describe('STORY-108 AC14 UP-9 "Check them" on Android', () => {
   const offered = (values: Record<string, unknown> = {}, look?: 'standard' | 'calm') => render(<UploadSaved result={R(values) as never} personName="Asha Synthetic" look={look} onDone={noop} onCheck={noop} />);
-  it.each(['standard', 'calm'] as const)('STORY-108 AC14 %s: values wait and the person may check it: an outlined "Check it" before "Done", which stays the main button', (look) => {
+  it.each(['standard', 'calm'] as const)('STORY-108 AC14 %s: values wait and the person may check it: a button that says how many, before "Done". In Standard it is the main button; in Calm "Done" stays it', (look) => {
     for (const values of [{}, { dated: false }, { undrawable: true }]) {
       const h = offered(values, look);
       const button = by(h, 'upload-check-values')!;
-      expect(button.text).toBe('Check it');
-      expect(button.props.style.backgroundColor).toBe('transparent');
-      expect(button.props.style.borderColor).not.toBe('transparent');
-      expect(by(h, 'upload-done')!.props.style.backgroundColor).not.toBe('transparent');
+      const done = by(h, 'upload-done')!.props.style.backgroundColor;
+      expect(button.text).toBe(look === 'calm' ? 'Check it' : 'Check 1 value');
+      expect([button.props.style.backgroundColor, done]).toEqual(look === 'calm' ? ['transparent', color.light.accent] : [color.light.accent, 'transparent']);
+      if (look === 'calm') expect(button.props.style.borderColor).not.toBe('transparent');
       expect(button.at).toBeLessThan(by(h, 'upload-done')!.at);
     }
   });

@@ -2,6 +2,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { db, requireEnv } from './support/app.ts';
 import { seedFamily, signInAs } from './support/family.ts';
+import { resize } from './support/viewport.ts';
 
 test.beforeEach(() => { requireEnv(); });
 test.use({ viewport: { width: 320, height: 640 } });
@@ -13,7 +14,7 @@ async function openCard(page: Page, card: string) {
   await db().exec(`insert into public.emergency_cards (profile_id, allergies, contact_name, contact_phone, contact_told_at) values ('${a}', '{"${card}"}', 'Test Person', '+919800000000', now());`);
   await signInAs(page, 'owner');
   await page.getByTestId('home-emergency').click();
-  await page.getByTestId(`ec-person-${a}`).click();
+  await expect(page.getByTestId('ec-title')).toBeVisible(); // STORY-133: straight to the card of the person Home shows
   await large(page);
   await page.getByTestId('ec-edit').click();
   return a;
@@ -70,11 +71,11 @@ test('STORY-051 Cancel and "Delete what I typed" act at once and can be undone (
   await expect(page.getByTestId('ec-form')).toHaveCount(0);
   await expect(page.getByTestId('ec-typed-undo')).toContainText('What you typed was deleted.');
   // a wide window: the snackbar stands in the middle, as the others do
-  await page.setViewportSize({ width: 1280, height: 640 });
+  await resize(page, { width: 1280, height: 640 });
   const bar = (await page.getByTestId('ec-typed-undo').boundingBox())!;
   const main = (await page.locator('main').boundingBox())!;
   expect(Math.abs((bar.x + bar.width / 2) - (main.x + main.width / 2))).toBeLessThan(2);
-  await page.setViewportSize({ width: 320, height: 640 });
+  await resize(page, { width: 320, height: 640 });
   await page.getByTestId('ec-typed-undo-button').click();
   await expect(page.getByTestId('ec-input-allergy')).toHaveValue('Not added yet');
   await expect(page.getByTestId('ec-title')).toBeFocused();

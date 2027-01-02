@@ -20,7 +20,7 @@ vi.mock('../src/DisclaimerFooter.tsx', () => ({ DisclaimerFooter: slot('footer')
 
 const { HomeScreen } = await import('../src/HomeScreen.tsx');
 const { CalmTab } = await import('../src/CalmTab.tsx');
-const { MoreScreen } = await import('../src/MoreScreen.tsx');
+const { PersonSheet } = await import('../src/person/PersonSheet.tsx');
 const { SettingsScreen } = await import('../src/SettingsScreen.tsx');
 
 const render = (el: React.ReactElement) => renderToString(<I18nextProvider i18n={createI18n({ locale: 'en-IN' }).instance}>{el}</I18nextProvider>);
@@ -30,8 +30,8 @@ const noop = () => {};
 const choice = { resolve: () => ({ personId: null }) } as never;
 
 describe('STORY-120 the order of Home (Android)', () => {
-  it('STORY-120 AC1 AC5 Standard: update offer, person button, Show Doctor, emergency card, what is said about the person, Values to check, the results, and the floating button last', () => {
-    expect(marks(render(<HomeScreen choice={choice} />))).toEqual(['update', 'person-button', 'show-doctor', 'emergency', 'person-notices', 'people-failed', 'values-to-check', 'summary', 'fab']);
+  it('STORY-120 AC1 AC5 Standard: update offer, person button, Show Doctor, emergency card, what is said about the person, Values to check and the results ("Add" is in the bottom bar, STORY-132 AC10)', () => {
+    expect(marks(render(<HomeScreen choice={choice} />))).toEqual(['update', 'person-button', 'show-doctor', 'emergency', 'person-notices', 'people-failed', 'values-to-check', 'summary']);
   });
   it('STORY-120 AC1 AC5 Calm: the emergency card first, then what is said, Values to check, the results and "Add a report"', () => {
     const html = render(<CalmTab tab="home" status="empty" role="owner" choice={choice} personState={<span data-slot="people-failed" />} notices={<span data-slot="person-notices" />} review={() => <span data-slot="values-to-check" />} />);
@@ -42,8 +42,9 @@ describe('STORY-120 the order of Home (Android)', () => {
     expect(ids(html)).not.toContain('settings-open');
     expect(ids(html)).not.toContain('signout-button');
   });
-  it('STORY-120 AC2 More has Settings', () => {
-    expect(ids(render(<MoreScreen onFamily={noop} onActivity={noop} onSettings={noop} />))).toContain('more-settings');
+  it('STORY-120 AC2 STORY-132 AC10 the sheet behind the name has Settings and Activity', () => {
+    const html = render(<PersonSheet people={[{ id: 'p', name: 'Asha Synthetic', age: 40 }]} selectedId="p" onPick={noop} onClose={noop} menu={{ onSettings: noop, onActivity: noop }} />);
+    for (const id of ['more-settings', 'more-activity']) expect(ids(html)).toContain(id);
   });
   it.each([['standard', false], ['standard', true], ['calm', false], ['calm', true]] as const)('STORY-120 AC2 Sign out is the last row of Settings (%s, may leave: %s)', (uiMode, leave) => {
     const html = render(<SettingsScreen uiMode={uiMode} onBack={noop} onOpenPrivacy={noop} onOpenAbout={noop} onOpenLook={noop} onSignOut={noop} onLeave={leave ? noop : undefined} enabled={false} explain={null} onToggle={noop} onOpenSystemSettings={noop} />);

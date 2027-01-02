@@ -1,10 +1,12 @@
-import { TextInput } from 'react-native';
+import { TextInput } from './text.tsx';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { parsePastedInvite } from '@fhr/core';
-import { Banner, BackButton, Body, Button, Screen, Title, useColors } from './kit.tsx';
-import { radius, space, type } from '@fhr/ui';
+import { Banner, BackButton, Body, Button, Field, Screen, Title, useColors, useScale } from './kit.tsx';
+import { Line, Outside } from './outside/Outside.tsx';
+import { space } from '@fhr/ui';
 import { ScrollOverField } from './scroll-over-field.ts';
+import { useRegular, useRadius } from './regular-sizes.tsx';
 
 export interface InvitePreview { familyName: string; inviterFirstName: string; memberCount: number }
 
@@ -13,6 +15,25 @@ export interface InvitePreview { familyName: string; inviterFirstName: string; m
 export function InviteScreen(p: { preview: InvitePreview | null; loading?: boolean; failed?: boolean; error?: 'offline' | 'failed' | null; onJoin: () => void; onNotNow: () => void; onRetry: () => void }) {
   const { t } = useTranslation();
   const inviter = p.preview?.inviterFirstName.trim();
+  const { look } = useScale();
+  const title = p.preview ? t('signin.invite.title', { family: p.preview.familyName }) : t('signin.invite.titlePlain');
+  if (look) return (
+    <Outside title={title} titleFocus={p.preview ? 1 : 0} titleId={p.preview && !inviter ? 'invite-preview' : undefined} footer={<>
+      {p.preview ? <Line small quiet>{t('signin.invite.next')}</Line> : null}
+      {p.preview ? <Button kind="primary" testID="invite-join" onPress={p.onJoin} label={t('signin.invite.cta')} /> : p.failed ? <Button kind="primary" onPress={p.onRetry} label={t('common.tryAgain')} /> : null}
+      <Button kind="text" testID="invite-not-now" onPress={p.onNotNow} label={t('common.notNow')} />
+    </>}>
+      {p.preview ? (
+        inviter ? <Line testID="invite-preview">{t('signin.invite.by', { inviter })}</Line> : null
+      ) : p.failed ? (
+        <Banner error testID="invite-preview-pending">{t('signin.invite.previewFailed')}</Banner>
+      ) : (
+        <Line testID="invite-preview-pending" quiet>{t('signin.invite.loading')}</Line>
+      )}
+      {p.preview ? <Line testID="invite-adult-only" quiet>{t('signin.invite.adultOnly')}</Line> : null}
+      {p.error ? <Banner error>{p.error === 'offline' ? t('signin.status.offline') : t('signin.status.failed')}</Banner> : null}
+    </Outside>
+  );
   // "Join" is offered only once the preview has loaded and confirmed the invite. While it loads there is only "Not now"; if it could not be
   // checked there is "Try again" and "Not now".
   return (
@@ -30,7 +51,7 @@ export function InviteScreen(p: { preview: InvitePreview | null; loading?: boole
       )}
     >
       {/* The id says that the preview has loaded: on the line of who invited, or on the title when there is no such line. */}
-      <Title focusKey={p.preview ? 1 : 0} {...(p.preview && !inviter ? { testID: 'invite-preview' } : {})}>{p.preview ? t('signin.invite.title', { family: p.preview.familyName }) : t('signin.invite.titlePlain')}</Title>
+      <Title focusKey={p.preview ? 1 : 0} {...(p.preview && !inviter ? { testID: 'invite-preview' } : {})}>{title}</Title>
       {p.preview ? (
         inviter ? <Body testID="invite-preview">{t('signin.invite.by', { inviter })}</Body> : null
       ) : p.failed ? (
@@ -61,12 +82,25 @@ export function InviteProblemScreen({ kind, onBack }: { kind: ProblemKind; onBac
   );
 }
 
+/** The box for the pasted invite. */
+function LinkField({ testID, value, label, onChangeText }: { testID: string; value: string; label: string; onChangeText: (v: string) => void }) {
+  const radius = useRadius();
+  const c = useColors();
+  const reg = useRegular();
+  return (
+    <ScrollOverField><TextInput
+      testID={testID} value={value} autoCapitalize="none" autoCorrect={false} accessibilityLabel={label} onChangeText={onChangeText}
+      style={{ minHeight: reg.main, padding: space[3], borderWidth: 2, borderColor: c.outline, borderRadius: radius.lg, fontSize: reg.type.body.size, color: c.onSurface, backgroundColor: c.surface }}
+    /></ScrollOverField>
+  );
+}
+
 /** SI-10, paste path (the QR scanner is a later slice). The caller passes allowedInviteOrigins(...) from invite-origins.ts. */
 export function UseInviteScreen({ allowedOrigins, onToken, onBack }: { allowedOrigins: string[]; onToken: (token: string) => void; onBack: () => void }) {
   const { t } = useTranslation();
-  const c = useColors();
   const [value, setValue] = useState('');
   const [invalid, setInvalid] = useState(false);
+  const { look } = useScale();
   return (
     <Screen
       header={<BackButton testID="use-invite-back" onPress={onBack} />}
@@ -78,14 +112,15 @@ export function UseInviteScreen({ allowedOrigins, onToken, onBack }: { allowedOr
       )}
     >
       <Title>{t('signin.use.title')}</Title>
-      <Body>{t('signin.paste.label')}</Body>
-      <ScrollOverField>
-        <TextInput
-          testID="invite-link-input" value={value} autoCapitalize="none" autoCorrect={false} accessibilityLabel={t('signin.paste.label')}
-          onChangeText={(v) => { setValue(v); setInvalid(false); }}
-          style={{ minHeight: 56, padding: space[3], borderWidth: 2, borderColor: c.outline, borderRadius: radius.lg, fontSize: type.body.size, color: c.onSurface, backgroundColor: c.surface }}
-        />
-      </ScrollOverField>
+      {look ? <Field testID="invite-link-input" value={value} label={t('signin.paste.label')} invalid={invalid} onChangeText={(v) => { setValue(v); setInvalid(false); }} /> : (
+        <>
+          <Body>{t('signin.paste.label')}</Body>
+          <LinkField
+            testID="invite-link-input" value={value} label={t('signin.paste.label')}
+            onChangeText={(v) => { setValue(v); setInvalid(false); }}
+          />
+        </>
+      )}
       {invalid ? <Banner error testID="invite-link-error">{t('signin.paste.invalid')}</Banner> : null}
     </Screen>
   );

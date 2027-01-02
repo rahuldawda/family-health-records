@@ -1,11 +1,13 @@
 // STORY-014 and STORY-114 (developer test, design section 148): at 200% text a marker name and a unit stay whole on "Check this value" and in the correction sheet. 200% text is the root font size at 200%.
 // Synthetic people only.
 import { readFileSync } from 'node:fs';
+import { correctButton } from './support/new-look.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { db, requireEnv } from './support/app.ts';
 import { signInAs } from './support/family.ts';
 import { openValue, seedReviewWorld, T } from './support/review.ts';
 import { ROWS } from '../support/seed-review-data.ts';
+import { pageAnswered } from './support/viewport.ts';
 
 test.beforeEach(async () => { requireEnv(); });
 const names = (JSON.parse(readFileSync(new URL('../../packages/core/src/markers/dictionary-v0.json', import.meta.url), 'utf8')) as { entries: { name: string }[] }).entries.map((e) => e.name);
@@ -37,7 +39,7 @@ for (const calm of [false, true]) for (const width of [320, 360]) {
     const w = await seedReviewWorld(db(), { calm, rows: ROWS.map((r) => (r.key === 'TG' ? { ...r, status: 'pending' as const } : r)) });
     await page.setViewportSize({ width, height: 740 });
     await signInAs(page, 'owner');
-    const large = () => page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+    const large = () => page.evaluate(() => { document.documentElement.style.fontSize = '200%'; }).then(() => pageAnswered(page));
     const whole = async (root: string, at: string) => {
       await expect.soft.poll(() => split(page, root), { message: at, timeout: 3_000 }).toEqual([]);
       expect.soft(await sideways(page), `${at}: nothing sideways`).toBeLessThanOrEqual(1);
@@ -45,17 +47,17 @@ for (const calm of [false, true]) for (const width of [320, 360]) {
     await openValue(page, w.data.ids.TG!);
     await large();
     await expect(T(page, 'review-read-name')).toHaveText('Triglycerides');
-    // Standard keeps the title size (20 px at 100%). Calm: its title size, and its body size in a narrow read block at large text (design, section 152), never under 22 px at 100%.
-    expect(await size(page, 'review-read-name')).toBe(calm ? 44 : 40);
-    expect(await size(page, 'review-read-unit')).toBe(calm ? 44 : 36);
+    // Standard keeps the title size (15 px at 100%). Calm: its title size, and its body size in a narrow read block at large text (design, section 152), never under 22 px at 100%.
+    expect(await size(page, 'review-read-name')).toBe(calm ? 44 : 30);
+    expect(await size(page, 'review-read-unit')).toBe(calm ? 44 : 30);
     await whole('[data-testid="review-read"]', 'Check this value: what was read');
     await whole('main, .calm-main', 'Check this value');
-    // STORY-073: a rem container query must follow the text size with the page open, both ways. At 100% the name is bold.
+    // STORY-073: a rem container query must follow the text size with the page open, both ways. At 100% the name is bold in Calm; in Standard it is medium at every size (STORY-133), so its size shows it.
     const weight = () => T(page, 'review-read-name').evaluate((e) => getComputedStyle(e).fontWeight);
     await expect.poll(weight).toBe('500');
-    await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
-    await expect.poll(weight).toBe('700');
-    expect(await size(page, 'review-read-name')).toBe(calm ? 26 : 20);
+    await page.evaluate(() => { document.documentElement.style.fontSize = ''; }); await pageAnswered(page);
+    await expect.poll(weight).toBe(calm ? '700' : '500');
+    expect(await size(page, 'review-read-name')).toBe(calm ? 26 : 15);
     await large();
     await expect.poll(weight).toBe('500');
     // every name of the marker dictionary, drawn where this one is: a word is split only when it is wider than the block
@@ -89,7 +91,7 @@ for (const calm of [false, true]) for (const width of [320, 360]) {
     // the sheet over the report page: a checked value of the same report
     await page.goto(`/reports/${w.data.docs.A.id}`);
     await large();
-    await T(page, `report-value-change-${w.data.ids.HDL!}`).click();
+    await (await correctButton(page, w.data.ids.HDL!)).click();
     await expect(page.locator('dialog[open] h2')).toContainText('cholesterol');
     await whole('dialog[open]', 'the value\'s sheet');
     await T(page, 'value-correct').click();
@@ -106,15 +108,15 @@ for (const calm of [false, true]) for (const width of [320, 360]) {
     await page.setViewportSize({ width, height: 740 });
     await signInAs(page, 'owner');
     await page.goto(`/reports/${w.data.docs.A.id}`);
-    await T(page, `report-value-change-${w.data.ids.TG!}`).click();
+    await (await correctButton(page, w.data.ids.TG!)).click();
     const title = page.locator('dialog[open] h2');
     await expect(title).toHaveText('Triglycerides');
     for (const text of [100, 200, 100]) {
-      await page.evaluate((t) => { document.documentElement.style.fontSize = `${t}%`; }, text);
+      await page.evaluate((t) => { document.documentElement.style.fontSize = `${t}%`; }, text); await pageAnswered(page);
       // Calm at 200% on a phone: the Calm body size (44 px); otherwise the title size
-      const want = calm ? (text === 200 ? 44 : 26) : 20 * text / 100;
+      const want = calm ? (text === 200 ? 44 : 26) : 24 * text / 100;
       await expect.poll(() => title.evaluate((e) => parseFloat(getComputedStyle(e).fontSize)), { message: `${text}%` }).toBe(want);
-      expect(await title.evaluate((e) => getComputedStyle(e).fontWeight), `${text}%`).toBe(text === 200 ? '500' : '700');
+      expect(await title.evaluate((e) => getComputedStyle(e).fontWeight), `${text}%`).toBe(!calm ? '400' : text === 200 ? '500' : '700');
       await expect.soft.poll(() => split(page, 'dialog[open]'), { message: `${text}%`, timeout: 3_000 }).toEqual([]);
       expect.soft(await sideways(page), `${text}%: nothing sideways`).toBeLessThanOrEqual(1);
     }

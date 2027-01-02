@@ -64,10 +64,10 @@ describe('STORY-090 AC2 the step', () => {
 });
 
 describe('STORY-090 sizes on Android (dp)', () => {
-  it.each([['standard', 56], ['calm', 64]] as const)('STORY-090 in the %s look "I understand" is at least %i dp tall', (look, dp) => {
+  it.each([['standard', 48], ['calm', 64]] as const)('STORY-090 in the %s look "I understand" is at least %i dp tall', (look, dp) => {
     expect(parseFloat(css(byId(step({ look }), 'disclaimer-understand'))['min-height']!)).toBeGreaterThanOrEqual(dp);
   });
-  it.each([['standard', 56], ['calm', 64]] as const)('STORY-090 in the %s look the emergency card button is at least %i dp tall', (look, dp) => {
+  it.each([['standard', 48], ['calm', 64]] as const)('STORY-090 in the %s look the emergency card button is at least %i dp tall', (look, dp) => {
     expect(parseFloat(css(byId(step({ look }), 'disclaimer-emergency'))['min-height']!)).toBeGreaterThanOrEqual(dp);
   });
   it.each([['standard', 48], ['calm', 64]] as const)('STORY-090 in the %s look "Sign out" and About\'s Back are at least %i dp tall', (look, dp) => {

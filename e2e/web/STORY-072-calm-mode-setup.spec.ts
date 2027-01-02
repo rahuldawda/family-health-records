@@ -2,6 +2,7 @@
 // the offline edge case. Contract and test ids: docs/testing/SLICE4_ACCEPTANCE.md section S4-1.
 // Needs local Supabase, the stand-in and the slice 2 env, like the other specs. Synthetic people only.
 // With the harness amendment (docs/testing/s4-protected-amendments/amend-look-harness.mjs) every seeded or joined account starts as "chosen", so the older flows pass; these specs reset that.
+import { least } from './support/new-look.ts';
 import { expect, test } from '@playwright/test';
 import { db, expectNoAxeViolations, requireEnv } from './support/app.ts';
 import { beginSignIn, must, newSessionAs, seedFamily, signInAs, type Family } from './support/family.ts';
@@ -33,7 +34,7 @@ test.describe('STORY-072 choose Calm or Standard (web)', () => {
     await expect(page.getByTestId('look-screen'), 'and does not go on').toBeVisible();
     await expect(page.getByTestId('look-screen')).toHaveAttribute('data-ui-scale', 'standard');
     const h = (await go.boundingBox())!.height;
-    expect(h, 'Continue is 56 px (Standard), not 64 (Calm)').toBeGreaterThanOrEqual(56);
+    expect(h, 'Continue is at least 36 px for a mouse (Standard), not 64 (Calm)').toBeGreaterThanOrEqual(least(page.viewportSize()!.width));
     expect(h).toBeLessThan(64);
     expect(await pageMode(page)).toBe('standard');
     await expect(page.getByRole('link')).toHaveCount(0);
@@ -110,12 +111,10 @@ test.describe('STORY-072 choose Calm or Standard (web)', () => {
     await expect.poll(async () => db().rows(lookRow(uid('member')))).toEqual([['standard', 't']]);
     // and back
     await openSettingsByMore(page);
-    await page.getByTestId('settings-look').click();
     await expect(page.getByTestId('look-choice-standard')).toBeChecked();
-    await page.getByTestId('look-choice-calm').check();
-    await page.getByTestId('look-submit').click();
-    await expect(page.getByTestId('home-title')).toBeVisible();
-    expect(await pageMode(page)).toBe('calm');
+    await page.getByTestId('look-choice-calm').click();
+    await expect.poll(() => pageMode(page)).toBe('calm');
+    await expect(page.getByTestId('settings-look')).toBeVisible();
     expect(await page.evaluate(() => (window as unknown as { __boot?: number }).__boot)).toBe(1);
   });
 

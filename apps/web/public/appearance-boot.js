@@ -8,7 +8,7 @@
     m = v.mode;
   } catch { /* blocked, missing or invalid: the defaults */ }
   var h = document.documentElement;
-  h.setAttribute('data-palette', p === 'warm' ? 'warm' : 'cool');
+  h.setAttribute('data-palette', p === 'wine' || p === 'blue' || p === 'graphite' ? p : 'green');
   if (m === 'light' || m === 'dark') {
     h.setAttribute('data-mode', m);
     var meta = document.querySelector('meta[name="color-scheme"]');

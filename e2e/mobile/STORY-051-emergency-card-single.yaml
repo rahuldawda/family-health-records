@@ -18,6 +18,12 @@ tags:
     timeout: 15000
 - assertNotVisible:
     id: ec-whose
+# the date is at the end of the card (STORY-132)
+- scrollUntilVisible:
+    element:
+      id: ec-last-updated
+    direction: DOWN
+    timeout: 20000
 - assertVisible:
     id: ec-last-updated
 - back

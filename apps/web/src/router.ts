@@ -53,20 +53,28 @@ if (typeof window !== 'undefined' && typeof window.addEventListener === 'functio
     history.pushState(null, '', path);
   });
 }
-export function navigate(path: string, replace = false): void {
-  if (holdLeave?.(() => navigate(path, replace))) return;
+/** The one move. `mark` goes into the new entry itself: a screen that asks "leave?" first holds the move and the mark together, so the page that stays gets none. */
+function move(path: string, replace: boolean, mark: Record<string, true> | null): void {
+  if (holdLeave?.(() => move(path, replace, mark))) return;
   const from = globalThis.location?.pathname;
   if (replace) history.replaceState(null, '', path);
   else {
     // the place on the screen that is left, for `keepPlaceOnBack`; the entry's own state (Trends keeps a step there) stays
     if (typeof globalThis.window?.scrollY === 'number') history.replaceState({ ...(history.state as object | null), [PLACE]: window.scrollY }, '');
-    history.pushState(null, '', path); pushed = true;
+    history.pushState(mark, '', path); pushed = true;
   }
   // A new screen opens at its top. Back itself does not come through here.
   opened = !replace && globalThis.location?.pathname !== from;
   if (opened) window.scrollTo?.(0, 0);
   window.dispatchEvent(new Event(EVENT));
 }
+export function navigate(path: string, replace = false): void { move(path, replace, null); }
+
+const SKIPS = 'fhrSkips';
+/** Opens a screen past the list it belongs to (a person's emergency card from Home or Family): its own Back then returns here, not to that list. The mark is in the history entry, so it is there after a reload. */
+export function navigatePast(path: string): void { move(path, false, { [SKIPS]: true }); }
+/** Back from such a screen; false when it was not opened that way. */
+export function backPast(): boolean { if ((history.state as Record<string, unknown> | null)?.[SKIPS] !== true) return false; history.back(); return true; }
 
 /** Reads end after 10 s (core's api-fetch), so a page that is still too short then stays where it is. */
 const PLACE_WAIT_MS = 12_000;
@@ -91,12 +99,17 @@ export function keepPlaceOnBack(): () => void {
     const path = location.pathname;
     const began = Date.now();
     let short = true; let reached = 0; let frame = 0;
-    stop = () => { cancelAnimationFrame(frame); for (const e of TOUCHED) window.removeEventListener(e, stop, true); };
+    stop = () => { clearTimeout(soon); cancelAnimationFrame(frame); for (const e of TOUCHED) window.removeEventListener(e, stop, true); };
+    const place = (now: number) => {
+      if (document.documentElement.scrollHeight - window.innerHeight < y - 1) short = true; // 1: a zoomed page has parts of a pixel
+      else if (short) { short = false; reached = now; window.scrollTo(0, y); }
+    };
+    // right after the browser's own return, not only at the next frame: what moves the page after it has been at its place is not undone
+    const soon = setTimeout(() => { if (location.pathname === path) place(Date.now()); }, 0);
     const step = () => {
       const now = Date.now();
       if (location.pathname !== path || now - began > PLACE_WAIT_MS || (!short && now - reached > PLACE_SETTLE_MS)) { stop(); return; }
-      if (document.documentElement.scrollHeight - window.innerHeight < y - 1) short = true; // 1: a zoomed page has parts of a pixel
-      else if (short) { short = false; reached = now; window.scrollTo(0, y); }
+      place(now);
       frame = requestAnimationFrame(step);
     };
     for (const e of TOUCHED) window.addEventListener(e, stop, { capture: true, passive: true });

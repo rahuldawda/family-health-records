@@ -21,17 +21,16 @@ for (const [look, width] of [['standard', 360], ['standard', 1280], ['calm', 360
     await expect(T(page, 'home-results-loading')).toBeVisible({ timeout: 45_000 });
     const card = T(page, 'home-emergency');
     await expect(card).toBeVisible();
-    await expect(T(page, 'review-card')).toBeHidden();
-    await expect(T(page, 'add-report')).toBeHidden();
+    if (look === 'calm') { await expect(T(page, 'review-card')).toBeHidden(); await expect(T(page, 'add-report')).toBeHidden(); }
     const before = await card.boundingBox();
     release();
     await expectSummaryState(page, 'content');
     await expect(T(page, 'home-results-loading')).toHaveCount(0);
     expect(await card.boundingBox()).toEqual(before);
-    // AC1: the card ends above the summary; on the wide Standard page "Values to check" stands beside the summary
+    // AC1: the card ends above the summary; on the wide Standard page "Values to check" stands left of it in the same line (STORY-133)
     const summary = (await T(page, 'summary').boundingBox())!;
     expect(before!.y + before!.height).toBeLessThanOrEqual(summary.y);
-    if (look === 'standard' && width === 1280) expect((await T(page, 'review-card').boundingBox())!.x).toBeGreaterThanOrEqual(summary.x + summary.width);
+    if (look === 'standard' && width === 1280) { const check = (await T(page, 'review-card').boundingBox())!; expect(check.x + check.width).toBeLessThanOrEqual(before!.x); expect(check.y + check.height).toBeLessThanOrEqual(summary.y); }
   });
 
   // "Add a report" is late when the family's people are: who may add is read from the same rows. The drop area comes with the button.
@@ -46,7 +45,7 @@ for (const [look, width] of [['standard', 360], ['standard', 1280], ['calm', 360
     await expect(T(page, 'home-results-loading')).toBeVisible({ timeout: 45_000 });
     const card = T(page, 'home-emergency');
     await expect(card).toBeVisible();
-    await expect(T(page, 'add-report')).toBeHidden();
+    if (look === 'calm' || width === 1280) await expect(T(page, 'add-report')).toBeHidden();
     const before = await card.boundingBox();
     release();
     await expect(T(page, 'add-report')).toBeVisible();

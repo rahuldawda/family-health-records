@@ -49,7 +49,7 @@ export const drawnOnceChecked = (r: ValueRow): boolean => buildSeries([{ ...r, i
 /** The words of design contract S5-A12 section 3, written out so that a changed catalogue is noticed. */
 export const SAYS = {
   read2: 'The app read 2 values from this report.',
-  allInTrends2: 'They are in Trends, marked "Unverified". Compare them with your own copy.',
+  allInTrends2: '2 values in Trends, unverified. Compare them with your own copy.',
   allWait2: 'The app read 2 values. Check them to see them in Trends.',
   waiting2: '2 values are waiting to be checked. They show in Trends only after they are checked.',
   none: 'The app found no test values in this report. If it has test results, check them on your own copy.',
@@ -57,6 +57,7 @@ export const SAYS = {
   notSaved: 'The report is saved, but its values are not. They will not show in Trends. Check them on your own copy.',
   waitingMaybe1: '1 value is waiting to be checked. After it is checked, it shows in Trends if the app can put it on a chart.',
   waiting1: '1 value is waiting to be checked. It shows in Trends only after it is checked.',
-  read1: 'The app read 1 value from this report.', allInTrends1: 'It is in Trends, marked "Unverified". Compare it with your own copy.', someInTrends1: '1 of them is in Trends, marked "Unverified". Compare it with your own copy.',
+  read1: 'The app read 1 value from this report.', allInTrends1: '1 value in Trends, unverified. Compare it with your own copy.', someInTrends1: '1 value in Trends, unverified. Compare it with your own copy.',
+  check1: '1 value to check', check2: '2 values to check',
   page1: '1 page could not be read.', rows: 'Some rows could not be read.', ownCopy: 'Look at your own copy for the rest.',
 } as const;

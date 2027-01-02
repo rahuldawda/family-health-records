@@ -33,7 +33,7 @@ test.describe('STORY-008 AC-3 the suggested type is preselected, marked, changea
       const row = page.getByTestId(`upload-type-option-${k}`);
       await expect(row).toHaveAttribute('role', 'radio'); await expect(row).toHaveText(typeWord(k));
       await expect(row).toHaveAttribute('aria-checked', k === 'lab_report' ? 'true' : 'false');
-      expect((await row.boundingBox())!.height, `${k} row height`).toBeGreaterThanOrEqual(48);
+      expect((await row.boundingBox())!.height, `${k} row height`).toBeGreaterThanOrEqual(36); // for a mouse (STORY-128)
     }
     await page.getByTestId('upload-type-option-bill').click();
     await expect(sheet).toHaveCount(0);

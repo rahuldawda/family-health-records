@@ -63,7 +63,7 @@ tags:
     id: signin-google
 - assertVisible:
     id: home-title
-    text: "Home"
+    text: "Sita Sister"
 # the session survives a cold start (stored in the Keystore-backed store, STORY-085 AC6)
 - launchApp
 - assertVisible:

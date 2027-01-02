@@ -1,5 +1,6 @@
 import { createContext, useEffect, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
+import { Text } from './text.tsx';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { radius, space, typeCalm } from '@fhr/ui';
@@ -29,7 +30,7 @@ function TabIcon({ tab, on }: { tab: CalmTabName | 'settings'; on: boolean }) {
 }
 
 /** The Calm shell (STORY-073, Android): a top bar with Settings (icon and word), the screen, then exactly three tabs, Home, Reports and Trends. At large text the tabs are rows at the top of the content instead of a bottom bar, and the person button is a full-width row under them. */
-export function CalmShell(p: { tab: CalmTabName; onTab: (t: CalmTabName) => void; onSettings: () => void; /** The person button (S5-B4), drawn at the start of the top bar, or at large text in the scroll area after the tab rows; and the zero-size signal that the people have settled. */ personBar?: ReactNode; loaded?: ReactNode; online?: boolean; offlineWords?: 'phone' | 'page'; largeText?: boolean; children: ReactNode }) {
+export function CalmShell(p: { tab: CalmTabName; onTab: (t: CalmTabName) => void; /** Without it the bar has no Settings (a start without a connection). */ onSettings?: () => void; /** The person button (S5-B4), drawn at the start of the top bar, or at large text in the scroll area after the tab rows; and the zero-size signal that the people have settled. */ personBar?: ReactNode; loaded?: ReactNode; online?: boolean; offlineWords?: 'phone' | 'page'; largeText?: boolean; children: ReactNode }) {
   const { t } = useTranslation();
   const c = useColors();
   const insets = useSafeAreaInsets();
@@ -57,13 +58,15 @@ export function CalmShell(p: { tab: CalmTabName; onTab: (t: CalmTabName) => void
         {p.loaded}
         {/* The empty box stays at large text, so Settings stays at the right. */}
         <View style={{ flex: 1, marginRight: space[2] }}>{large ? null : p.personBar}</View>
-        <Pressable
-          accessibilityRole="button" accessibilityLabel={t('home.settings')} testID="settings-open" onPress={p.onSettings}
-          style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space[3] }}
-        >
-          <TabIcon tab="settings" on={false} />
-          <Text style={{ marginLeft: space[2], color: c.primary, fontSize: typeCalm.label.size, lineHeight: typeCalm.label.lineHeight, fontWeight: '500' }}>{t('home.settings')}</Text>
-        </Pressable>
+        {p.onSettings ? (
+          <Pressable
+            accessibilityRole="button" accessibilityLabel={t('home.settings')} testID="settings-open" onPress={p.onSettings}
+            style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space[3] }}
+          >
+            <TabIcon tab="settings" on={false} />
+            <Text style={{ marginLeft: space[2], color: c.primary, fontSize: typeCalm.label.size, lineHeight: typeCalm.label.lineHeight, fontWeight: '500' }}>{t('home.settings')}</Text>
+          </Pressable>
+        ) : null}
       </View>
       {p.online === false ? <View style={{ paddingHorizontal: space[4] }}><Banner testID="offline-banner" icon={<View style={{ marginRight: space[2] }}><CalmIcon name="cloud_off" color={c.onPrimaryContainer} /></View>}>{p.offlineWords === 'page' ? t('common.offlineBanner') : t('common.offlineBannerPhone')}</Banner></View> : null}
       {/* One scroll area at every text size, and the page in the same place inside it: the text size can change while a chart, a sheet or typed words are open, and another element here would make React draw the page anew and drop

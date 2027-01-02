@@ -5,6 +5,7 @@ import { db, requireEnv } from './support/app.ts';
 import { OLD_DOB, addManagedAdult, seedFamily, signInAs } from './support/family.ts';
 import { chooseLookSql } from './support/look.ts';
 import { openSheet } from './support/person.ts';
+import { pageAnswered } from './support/viewport.ts';
 
 test('STORY-058 at 320 px and 200% text a late scroll of the browser does not put a tall row back under the head (web)', async ({ page }) => {
   requireEnv();
@@ -13,7 +14,7 @@ test('STORY-058 at 320 px and 200% text a late scroll of the browser does not pu
   await db().exec(chooseLookSql(fam.owner.userId, 'calm'));
   await page.setViewportSize({ width: 320, height: 568 });
   await signInAs(page, 'owner');
-  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; }); await pageAnswered(page);
   await openSheet(page);
   const rows = page.locator('[data-testid^="whose-row-"]');
   // set through the CSSOM: the content security policy allows no style element

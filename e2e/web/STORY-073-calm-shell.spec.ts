@@ -2,19 +2,9 @@
 // the empty states, the Settings button, axe and keyboard, and that a Standard account is not given the Calm shell. Contract: docs/testing/SLICE4_ACCEPTANCE.md section S4-2.
 // Needs local Supabase, the stand-in and the slice 2 env. AC2 and AC5 are pending S4-Q2 (no test here). Synthetic people only.
 import { expect, test, type Page } from '@playwright/test';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-
-// the disclaimer wording comes from the catalogue, not from this file: disclaimer.json, or common.json while the key still lives there
-const DISCLAIMER_FOOTER: string = (() => {
-  for (const f of ['disclaimer', 'common']) {
-    const j = JSON.parse(readFileSync(resolve(import.meta.dirname, `../../packages/i18n/locales/en/${f}.json`), 'utf8')) as { disclaimer?: { footer?: string } };
-    if (j.disclaimer?.footer) return j.disclaimer.footer;
-  }
-  throw new Error('disclaimer.footer is not in the English catalogue');
-})();
 import { db, expectNoAxeViolations, requireEnv } from './support/app.ts';
 import { VIEWPORTS, expectNoHorizontalOverflow, must, seedFamily, signInAs, tabTo, type Family } from './support/family.ts';
+import { pageAnswered } from './support/viewport.ts';
 
 let fam: Family;
 test.beforeEach(async () => { requireEnv(); fam = await seedFamily(db(), ['member', 'viewer']); });
@@ -60,7 +50,7 @@ test.describe('STORY-073 the Calm shell (web)', () => {
     await calmAs(page, 'member');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Home');
     await expect(page.getByText('No results yet')).toBeVisible();
-    await expect(page.getByTestId('disclaimer-footer')).toHaveText(DISCLAIMER_FOOTER);
+    await expect(page.getByTestId('disclaimer-footer')).toHaveText('Not a medical device. Numbers can be wrong. Always consult a doctor. Read more'); // the short words, and the way to the whole text (compliance, 1 January 2027)
     await page.getByTestId('calm-tab-reports').click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Reports');
     await expect(page.getByText('No reports yet')).toBeVisible();
@@ -88,7 +78,7 @@ test.describe('STORY-073 the Calm shell (web)', () => {
   test('STORY-073 AC3 at a 200% text size nothing in the shell is cut off or overlapping, and the page does not scroll sideways', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 640 });
     await calmAs(page, 'member');
-    await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+    await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; }); await pageAnswered(page);
     const boxes = [];
     for (const t of TABS) {
       const tab = page.getByTestId(`calm-tab-${t}`);

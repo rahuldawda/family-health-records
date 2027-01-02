@@ -30,7 +30,7 @@ describe.each(['standard', 'calm'] as const)('STORY-067 the "already a member" s
   it.each(['unknown', 'expired', 'used'] as const)('STORY-067 "%s" stays an error, without the sentence', (kind) => {
     const html = draw(kind, look);
     expect(by(html, 'invite-problem')!.props.style['color']).toBe(color.light.error);
-    expect(errorColoured(html).length).toBe(2); // the mark and the title
+    expect(errorColoured(html).length + (html.match(new RegExp(`stroke="${color.light.error}"`, 'g')) ?? []).length).toBe(2); // the mark (in Standard a drawn icon) and the title
     expect(pageText(html)).not.toContain(SENTENCE);
   });
 });

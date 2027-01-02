@@ -17,12 +17,15 @@ vi.mock('react-native', () => {
     const { children, testID, ...others } = props;
     return createElement(tag, { 'data-testid': testID as string | undefined, 'data-props': JSON.stringify({ ...others, style: flatten(others.style) }) }, children);
   };
-  return { Text: rec('p'), View: rec('div'), ScrollView: rec('div'), StyleSheet: { create: <T,>(s: T) => s, flatten }, Platform: { OS: 'android', select: (o: Record<string, unknown>) => o.android ?? o.default }, useColorScheme: () => 'light', useWindowDimensions: () => ({ width: 360, height: 800, scale: 1, fontScale: 2 }), PixelRatio: { getFontScale: () => 2 } };
+  return { Text: rec('p'), View: rec('div'), Pressable: rec('a'), ScrollView: rec('div'), StyleSheet: { create: <T,>(s: T) => s, flatten }, Platform: { OS: 'android', select: (o: Record<string, unknown>) => o.android ?? o.default }, useColorScheme: () => 'light', useWindowDimensions: () => ({ width: 360, height: 800, scale: 1, fontScale: 2 }), PixelRatio: { getFontScale: () => 2 } };
 });
 vi.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 const { DisclaimerFooter } = await import('../src/DisclaimerFooter.tsx');
 
 const wording = (JSON.parse(readFileSync(resolve(import.meta.dirname, '../../../packages/i18n/locales/en/disclaimer.json'), 'utf8')) as { disclaimer: { footer: string } }).disclaimer.footer;
+const look = (JSON.parse(readFileSync(resolve(import.meta.dirname, '../../../packages/i18n/locales/en/look.json'), 'utf8')) as { look: { disclaimer: string; readMore: string } }).look;
+/** Standard and Calm: the short words of compliance (1 January 2027), and "Read more". Doctor Mode: all of it. */
+const short = [look.disclaimer, look.readMore].join(' ');
 const render = (el: React.ReactElement) => renderToString(<I18nextProvider i18n={createI18n({ locale: 'en-IN' }).instance}>{el}</I18nextProvider>);
 const decode = (s: string) => s.replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'").replace(/&amp;/g, '&');
 function footer(html: string): { props: Record<string, unknown> & { style: Record<string, unknown> }; text: string } {
@@ -32,22 +35,27 @@ function footer(html: string): { props: Record<string, unknown> & { style: Recor
 }
 
 describe('STORY-090 AC1 and AC3 the footer says the catalogue string and nothing else', () => {
-  it('STORY-090 AC1 one Text with test id disclaimer-footer, whose content is the text of disclaimer.json', () => {
+  it('STORY-090 AC1 one Text with test id disclaimer-footer, whose content is the short text of look.json with "Read more"; it still says what it is not, and to ask a doctor', () => {
     const html = render(<DisclaimerFooter />);
     expect(html.split('data-testid="disclaimer-footer"').length - 1).toBe(1);
-    expect(footer(html).text).toBe(wording);
+    expect(footer(html).text).toBe(short);
+    for (const re of [/not a medical device/i, /consult a doctor/i]) expect(short).toMatch(re);
   });
   it('STORY-090 AC3 it needs no data and no props: it draws on a screen with no values yet, offline', () => {
     expect(() => render(<DisclaimerFooter />)).not.toThrow();
   });
-  it('STORY-090 AC3 it is plain text for TalkBack: not a header, not a button, no label that replaces the words, not hidden from the accessibility tree', () => {
+  it('STORY-090 AC3 its words are plain text; they lie in one link, whose name is the words and where "Read more" leads', () => {
     const { props } = footer(render(<DisclaimerFooter />));
     expect(String(props.accessibilityRole ?? 'text')).not.toMatch(/header|button|link|alert/);
     for (const k of ['accessibilityLabel', 'accessibilityLiveRegion', 'importantForAccessibility', 'accessible', 'onPress', 'selectable']) expect(props[k], k).toBeUndefined();
     expect(props.accessibilityElementsHidden).not.toBe(true);
+    const link = JSON.parse(decode(/<a data-testid="disclaimer-more" data-props="([^"]*)">/.exec(render(<DisclaimerFooter />))![1]!)) as Record<string, unknown>;
+    expect([link['accessibilityRole'], link['accessibilityLabel']]).toEqual(['link', `${look.disclaimer} Read more about this app`]);
   });
-  it('STORY-090 AC3 Calm Mode and Doctor Mode draw the same words', () => {
-    for (const mode of ['calm', 'doctor'] as const) expect(footer(render(<DisclaimerFooter mode={mode} />)).text, mode).toBe(wording);
+  it('STORY-090 AC3 Calm Mode draws the same words, and Doctor Mode the whole text, with no link', () => {
+    expect(footer(render(<DisclaimerFooter mode="calm" />)).text).toBe(short);
+    expect(footer(render(<DisclaimerFooter mode="doctor" />)).text).toBe(wording);
+    expect(render(<DisclaimerFooter mode="doctor" />)).not.toContain('disclaimer-more');
   });
 });
 
@@ -75,7 +83,8 @@ describe('STORY-090 NAVIGATION 11.3 the style comes from the tokens', () => {
   it.each([['standard', type.bodySmall], ['calm', typeCalm.bodySmall], ['doctor', typeDoctor.label]] as const)('STORY-090 11.3 %s: font size, line height and weight of its token, colour onSurfaceVariant, space.5 above and space.7 below', (mode, t) => {
     const { props } = footer(render(<DisclaimerFooter mode={mode} />));
     expect(props.style).toMatchObject({ fontSize: t.size, lineHeight: t.lineHeight, color: color.light.onSurfaceVariant });
-    expect(String(props.style.fontWeight)).toBe(String(t.weight));
+    // the heavier weight is a font file of its own (STORY-132 AC9)
+    expect(props.style.fontFamily === 'FHRText-Medium' ? '500' : String(props.style.fontWeight)).toBe(String(t.weight));
     const above = props.style.paddingTop ?? props.style.marginTop; const below = props.style.paddingBottom ?? props.style.marginBottom;
     expect(above).toBe(space[5]); expect(below).toBe(space[7]);
     expect(disclaimerFooterSpec(mode).textStyle).toEqual(t);

@@ -61,7 +61,7 @@ test('STORY-073 Back returns to the last place on Trends, not to one kept by an 
   const row = page.locator('button[data-testid^="trends-row-"]').first();
   await scrollTo(300);
   await row.evaluate((el) => (el as HTMLElement).click()); // a real click could scroll the page first
-  await expect(T(page, 'trend-legend-1')).toBeVisible();
+  await expect(T(page, 'trend-results')).toBeVisible();
   await page.goBack();
   await expect(row).toBeVisible();
   await expect.poll(place).toBe(300);

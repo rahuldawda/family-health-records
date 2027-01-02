@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import { Banner, Body, Button, Screen, Title } from './kit.tsx';
+import { Banner, Body, Button, Screen, Title, useColors, useScale } from './kit.tsx';
+import { Icon } from './Icon.tsx';
+import { Line, Outside } from './outside/Outside.tsx';
 
 export interface LockScreenProps {
   onUnlock: () => void;
@@ -14,6 +16,23 @@ export interface LockScreenProps {
 export function LockScreen({ onUnlock, problem = null, onOpenSystemSettings, onSignInAgain }: LockScreenProps) {
   const { t } = useTranslation();
   const noLock = problem === 'no_screen_lock';
+  const { look } = useScale();
+  const c = useColors();
+  if (look) return (
+    <Outside bare title={t('lock.title')} titleId="lock-screen" footer={noLock ? (
+      <>
+        <Button kind="primary" testID="lock-open-system-settings" onPress={onOpenSystemSettings ?? (() => {})} label={t('lock.openSettings')} />
+        <Button kind="outlined" testID="lock-unlock" onPress={onUnlock} label={t('common.tryAgain')} />
+        <Button kind="text" testID="lock-sign-in-again" onPress={onSignInAgain ?? (() => {})} label={t('lock.signInAgain')} />
+        <Line small quiet>{t('lock.signInAgainNote')}</Line>
+      </>
+    ) : (
+      <Button kind="primary" mark={<Icon name="unlock" color={c.onAccent} />} testID="lock-unlock" onPress={onUnlock} label={t('lock.unlock')} />
+    )}>
+      {noLock ? <Banner error testID="lock-problem">{t('lock.noLockNow')}</Banner> : <Line quiet>{t('lock.hint')}</Line>}
+      {problem === 'failed' ? <Banner error testID="lock-problem">{t('lock.failed')}</Banner> : null}
+    </Outside>
+  );
   return (
     <Screen
       footer={noLock ? (

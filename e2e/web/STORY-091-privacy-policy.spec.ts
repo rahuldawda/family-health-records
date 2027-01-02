@@ -15,7 +15,7 @@ test.describe('STORY-091 privacy policy page (web)', () => {
 
   test('STORY-091 AC1 the sign-in screen links to the policy at /privacy', async ({ page }) => {
     await page.goto('/');
-    const link = page.getByRole('link', { name: /how your data is used/i });
+    const link = page.getByRole('link', { name: 'Privacy', exact: true });
     await expect(link).toHaveAttribute('href', '/privacy');
     await link.click();
     await expect(page).toHaveURL(/\/privacy$/);

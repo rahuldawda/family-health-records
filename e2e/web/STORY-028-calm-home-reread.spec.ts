@@ -37,7 +37,7 @@ for (const look of ['standard', 'calm'] as const) {
   test(`STORY-028 AC-7 ${look} Home: a value confirmed while another tab is shown is a card on return, and is no longer counted as waiting`, async ({ page }) => {
     await openHome(page, look);
     await expect(T(page, 'summary-card-TG')).toHaveCount(0);
-    await expect(T(page, 'review-card-count')).toHaveText('1 value to check');
+    await expect(T(page, 'review-card-count')).toHaveText(look === 'calm' ? 'Check 1 value' : '1 value to check');
     await expect(T(page, 'summary-waiting-more')).toHaveCount(0);
     await changeWhileAway(page, look, `update public.lab_values set verification_status = 'confirmed', verified_by = '${w.fam.owner.userId}', verified_at = now() where profile_id = '${w.main}' and marker_code = 'TG'`);
     await expect(T(page, 'summary-value-TG')).toHaveText('168');
@@ -49,7 +49,7 @@ for (const look of ['standard', 'calm'] as const) {
     await openHome(page, look);
     await expect(T(page, 'summary-card-LDL_C')).toBeVisible();
     await expect(T(page, 'summary-deleted-LDL_C')).toHaveCount(0);
-    await expect(T(page, 'review-card-count')).toHaveText('1 value to check');
+    await expect(T(page, 'review-card-count')).toHaveText(look === 'calm' ? 'Check 1 value' : '1 value to check');
     await expect(T(page, 'summary-waiting-more')).toHaveCount(0);
     // the report that holds the latest LDL and the one waiting value (TG)
     await changeWhileAway(page, look, `update public.documents set deleted_at = now() where id = (select document_id from public.lab_values where profile_id = '${w.main}' and marker_code = 'TG')`);

@@ -40,12 +40,12 @@ describe('STORY-105 family screens (Android)', () => {
   it.each(Object.keys(RECORDED) as Role[])('STORY-105 AC3 %s sees the same actions as before', (role) => {
     expect(actions(family(role)).sort()).toEqual([...RECORDED[role]].sort());
   });
-  it.each(Object.keys(RECORDED) as Role[])('STORY-105 AC2 %s: people and the actions that open something are rows with a chevron; "Add a person" and "Leave the family" stay buttons', (role) => {
+  it.each(Object.keys(RECORDED) as Role[])('STORY-105 AC2 %s: people are rows with their initials, the actions that open something rows with a chevron; "Add a person" and "Leave the family" stay buttons', (role) => {
     const html = family(role);
     for (const a of actions(html)) {
       const button = BUTTONS.includes(a);
       expect(inGroup(html, a), a).toBe(!button);
-      expect(chevrons(html, a), a).toBe(button ? 0 : 1);
+      expect(chevrons(html, a), a).toBe(button || a.startsWith('family-person-') ? 0 : 1);
     }
   });
   it('STORY-105 AC2 People and roles: the others and "Transfer" are rows with chevrons; the owner row, which opens nothing, has none', () => {

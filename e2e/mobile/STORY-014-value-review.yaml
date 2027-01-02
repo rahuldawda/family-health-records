@@ -74,6 +74,9 @@ tags:
 # VR-2: what was read beside the picture of the row (STORY-014 AC-1)
 - tapOn:
     id: review-start
+# the page of the whole report comes first (STORY-134)
+- runFlow:
+    file: subflows/check-one-by-one.yaml
 - extendedWaitUntil:
     visible:
       id: review-check-title
@@ -175,7 +178,7 @@ tags:
     text: ".*Marked as matching.*"
 - assertVisible:
     id: review-undo
-# opens at the top, the answers not on screen (design, 320x640)
+# opens at the top: its title and the picture of the row are in view
 - extendedWaitUntil:
     notVisible:
       id: review-crop-loading
@@ -184,8 +187,6 @@ tags:
     id: review-check-title
 - assertVisible:
     id: review-crop
-- assertNotVisible:
-    id: review-yes
 - assertVisible:
     id: review-read-name
 - assertNotVisible:
@@ -198,7 +199,7 @@ tags:
       id: review-read-name
       text: "LDL cholesterol"
     timeout: 15000
-# opens at the top, the answers not on screen (design, 320x640)
+# opens at the top: its title and the picture of the row are in view
 - extendedWaitUntil:
     notVisible:
       id: review-crop-loading
@@ -207,8 +208,6 @@ tags:
     id: review-check-title
 - assertVisible:
     id: review-crop
-- assertNotVisible:
-    id: review-yes
 - assertVisible:
     id: review-check-progress
     text: "${maestro.copiedText}"
@@ -234,6 +233,13 @@ tags:
     timeout: 15000
 - tapOn:
     id: review-check-back
+# back to the page of the whole report, then to the list (STORY-134)
+- extendedWaitUntil:
+    visible:
+      id: check-title
+    timeout: 30000
+- tapOn:
+    id: check-back
 - extendedWaitUntil:
     visible:
       id: review-start
@@ -274,11 +280,14 @@ tags:
     timeout: 30000
 - tapOn:
     id: review-start
+# the page of the whole report comes first (STORY-134)
+- runFlow:
+    file: subflows/check-one-by-one.yaml
 - extendedWaitUntil:
     notVisible:
       id: review-crop-loading
     timeout: 60000
-# opens at the top, the answers not on screen (design, 320x640)
+# opens at the top: its title and the picture of the row are in view
 - extendedWaitUntil:
     notVisible:
       id: review-crop-loading
@@ -287,8 +296,6 @@ tags:
     id: review-check-title
 - assertVisible:
     id: review-crop
-- assertNotVisible:
-    id: review-yes
 - copyTextFrom:
     id: review-read-name
 - scrollUntilVisible:
@@ -333,11 +340,14 @@ tags:
     timeout: 30000
 - tapOn:
     id: review-start
+# the page of the whole report comes first (STORY-134)
+- runFlow:
+    file: subflows/check-one-by-one.yaml
 - extendedWaitUntil:
     notVisible:
       id: review-crop-loading
     timeout: 60000
-# opens at the top, the answers not on screen (design, 320x640)
+# opens at the top: its title and the picture of the row are in view
 - extendedWaitUntil:
     notVisible:
       id: review-crop-loading
@@ -346,8 +356,6 @@ tags:
     id: review-check-title
 - assertVisible:
     id: review-crop
-- assertNotVisible:
-    id: review-yes
 - assertVisible:
     id: review-read-name
     text: "${maestro.copiedText}"
@@ -443,7 +451,7 @@ tags:
 - assertNotVisible:
     id: review-undo
 # VR-4: the row whose test could not be read is typed in (the test is chosen from a list, the unit follows it)
-# opens at the top, the answers not on screen (design, 320x640)
+# opens at the top: its title and the picture of the row are in view
 - extendedWaitUntil:
     notVisible:
       id: review-crop-loading
@@ -452,10 +460,15 @@ tags:
     id: review-check-title
 - assertVisible:
     id: review-crop
-- assertNotVisible:
-    id: review-yes
 - tapOn:
     id: review-check-back
+# back to the page of the whole report, then to the list (STORY-134)
+- extendedWaitUntil:
+    visible:
+      id: check-title
+    timeout: 30000
+- tapOn:
+    id: check-back
 - runFlow:
     file: subflows/find-on-screen.yaml
     env:
@@ -476,18 +489,19 @@ tags:
     visible:
       id: unreadable-title
     timeout: 30000
-- scrollUntilVisible:
-    element:
-      id: unreadable-line
-    direction: DOWN
-    timeout: 20000
-- assertVisible:
-    id: unreadable-line
-    text: "Type it in from the paper."
 - assertNotVisible:
     id: unreadable-low
 - assertNotVisible:
     id: unreadable-high
+# the printed name is kept unless a test of the list is chosen (STORY-134)
+- scrollUntilVisible:
+    element:
+      id: unreadable-choose
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- tapOn:
+    id: unreadable-choose
 - scrollUntilVisible:
     element:
       id: unreadable-test
@@ -510,6 +524,12 @@ tags:
 - tapOn:
     id: unreadable-value
 - inputText: "6.2"
+- runFlow:
+    file: subflows/find-above-keyboard.yaml
+    env:
+      ID: unreadable-unit-%
+- tapOn:
+    id: unreadable-unit-%
 - runFlow:
     file: subflows/find-above-keyboard.yaml
     env:

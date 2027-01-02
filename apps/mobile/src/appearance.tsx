@@ -2,10 +2,11 @@
 // screen already has it. The one place in the app that reads the phone's light or dark, and the one that reads or writes the stored choice:
 // no sign-out or wipe touches it.
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { Appearance as PhoneAppearance, Text, useColorScheme, View } from 'react-native';
+import { Appearance as PhoneAppearance, useColorScheme, View } from 'react-native';
+import { Text } from './text.tsx';
 import { StatusBar } from 'expo-status-bar';
 import { parseAppearance, resolveMode, storedAppearance, type Appearance } from '@fhr/core';
-import { color, palettes, type ColorScheme } from '@fhr/ui';
+import { color, defaultPalette, palettes, type ColorScheme, type Palette } from '@fhr/ui';
 import * as store from '../modules/fhr-appearance';
 
 export interface AppearanceValue extends Appearance {
@@ -47,17 +48,24 @@ function useProvided(): AppearanceValue | null {
   }
 }
 
-/** The choice in effect. With no provider (the crash screen's safety net, tests): Cool, following the phone. */
+/** The choice in effect. With no provider (the crash screen's safety net, tests): Green, following the phone. */
 export function useAppearance(): AppearanceValue {
   const provided = useProvided();
   const phone = useColorScheme();
-  return provided ?? { palette: 'cool', mode: 'system', resolved: phone === 'dark' ? 'dark' : 'light', unsaved: null, choose: () => {} };
+  return provided ?? { palette: defaultPalette, mode: 'system', resolved: phone === 'dark' ? 'dark' : 'light', unsaved: null, choose: () => {} };
 }
 
 export function useColors(): ColorScheme {
   const provided = useProvided();
   const phone = useColorScheme();
   return provided ? palettes[provided.palette][provided.resolved] : color[phone === 'dark' ? 'dark' : 'light'];
+}
+
+/** The colours of one theme in the light or dark in effect: the colour choice shows all four. */
+export function useThemeColors(theme: Palette | undefined): ColorScheme {
+  const own = useColors();
+  const { resolved } = useAppearance();
+  return theme ? palettes[theme][resolved] : own;
 }
 
 /** Status and navigation bar buttons follow the app's mode, not the phone's (AC16). */
@@ -70,14 +78,14 @@ export function AppearanceStatusBar() {
 }
 
 /**
- * For the test build only (app/_layout.tsx renders it behind that switch and passes the id, so a release bundle holds neither): what is in effect, as "warm-system-dark" (AC6).
+ * For the test build only (app/_layout.tsx renders it behind that switch and passes the id, so a release bundle holds neither): what is in effect, as "wine-system-dark" (AC6).
  * `top` is the status bar's height. Android tells a test driver that a view lying wholly under another window is not visible, so under the status bar the driver never sees this one (job 159271130815).
  */
 export function AppearanceState({ id, top }: { id: string; top: number }) {
   const { palette, mode, resolved } = useAppearance();
   return (
     <View pointerEvents="none" style={{ position: 'absolute', top, left: 0 }}>
-      <Text testID={id} style={{ fontSize: 8 }}>{`${palette}-${mode}-${resolved}`}</Text>
+      <Text testID={id} style={{ fontSize: 8, lineHeight: 8 /* ends where a page begins, 8 under the status bar: the pictures of the install guide are cut there */ }}>{`${palette}-${mode}-${resolved}`}</Text>
     </View>
   );
 }

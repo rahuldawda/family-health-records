@@ -12,6 +12,7 @@
 import { randomUUID } from 'node:crypto';
 import { readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { behindName } from './new-look.ts';
 import { expect, type Browser, type Page } from '@playwright/test';
 import { idToken, prepare, redeem, signIn } from '../../support/flow.ts';
 import { IDENTITIES } from '../../support/standin-oidc.ts';
@@ -230,9 +231,10 @@ export async function newSessionAs(browser: Browser, baseURL: string | undefined
 
 /** Opens a row of the "More" page or rail. ASSUMED ids, see the header. */
 export async function openMore(page: Page, item: 'family' | 'activity'): Promise<void> {
-  const row = page.getByTestId(`more-${item}`);
-  if (!(await row.isVisible())) await page.getByTestId('nav-more').click();
-  await row.click();
+  const side = page.getByTestId(`nav-${item}`); // STORY-128, STORY-133: in the sidebar; on a phone Family is in the bar, and Activity stands behind the name on Home
+  await expect(page.getByTestId('nav-home')).toBeVisible();
+  if (await side.isVisible()) { await side.click(); return; }
+  await behindName(page, 'activity');
 }
 export async function openFamily(page: Page): Promise<void> {
   await openMore(page, 'family');

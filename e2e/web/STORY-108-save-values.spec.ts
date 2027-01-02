@@ -67,9 +67,9 @@ test('STORY-108 AC-1 AC-2 AC-14 web: every value of a digital report is stored w
   expect(accepted + waiting).toBe(rows.length);
   expect(accepted, 'fx13 has values the app is sure of').toBeGreaterThan(0);
   expect(waiting, 'and values with < or > that wait').toBeGreaterThan(0);
-  await expect(T(page, 'upload-values-read')).toHaveText(`The app read ${rows.length} values from this report.`);
-  await expect(T(page, 'upload-values-trends')).toContainText(`${accepted} of them`);
-  await expect(T(page, 'upload-values-waiting')).toContainText(`${waiting} value`);
+  await expect(T(page, 'upload-values-read')).toHaveCount(0);
+  await expect(T(page, 'upload-values-trends')).toContainText(`${accepted} value`);
+  await expect(T(page, 'upload-check-values')).toHaveText(`Check ${waiting} ${waiting === 1 ? 'value' : 'values'}`);
   await expect(T(page, 'upload-values-own-copy')).toHaveCount(0);
   await expect(T(page, 'upload-values-not-read')).toHaveCount(0);
 });
@@ -88,19 +88,18 @@ test('STORY-108 AC-4 web: a stored value shows on the report screen and in Trend
   const inTrends = async (row: typeof wait) => {
     await page.goto('/trends');
     await T(page, `trends-row-${row.marker}`).click();
-    await T(page, 'trend-list-toggle-1').click();
-    await expect(T(page, `trend-row-${row.id}`)).toContainText(row.value);
+    await expect.poll(async () => ((await T(page, `trend-result-${row.id}`).textContent()) ?? '').replaceAll(',', '')).toContain(row.value); // one test is the list of its results, a long number grouped for reading (STORY-133)
   };
   await page.goto(`/reports/${sure.documentId}`);
-  await expect(T(page, 'report-values-line')).toContainText(String(accepted.length));
+  const waits = rows.length - accepted.length; await expect(T(page, 'report-check')).toHaveText(`${waits} ${waits === 1 ? 'value' : 'values'} to check`); // the rows say which are in Trends (point 32)
   await expect(T(page, `report-value-value-${sure.id}`)).toContainText(sure.value);
-  await expect(T(page, `report-value-unverified-${sure.id}`)).toHaveText('Unverified');
+  await expect(T(page, `report-value-${sure.id}`)).toContainText('Unverified');
   await expect(T(page, `report-value-tocheck-${wait.id}`)).toBeVisible();
   await page.goto('/trends');
   await expect(T(page, `trends-row-${sure.marker}`)).toContainText('Unverified');
   await expect(T(page, `trends-row-${wait.marker}`)).toHaveCount(0);
   await inTrends(sure);
-  await expect(T(page, `trend-row-${sure.id}`)).toContainText('Unverified');
+  await expect(T(page, `trend-result-${sure.id}`)).toContainText('Unverified');
   await page.goto(`/values-to-check/${wait.id}`);
   await expect(T(page, 'review-read')).toContainText(wait.value);
   await expect(T(page, 'review-read')).toContainText(wait.unit);
@@ -108,7 +107,7 @@ test('STORY-108 AC-4 web: a stored value shows on the report screen and in Trend
   await T(page, 'review-done-close').or(T(page, 'review-check-back')).click();
   await expect.poll(async () => (await stored()).find((r) => r.id === wait.id)!.status).toBe('confirmed');
   await inTrends(wait);
-  await expect(T(page, `trend-row-${wait.id}`)).not.toContainText('Unverified');
+  await expect(T(page, `trend-result-${wait.id}`)).not.toContainText('Unverified');
   expect(await chartedValues()).toEqual([...accepted, wait].map((r) => r.value).sort());
 });
 
@@ -121,7 +120,7 @@ test('STORY-108 AC-5 M1 web: a scan with an OCR layer, drawn in strips, is store
   expect(rows.filter((r) => r.status !== 'pending')).toEqual([]);
   expect((await db().rows('select text_source from public.document_pages')).map((r) => r[0])).not.toContain('text_layer');
   expect(await charted(fam.owner.profileId)).toEqual([]);
-  await expect(T(page, 'upload-values-waiting')).toContainText(`${CBC.length} value`);
+  await expect(T(page, 'upload-check-values')).toHaveText(`Check ${CBC.length} values`);
   await expect(T(page, 'upload-values-trends')).toHaveCount(0);
   // the control: the same rows as born-digital text, with the same server, do get accepted, so it is the picture that holds them
   await page.goto('/');
@@ -231,7 +230,7 @@ test('STORY-108 AC-14 web: with values waiting, "Check them" on Saved opens the 
   await save(page);
   const waiting = (await stored()).filter((r) => r.status === 'pending' && r.profileId === member.profileId).length; expect(waiting).toBeGreaterThan(0);
   await expect(T(page, 'upload-done')).toBeVisible();
-  await expect(T(page, 'upload-check-values')).toHaveText(waiting === 1 ? 'Check it' : 'Check them');
+  await expect(T(page, 'upload-check-values')).toHaveText(`Check ${waiting} ${waiting === 1 ? 'value' : 'values'}`);
   await T(page, 'upload-check-values').click();
   await expect(T(page, 'check-about')).toContainText(member.name);
   await expect(T(page, 'check-save')).toBeVisible();

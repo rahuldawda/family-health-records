@@ -11,6 +11,7 @@ vi.mock('../src/kit.tsx', () => ({ useColors: () => ({}), useScale: () => ({ hea
 vi.mock('../src/person/usePersonChoice.ts', () => ({ useOptionalPersonChoice: () => ({ status: 'ready', people: [world.person] }) }));
 vi.mock('../src/review/api.ts', () => ({ reviewApi: { load: async () => ({ ok: true, values: world.values, docs: [{ id: 'd1', status: 'ready', deletedAt: null, docDate: '2026-06-14', createdAt: '2026-06-15T10:00:00Z' }] }) } }));
 vi.mock('../src/review/access.ts', () => ({ useReviewAccess: () => 'owner', mayAnswer: () => true, reviewTarget: () => ({ personId: null, documentId: null }), invalidateCounts: () => {} }));
+vi.mock('../src/review/check/CheckHost.tsx', () => ({ CheckHost: 'View' })); // the page of a whole report (STORY-134) has its own tests
 vi.mock('../src/review/CheckValue.tsx', () => ({ CheckValue: 'View' }));
 vi.mock('../src/review/UnreadableRow.tsx', () => ({ UnreadableRow: 'View' }));
 vi.mock('../src/review/ReportChecked.tsx', () => ({ ReportChecked: 'View' }));

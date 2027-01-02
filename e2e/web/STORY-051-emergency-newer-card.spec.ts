@@ -13,7 +13,6 @@ test('STORY-051 the card changed while the form was open: Save writes nothing; t
   const saved = async () => (await db().rows(`select array_to_string(allergies, ',') from public.emergency_cards where profile_id = '${a}';`))[0]![0];
   await signInAs(page, 'owner');
   await page.getByTestId('home-emergency').click();
-  await page.getByTestId(`ec-person-${a}`).click();
   await page.getByTestId('ec-edit').click();
   await page.getByTestId('ec-input-allergy').fill('Typed here');
   await page.getByTestId('ec-add-allergy').click();
@@ -44,7 +43,6 @@ test('STORY-051 a card added by someone else while a first one was being typed i
   const a = fam.owner.profileId;
   await signInAs(page, 'owner');
   await page.getByTestId('home-emergency').click();
-  await page.getByTestId(`ec-person-${a}`).click();
   await page.getByTestId('ec-add').click();
   await page.getByTestId('ec-input-allergy').fill('Typed here');
   await page.getByTestId('ec-add-allergy').click();
@@ -62,7 +60,6 @@ test('STORY-051 "Save my changes" writes only what was typed here: the newer blo
   await db().exec(`insert into public.emergency_cards (profile_id, blood_group, allergies) values ('${a}', 'A+', '{"At the start"}');`);
   await signInAs(page, 'owner');
   await page.getByTestId('home-emergency').click();
-  await page.getByTestId(`ec-person-${a}`).click();
   await page.getByTestId('ec-edit').click();
   await page.getByTestId('ec-input-medicine').fill('Typed here');
   await page.getByTestId('ec-add-medicine').click();

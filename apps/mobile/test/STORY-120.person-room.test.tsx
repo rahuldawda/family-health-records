@@ -14,13 +14,15 @@ const { PersonBar } = await import('../src/person/PersonBar.tsx');
 const { WhoseButton } = await import('../src/person/PersonSheet.tsx');
 
 const height = (html: string) => Number(/data-h="([\d.]+)"/.exec(html)?.[1]);
-const room = (calm: boolean) => height(renderToString(<PersonBar choice={{} as never} tab="home" calm={calm} part="button" />));
-const button = (calm: boolean) => height(renderToString(<WhoseButton name="Venkatanarasimha Subrahmanyam" expanded={false} calm={calm} onOpen={() => {}} />));
+// on Standard Home the name is the page's title (STORY-132 AC10): one line of it, and the emergency card stands beside it, so a second line moves no button
+const menu = { onSettings: () => {}, onActivity: () => {} };
+const room = (calm: boolean) => height(renderToString(<PersonBar choice={{} as never} tab="home" calm={calm} part="button" {...(calm ? {} : { menu })} />));
+const button = (calm: boolean) => height(renderToString(<WhoseButton name="Venkatanarasimha Subrahmanyam" expanded={false} calm={calm} title={!calm} onOpen={() => {}} />));
 
 describe('STORY-120 the person button on a phone', () => {
-  it.each([[false, 1, 26], [true, 1, 30], [false, 2, 26], [true, 2, 30]])('STORY-120 AC5 calm %s at font scale %s: room and button are both two lines high', (calm, fontScale, line) => {
+  it.each([[false, 1, 36], [true, 1, 60], [false, 2, 70], [true, 2, 60]])('STORY-120 AC5 calm %s at font scale %s: room and button are equally high, with room for the name', (calm, fontScale, line) => {
     Object.assign(screen, { width: 360, fontScale });
-    expect(button(calm)).toBeGreaterThanOrEqual(2 * line * fontScale);
+    expect(button(calm)).toBeGreaterThanOrEqual(calm ? line * fontScale : line);
     expect(room(calm)).toBe(button(calm));
   });
   it('STORY-120 AC5 on a wide screen the button keeps the usual height', () => {

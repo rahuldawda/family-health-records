@@ -31,7 +31,7 @@ describe('STORY-073 a new screen opens at its top', () => {
 const page = (state: unknown, restoration = 'auto') => {
   vi.useFakeTimers({ toFake: ['Date'] });
   const on = new Map<string, () => void>();
-  const w = { y: 0, height: 500, frame: null as (() => void) | null, moves: 0 };
+  const w = { y: 0, height: 500, frame: null as (() => void) | null, soon: null as (() => void) | null, moves: 0 };
   const location = { pathname: '/trends' };
   vi.stubGlobal('location', location);
   const history = { state, scrollRestoration: restoration, replaceState: (s: unknown) => { history.state = s; } };
@@ -39,13 +39,17 @@ const page = (state: unknown, restoration = 'auto') => {
   vi.stubGlobal('document', { documentElement: { get scrollHeight() { return w.height; } } });
   vi.stubGlobal('requestAnimationFrame', (f: () => void) => { w.frame = f; return 1; });
   vi.stubGlobal('cancelAnimationFrame', () => { w.frame = null; });
+  vi.stubGlobal('setTimeout', (f: () => void) => { w.soon = f; return 1; });
+  vi.stubGlobal('clearTimeout', () => { w.soon = null; });
+  /** What runs right after the press of Back, before any frame. */
+  const soon = () => { const f = w.soon; w.soon = null; f?.(); };
   vi.stubGlobal('window', {
     innerHeight: 500, addEventListener: (e: string, f: () => void) => { on.set(e, f); }, removeEventListener: (e: string) => { on.delete(e); },
     scrollTo: (_: number, y: number) => { w.y = Math.min(y, w.height - 500); w.moves += 1; },
   });
   keepPlaceOnBack();
-  const frames = (ms: number) => { for (let t = 0; t < ms; t += 16) { vi.advanceTimersByTime(16); const f = w.frame; w.frame = null; f?.(); } };
-  return { w, location, history, frames, fire: (e: string) => on.get(e)?.() };
+  const frames = (ms: number) => { soon(); for (let t = 0; t < ms; t += 16) { vi.advanceTimersByTime(16); const f = w.frame; w.frame = null; f?.(); } };
+  return { w, location, history, frames, soon, fire: (e: string) => on.get(e)?.() };
 };
 afterEach(() => vi.useRealTimers());
 
@@ -73,6 +77,13 @@ describe('STORY-073 Back returns to the place in a screen that loads first', () 
     p.w.height = 525; p.w.y = 25; p.frames(300);
     p.w.height = 900; p.frames(50);
     expect(p.w.y).toBe(200);
+  });
+  it('STORY-073 a tall page is at its place before the first frame; what moves it after that is not undone', () => {
+    const p = page({ fhrPlace: 200 });
+    p.w.height = 900; p.w.y = 380; p.fire('popstate'); p.soon(); // the screen before was scrolled further down
+    expect(p.w.y).toBe(200);
+    p.w.y = 300; p.frames(2000);
+    expect([p.w.y, p.w.moves]).toEqual([300, 1]);
   });
   it('STORY-073 a kept place is used once, so an older place never beats a newer one; the rest of the entry stays', () => {
     const p = page({ fhrTrends: 1, fhrPlace: 200 });

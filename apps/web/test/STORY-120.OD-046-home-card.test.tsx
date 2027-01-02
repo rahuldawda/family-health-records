@@ -52,7 +52,7 @@ const seen = (nodes: (Node | string)[]): string[] => nodes.flatMap((n) => (typeo
 async function drawHome(look: 'standard' | 'calm') {
   const tree = await renderSettled(home(look));
   const count = byTestId(tree, 'review-card-count');
-  return { parts: seen(tree).filter((id) => ['emergency', 'review-card', 'home-results-loading', 'summary'].includes(id)), count: count ? String(count.children[0]) : null };
+  return { parts: seen(tree).filter((id) => ['emergency', 'review-card', 'home-results-loading', 'summary'].includes(id)), count: count ? String(count.children[0]).replace('review.card.checkCount', 'review.card.count') : null }; // Calm says the count on its one button (STORY-133)
 }
 const keep = (store: unknown) => { world.store = store; };
 function Review() { keep(useReviewStore(token)); return null; }

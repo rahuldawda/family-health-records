@@ -24,12 +24,13 @@ import update from '../locales/en/update.json' with { type: 'json' };
 import changes from '../locales/en/changes.json' with { type: 'json' };
 import checkall from '../locales/en/checkall.json' with { type: 'json' };
 import appearance from '../locales/en/appearance.json' with { type: 'json' };
+import look from '../locales/en/look.json' with { type: 'json' };
 import { pseudoLocalize } from './pseudo.ts';
 
 export { pseudoLocalize };
 
 export const PSEUDO_LOCALE = 'en-XA';
-export const bundledResources = { en: { translation: { ...common, ...home, ...signin, ...consent, ...lock, ...policy, ...family, ...upload, ...review, ...checkall, ...trends, ...summary, ...reports, ...doctor, ...emergency, ...disclaimer, ...trash, ...person, ...exportCatalogue, ...deleteCatalogue, ...calm, ...status, ...update, ...changes, ...appearance } } };
+export const bundledResources = { en: { translation: { ...common, ...home, ...signin, ...consent, ...lock, ...policy, ...family, ...upload, ...review, ...checkall, ...trends, ...summary, ...reports, ...doctor, ...emergency, ...disclaimer, ...trash, ...person, ...exportCatalogue, ...deleteCatalogue, ...calm, ...status, ...update, ...changes, ...appearance, ...look } } };
 
 export interface I18nOptions {
   locale: string;

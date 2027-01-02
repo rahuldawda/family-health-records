@@ -131,7 +131,8 @@ describe('STORY-062 a stale link to an owner screen', () => {
   it('STORY-062 a caregiver or member sees "Only the owner can do this" with Back', () => {
     const html = render(<OwnerOnlyNotice onBack={noop} />);
     expect(text(byId(html, 'owner-only'))).toBe('Only the owner can do this');
-    expect(text(byId(html, 'owner-only-back'))).toContain('Back');
+    // Standard draws the arrow; TalkBack says the word (STORY-132)
+    expect(byId(html, 'owner-only-back')!.attrs['aria-label']).toBe('Back');
   });
 });
 

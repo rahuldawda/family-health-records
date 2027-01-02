@@ -2,6 +2,7 @@
 // `show(personId)` starts a load for that person at once (the view is `loading` and no card of the previous person remains); an answer for a person who is no longer
 // shown is dropped. `refresh()` reads again behind what is drawn (the person is back on Home): no loading in between, and a failed read keeps the drawn values. Rows live in memory only (ADR-006). Nothing is logged here.
 import { buildSummary, summaryConfig, type Summary, type SummaryOptions } from './summary.ts';
+import type { ChartRow } from './series.ts';
 import type { SummaryRead } from './summary-api.ts';
 
 export type { SummaryRead, SummaryReadResult } from './summary-api.ts';
@@ -19,7 +20,7 @@ export type SummaryView =
   /** Values wait and Home can draw none (state 3). `flagged`: checked High or Low values it cannot draw, when there are any. This panel carries the one "Check them". */
   | { kind: 'waiting'; count: number; flagged?: number }
   /** At least one checked value (state 4 when `summary.waiting` is above 0). */
-  | { kind: 'content'; summary: Summary };
+  | { kind: 'content'; summary: Summary; /** The rows the summary was made of, for the chart beside the list (STORY-133). In memory only. */ rows?: readonly ChartRow[] };
 export interface SummaryState { personId: string | null; view: SummaryView }
 
 export interface SummaryController {
@@ -49,7 +50,7 @@ export function createSummaryController(read: SummaryRead, options: Pick<Summary
       if (!r.ok) { code = r.code; view = { kind: r.code === 'offline' ? 'offline' : 'error' }; }
       else {
         const summary = buildSummary(r.rows, { ...options, pendingElsewhere: r.pending });
-        view = summary.hasKeyValues ? { kind: 'content', summary }
+        view = summary.hasKeyValues ? { kind: 'content', summary, rows: r.rows }
           : summary.waiting > 0 ? { kind: 'waiting', count: summary.waiting, ...(summary.notShownFlagged > 0 ? { flagged: summary.notShownFlagged } : {}) }
             : summary.checked > 0 ? { kind: 'not_shown', flagged: summary.notShownFlagged }
               : r.reports > 0 ? { kind: 'empty_read' } : { kind: 'empty' };

@@ -1,14 +1,16 @@
 import { useEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { SectionHeading } from './look/SectionHeading.tsx';
 import { CONSENT_VERSIONS } from '@fhr/core';
 import { policySections, policyShort, roleKeys, type PolicyBlock } from '@fhr/ui';
 import { PageTitle } from './Heading.tsx';
+import { PageHead } from './look/PageTop.tsx';
 import { PrivacyContact } from './PrivacyContact.tsx';
 import { hasInAppHistory, navigate, onLinkClick } from './router.ts';
 import { withVersion } from './version.tsx';
 
 /** Header and footer of the public pages. No app shell, no script from anyone else, no request to Google. */
-function PublicFrame({ title, children }: { title: string; children: ReactNode }) {
+function PublicFrame({ title, heading, children }: { title: string; heading: ReactNode; children: ReactNode }) {
   const { t } = useTranslation();
   useEffect(() => { document.title = [title, t('public.home')].join(' - '); }, [title, t]);
   return (
@@ -16,7 +18,7 @@ function PublicFrame({ title, children }: { title: string; children: ReactNode }
       <a className="skip" href="#main">{t('public.skip')}</a>
       <header className="public-header"><a className="link" href="/" onClick={onLinkClick('/')}>{t('public.home')}</a></header>
       <main id="main" className="page">
-        {hasInAppHistory() ? <button type="button" className="btn btn-text btn-back" data-testid="public-back" onClick={() => history.back()}>{t('common.back')}</button> : null}
+        <PageHead onBack={hasInAppHistory() ? () => history.back() : undefined} backTestId="public-back">{heading}</PageHead>
         {children}
       </main>
       <footer className="public-footer">
@@ -46,16 +48,15 @@ function Block({ b }: { b: PolicyBlock }) {
 export function PolicyPage() {
   const { t } = useTranslation();
   return (
-    <PublicFrame title={t('policy.title')}>
-      <PageTitle>{t('policy.title')}</PageTitle>
+    <PublicFrame title={t('policy.title')} heading={<PageTitle>{t('policy.title')}</PageTitle>}>
       <p>{t('policy.updated')}</p>
       <p>{withVersion(t('policy.version', { version: CONSENT_VERSIONS.privacy_notice }), CONSENT_VERSIONS.privacy_notice)}</p>
       <section className="block" aria-labelledby="short-h">
-        <h2 id="short-h" className="block-title">{t('policy.short.title')}</h2>
+        <SectionHeading id="short-h">{t('policy.short.title')}</SectionHeading>
         <ul className="list">{policyShort.map((k) => <li key={k}>{t(k)}</li>)}</ul>
       </section>
       <nav aria-label={t('policy.contents')}>
-        <h2 className="block-title">{t('policy.contents')}</h2>
+        <SectionHeading>{t('policy.contents')}</SectionHeading>
         <ul className="list">{policySections.map((s) => <li key={s.id}><a className="link" href={`#${s.id}`}>{t(s.title)}</a></li>)}</ul>
       </nav>
       {policySections.map((s) => (
@@ -73,14 +74,13 @@ export function PolicyPage() {
 export function DeleteAccountPage() {
   const { t } = useTranslation();
   return (
-    <PublicFrame title={t('deleteAccount.title')}>
-      <PageTitle>{t('deleteAccount.title')}</PageTitle>
+    <PublicFrame title={t('deleteAccount.title')} heading={<PageTitle>{t('deleteAccount.title')}</PageTitle>}>
       <p>{t('deleteAccount.body')}</p>
       <ul className="list"><li>{t('deleteAccount.b1')}</li><li>{t('deleteAccount.b2')}</li><li>{t('deleteAccount.b3')}</li><li>{t('deleteAccount.b4')}</li></ul>
       <p>{t('deleteAccount.told')}</p>
-      <h2 className="block-title">{t('deleteAccount.keptTitle')}</h2>
+      <SectionHeading>{t('deleteAccount.keptTitle')}</SectionHeading>
       <p>{t('deleteAccount.kept')}</p>
-      <h2 className="block-title">{t('deleteAccount.askTitle')}</h2>
+      <SectionHeading>{t('deleteAccount.askTitle')}</SectionHeading>
       <p>{t('deleteAccount.ask')}</p>
       <PrivacyContact />
       <p><a className="link" href="/privacy" data-testid="delete-privacy-link" onClick={onLinkClick('/privacy')}>{t('public.privacyLink')}</a></p>

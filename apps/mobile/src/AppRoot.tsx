@@ -33,13 +33,13 @@ import { dropReviewHold, flushReviewForSignOut } from './review/useReview.ts';
 import { UploadHost } from './upload/UploadHost.tsx';
 import { DroppedNote } from './upload/UploadNotes.tsx';
 import { useFamilyRole } from './useFamilyRole.ts';
-import { AddReportFab } from './home/AddReportFab.tsx';
 import { ReportHost, SeeOnReport } from './reports/ReportHost.tsx';
 import { forgetReport } from './reports/hooks.ts';
 import { ReportsTab } from './reports/ReportsTab.tsx';
 import { useOnline } from './useOnline.ts';
 import { phoneOnline } from './online.ts';
 import { choiceDue, mayEnterOffline, offlineBody, recheckVerdict } from './offline/cold-start.ts';
+import { OfflineStart } from './offline/OfflineStart.tsx';
 import type { CalmTabName } from './CalmShell.tsx';
 import { showLookSetup } from './lookFlow.ts';
 import { FamilyFlow } from './FamilyFlow.tsx';
@@ -51,7 +51,6 @@ import { InviteOnlyScreen } from './InviteOnlyScreen.tsx';
 import { InviteProblemScreen, InviteScreen, UseInviteScreen, type ProblemKind } from './InviteScreens.tsx';
 import { LockScreen } from './LockScreen.tsx';
 import { LookChoiceScreen } from './LookChoiceScreen.tsx';
-import { MoreScreen } from './MoreScreen.tsx';
 import { PolicyScreen } from './PolicyScreen.tsx';
 import { PrivacyContact } from './PrivacyContact.tsx';
 import { RemovedScreen } from './RemovedScreen.tsx';
@@ -62,12 +61,14 @@ import { createScreenSecurity, isSecureScreen, type ScreenName } from './secure-
 import { SettingsScreen } from './SettingsScreen.tsx';
 import { SignInScreen, type SignInStatus } from './SignInScreen.tsx';
 import { Heading, ScaleProvider, SettingsLoading } from './kit.tsx';
-import { WithTabs } from './WithTabs.tsx';
+import { LookSizes } from './regular-sizes.tsx';
+import { WithTabs, type StandardTab } from './WithTabs.tsx';
 import { createForegroundSync, toServerCards } from './offline/foreground-sync.ts';
 import { DELETE_PAGE_URL, ackLocal, backend, disclaimerAck, deviceAuth, exportLeftover, exportSource, familyApi, summaryApi, google, groupStore, inviteOrigins, lockPreference, offlineLocal, offlineRuntime, saf, secureWindow, supabase } from './services.ts';
 import { EmergencyFlow } from './emergency/EmergencyFlow.tsx';
 import { DisclaimerFooter } from './DisclaimerFooter.tsx';
 import { AboutScreen, DisclaimerStep } from './disclaimer/index.ts';
+import { ReadMore } from './read-more.tsx';
 import { LICENCES } from './disclaimer/licences.generated.ts';
 import { subscribeLinks } from './early-links.ts';
 import { createLinkInbox } from './link-inbox.ts';
@@ -135,6 +136,7 @@ export function AppRoot() {
   const [about, setAbout] = useState<{ name: string; date?: { day: string; month: string; year: string }; handover: boolean; status: 'idle' | 'saving' | 'failed' | 'unsure' | 'under_18' }>({ name: '', handover: false, status: 'idle' });
   // Offline cold start (security conditions a to e): only the saved copy is drawn, with the look and the own profile id kept locally. The reconnect effect below ends it.
   const [offlineOnly, setOfflineOnly] = useState<{ look: 'calm' | 'standard'; own: string | null } | null>(null);
+  const [offlineTry, setOfflineTry] = useState(0); // "Try again" there: the same checks, now
   const [signedIn, setSignedIn] = useState(false);
   const signedInRef = useRef(false);
   const refusedRef = useRef(false);
@@ -308,6 +310,7 @@ export function AppRoot() {
   // A link that arrives while the app is still starting (a `url` event before boot has chosen the first screen) is kept and handled once the
   // first screen is set; handling it earlier let boot overwrite the invite screen with sign-in.
 
+  const goTab = (to: StandardTab) => { if (to === 'family') setTransferFirst(false); setScreen(to); };
   const openCard = useCallback(() => setScreen((s) => { if (s !== 'emergencyWho') beforeCard.current = s; return 'emergencyWho'; }), []);
 
   const actOnLink = useCallback((url: string, kind: 'initial' | 'event') => {
@@ -449,7 +452,7 @@ export function AppRoot() {
 
   // The phone is back online: the deletion and About you checks run again, in the background, before any online data shows (security condition c). A check that cannot be made now keeps the saved copy and is asked again; only a definite no wipes it and signs out.
   useEffect(() => {
-    if (!offlineOnly || !online) return;
+    if (!offlineOnly || (!online && offlineTry === 0)) return; // `attempt` asks the phone itself first
     let live = true; let timer: ReturnType<typeof setTimeout> | undefined;
     const attempt = async (n: number): Promise<void> => {
       if (!live || !(await phoneOnline())) return;
@@ -468,7 +471,7 @@ export function AppRoot() {
     };
     void attempt(0);
     return () => { live = false; if (timer) clearTimeout(timer); };
-  }, [offlineOnly, online]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [offlineOnly, online, offlineTry]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function saveAbout(v: { full_name: string; date_of_birth: string }) {
     setAbout((a) => ({ ...a, status: 'saving' }));
@@ -680,9 +683,9 @@ export function AppRoot() {
       if (screen === 'settingsPrivacy') { setScreen('settings'); return true; }
       if (screen === 'settingsAbout') { setScreen('settings'); return true; }
       if (screen === 'settings' && lookOpen) { setLookOpen(false); return true; }
-      if (screen === 'settings') { setScreen(look.mode === 'calm' ? 'home' : 'more'); return true; }
+      if (screen === 'settings') { setScreen('home'); return true; }
       if (screen === 'valuesToCheck' || screen === 'checkValue' || screen === 'unreadableRow' || screen === 'reportChecked') { if (!reviewBack.current?.()) setScreen(reviewOpen.current); return true; }
-      if (screen === 'more' || screen === 'trends') { setScreen('home'); return true; }
+      if (screen === 'trends') { setScreen('home'); return true; }
       if (screen === 'report') { setReturning(true); setScreen(report?.from === 'activity' ? 'activity' : report?.from === 'home' ? 'home' : 'reports'); return true; }
       if (screen === 'reports') { setScreen('home'); return true; }
       if (screen === 'home' && look.mode === 'calm' && calmTab !== 'home') { setCalmTab('home'); return true; }
@@ -847,7 +850,7 @@ export function AppRoot() {
       />
     );
   } else if (offlineBody({ offlineOnly: offlineOnly !== null, locked, screen }) === 'home') {
-    body = <HomeScreen onOpenEmergency={openCard} />;
+    body = <OfflineStart look={offlineOnly?.look ?? 'standard'} online={online} onOpenEmergency={openCard} onRetry={() => setOfflineTry((n) => n + 1)} />;
   } else if (screen === 'signin') {
     body = <SignInScreen status={status} notice={lockOffNotice} onContinueWithGoogle={() => void doSignIn()} onUseInvite={() => setScreen('useInvite')} onOpenPrivacy={() => setPolicyOpen(true)} />;
   } else if (screen === 'removed') {
@@ -910,17 +913,18 @@ export function AppRoot() {
     body = (
       <ScaleProvider scale={look.mode === 'calm' ? 'calm' : 'standard'}>
         <ReviewHost choice={choice} token={accessToken} online={online} family={familyApi} footer={<DisclaimerFooter />} backRef={reviewBack} onScreen={setScreen} resume={screen !== 'valuesToCheck'}
-          onClose={() => setScreen(reviewOpen.current)} onSeeTrends={() => setScreen('trends')} />
+          onClose={() => setScreen(reviewOpen.current)} onSeeTrends={() => setScreen('trends')}
+          // "See the report": Back from it goes to where the review was opened, or to where that report was
+          onOpenReport={(id) => { setReturning(false); setReport((was) => (reviewOpen.current === 'report' && was?.id === id ? was : { id, from: reviewOpen.current === 'reports' ? 'reports' : 'home' })); setScreen('report'); }} />
       </ScaleProvider>
     );
-  } else if (screen === 'more') {
-    body = <WithTabs current="more" go={setScreen} online={online}><MoreScreen onFamily={() => { setTransferFirst(false); setScreen('family'); }} onActivity={() => setScreen('activity')} onSettings={() => { setExplain(null); setScreen('settings'); }} /></WithTabs>;
   } else if (screen === 'reports') {
-    body = <UploadHost api={familyApi} token={accessToken} online={online} look="standard" onActive={(a, maybeSaved) => { flowActive.current = a; flowMaybeSaved.current = maybeSaved; }}>{(entry) => <WithTabs current="reports" go={setScreen} online={online}><ReportsTab addReport={<AddReportFab canAdd={entry?.canAdd} unavailable={entry?.unavailable} onOpen={entry?.onOpen} focusKey={entry?.focusKey} look="standard" />} api={familyApi} token={accessToken} online={online} choice={choice} role={reportsRole} returnTo={returning && report?.from === 'reports' ? report.id : null} onReturned={() => setReturning(false)} onOpenReport={(id) => { setReturning(false); setReport({ id, from: 'reports' }); setScreen('report'); }} /></WithTabs>}</UploadHost>;
+    body = <UploadHost api={familyApi} token={accessToken} online={online} look="standard" onActive={(a, maybeSaved) => { flowActive.current = a; flowMaybeSaved.current = maybeSaved; }}>{(entry) => <WithTabs current="reports" go={goTab} online={online} add={entry}><ReportsTab api={familyApi} token={accessToken} online={online} choice={choice} role={reportsRole} returnTo={returning && report?.from === 'reports' ? report.id : null} onReturned={() => setReturning(false)} onOpenReport={(id) => { setReturning(false); setReport({ id, from: 'reports' }); setScreen('report'); }} /></WithTabs>}</UploadHost>;
   } else if (screen === 'report' && report) {
     body = <ReportHost key={report.id} documentId={report.id} api={familyApi} token={accessToken} online={online} onGone={(gone) => forgetReport(choice, gone)} onBack={() => { setReturning(true); setScreen(report.from === 'activity' ? 'activity' : report.from === 'home' ? 'home' : 'reports'); }} />;
   } else if (screen === 'family' || screen === 'activity') {
-    body = <FamilyFlow key={`${screen}:${leaveFromSettings}`} returnEntry={returning && report?.from === 'activity' ? report.entry ?? null : null} onOpenReport={(id, entry) => { setReturning(false); setReport({ id, from: 'activity', entry }); setScreen('report'); }} onFamilyRows={dropStaleCards} online={online} api={familyApi} token={accessToken} start={leaveFromSettings ? 'leave' : transferFirst && screen === 'family' ? 'transfer' : screen} onExit={() => { if (leaveFromSettings) { setLeaveFromSettings(false); setScreen('settings'); } else if (look.mode === 'calm') { setScreen('settingsPrivacy'); setDeleteOpen(true); } else setScreen('more'); }} />;
+    // the list of people is a page of the bottom bar, so "Add" must work there too; the steps behind it have no bar
+    body = <UploadHost api={familyApi} token={accessToken} online={online} look={look.mode} onActive={(a, maybeSaved) => { flowActive.current = a; flowMaybeSaved.current = maybeSaved; }}>{(entry) => <FamilyFlow key={`${screen}:${leaveFromSettings}`} returnEntry={returning && report?.from === 'activity' ? report.entry ?? null : null} onOpenReport={(id, entry) => { setReturning(false); setReport({ id, from: 'activity', entry }); setScreen('report'); }} onFamilyRows={dropStaleCards} online={online} api={familyApi} token={accessToken} start={leaveFromSettings ? 'leave' : transferFirst && screen === 'family' ? 'transfer' : screen} onExit={() => { if (leaveFromSettings) { setLeaveFromSettings(false); setScreen('settings'); } else if (look.mode === 'calm') { setScreen('settingsPrivacy'); setDeleteOpen(true); } else setScreen('home'); }} tabs={look.mode === 'calm' || leaveFromSettings ? undefined : (list) => <WithTabs current="family" go={goTab} online={online} add={entry}>{list}</WithTabs>} />}</UploadHost>;
   } else if (screen === 'settings' && lookOpen) {
     const chosen = pick ?? look.mode;
     body = (
@@ -933,7 +937,7 @@ export function AppRoot() {
     body = (
       <SettingsScreen uiMode={look.mode} onSignOut={() => void signOut()} onOpenLook={() => { setPick(null); setLookOpen(true); }} roleLoading={look.mode === 'calm' && settingsRole === 'loading'} onLeave={look.mode === 'calm' && settingsRole !== null && settingsRole !== 'loading' && settingsRole !== 'owner' ? () => { setLeaveFromSettings(true); setScreen('family'); } : undefined}
         enabled={snap?.enabled ?? false} explain={explain} onToggle={(on) => void toggleLock(on)} onOpenSystemSettings={() => void NativeLinking.openSettings()}
-        onOpenPrivacy={() => { setConsentRec(null); setExportScope(null); setDeleteOpen(false); setScreen('settingsPrivacy'); }} onOpenAbout={() => { setAgreedAt(null); setScreen('settingsAbout'); }} onBack={() => setScreen(look.mode === 'calm' ? 'home' : 'more')}
+        onOpenPrivacy={() => { setConsentRec(null); setExportScope(null); setDeleteOpen(false); setScreen('settingsPrivacy'); }} onOpenAbout={() => { setAgreedAt(null); setScreen('settingsAbout'); }} onBack={() => setScreen('home')}
       />
     );
   } else if (screen === 'settingsAbout') {
@@ -944,11 +948,12 @@ export function AppRoot() {
     body = deleteOpen ? (
       <DeleteFlow
         {...deletionParts}
+        page={t('privacy.title')}
         onDeleted={(r) => { setDeleteOpen(false); deletedHere(r); }}
         onDownloadFirst={() => { setDeleteOpen(false); setExportScope('mine'); }} onTransfer={() => { setDeleteOpen(false); setTransferFirst(true); setScreen('family'); }} onOpenPeople={() => { setDeleteOpen(false); setTransferFirst(false); setScreen('family'); }} onBack={() => setDeleteOpen(false)}
       />
     ) : exportScope ? (
-      <ExportFlow scope={exportScope} source={exportSource} family={familyApi} token={accessToken} saf={saf} note={exportLeftover} online={online} backRef={exportBack} onBack={() => setExportScope(null)} />
+      <ExportFlow scope={exportScope} page={t('privacy.title')} source={exportSource} family={familyApi} token={accessToken} saf={saf} note={exportLeftover} online={online} backRef={exportBack} onBack={() => setExportScope(null)} />
     ) : consentRec && consentRec !== 'failed' ? (
       <ConsentSettings
         agreedAt={consentRec.grantedAt} policyVersion={consentRec.textVersion} role={role} onDownloadMine={() => setExportScope('mine')} onExportFamily={() => setExportScope('family')} onBack={() => setScreen('settings')} onOpenPolicy={() => setPolicyOpen(true)}
@@ -965,19 +970,20 @@ export function AppRoot() {
         {(entry) => look.mode === 'calm'
           ? withSummary(<CalmHost choice={choice} online={online} api={familyApi} token={accessToken} tab={calmTab} onTab={setCalmTab} onOpenReport={(id) => { setReturning(false); setReport({ id, from: 'home' }); setScreen('report'); }} returnReport={returning && report?.from === 'home' ? report.id : null} onReturned={() => setReturning(false)} onSettings={() => { setExplain(null); setScreen('settings'); }} onOpenEmergency={openCard} addReport={entry} />)
           : screen === 'trends'
-            ? <WithTabs current="trends" go={setScreen} online={online}><TrendsPage look="standard" onLeave={() => setScreen('home')} onOpenReports={() => setScreen('reports')} family={familyApi} choice={choice} token={accessToken} online={online} addReport={entry} /></WithTabs>
-            : <WithTabs current="home" go={setScreen} online={online}>{withSummary(<HomeScreen choice={choice} token={accessToken} family={familyApi} online={online} addReport={entry} footer={<DisclaimerFooter />} onOpenEmergency={openCard} />)}</WithTabs>}
+            ? <WithTabs current="trends" go={goTab} online={online} add={entry}><TrendsPage look="standard" onLeave={() => setScreen('home')} onOpenReports={() => goTab('reports')} family={familyApi} choice={choice} token={accessToken} online={online} addReport={entry} /></WithTabs>
+            : <WithTabs current="home" go={goTab} online={online} add={entry}>{withSummary(<HomeScreen choice={choice} token={accessToken} family={familyApi} online={online} footer={<DisclaimerFooter />} onOpenEmergency={openCard} onOpenSettings={() => { setExplain(null); setScreen('settings'); }} onOpenActivity={() => setScreen('activity')} />)}</WithTabs>}
       </UploadHost>
     );
   }
 
   return (
-    <>
+    // STORY-129: a person in Calm keeps the sizes they had on the screens without a Calm size
+    <LookSizes calm={(offlineOnly ? offlineOnly.look : look.mode) === 'calm'}>
       {policyOpen ? <PolicyScreen onBack={() => setPolicyOpen(false)} onDeleteAccount={() => { if (DELETE_PAGE_URL) void NativeLinking.openURL(DELETE_PAGE_URL); }} /> : null}
       {/* Kept mounted while the policy is open, so the consent steps and what was typed survive. */}
       <View style={policyOpen ? { display: 'none' } : { flex: 1 }}>
         {/* Settings, the look page and Your privacy follow the current look; CM-1 at setup is always Standard (OD-023). */}
-        <ScaleProvider scale={look.mode === 'calm' && (screen === 'settings' || screen === 'settingsPrivacy' || screen === 'family') ? 'calm' : 'standard'}>{body}</ScaleProvider>
+        <ScaleProvider scale={look.mode === 'calm' && (screen === 'settings' || screen === 'settingsPrivacy' || screen === 'family') ? 'calm' : 'standard'}><ReadMore active={(signedIn || !!offlineOnly) && !locked} look={(offlineOnly ? offlineOnly.look : look.mode) === 'calm' ? 'calm' : 'standard'}>{body}</ReadMore></ScaleProvider>
       </View>
       {/* after the main view, so it is drawn over Home, the tab bar and the button (lifted above them) */}
       {dropped && !locked && screen === 'home' ? <DroppedNote unsure={droppedUnsure} onDismiss={() => setDropped(false)} /> : null}
@@ -986,7 +992,7 @@ export function AppRoot() {
         <ExportLeftoverNotice note={exportLeftover} show={signedIn && !locked && !(screen === 'gate' && look.status === 'loading' && !offlineOnly && !deletion && !gate.failed)} />
       </ScaleProvider>
       {process.env.EXPO_PUBLIC_E2E_STANDIN === '1' && selfCheck ? <View testID={`db-selfcheck-${selfCheck}`} accessible accessibilityLabel={selfCheck} style={{ position: 'absolute', top: 80, left: 0, width: 96, height: 48, backgroundColor: selfCheck === 'pass' ? color.light.statusInRange : color.light.error }} /> : null}
-    </>
+    </LookSizes>
   );
 }
 

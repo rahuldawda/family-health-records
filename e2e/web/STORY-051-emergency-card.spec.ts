@@ -38,17 +38,16 @@ async function browserStorage(page: Page): Promise<string> {
 test.describe('STORY-051 AC5 the card on the web', () => {
   test.beforeEach(async () => { requireEnv(); });
 
-  test('STORY-051 AC5 with a family, the owner opens a card in two clicks, the button then the person, and the web keeps no card in localStorage, sessionStorage, IndexedDB or Cache Storage (R8)', async ({ page }) => {
+  test('STORY-051 AC5 with a family, the owner opens the card of the person Home shows in one click, and the web keeps no card in localStorage, sessionStorage, IndexedDB or Cache Storage (R8)', async ({ page }) => {
     const fam = await seedFamily(db(), ['member']);
-    const member = fam.members.member!; await seedCard(member.profileId);
+    await seedCard(fam.owner.profileId);
     await signInAs(page, 'owner');
     let clicks = 0;
     await page.getByTestId('home-emergency').click(); clicks += 1;
-    await expect(page.getByTestId('ec-whose')).toBeVisible();
-    await page.getByTestId(`ec-person-${member.profileId}`).click(); clicks += 1;
     await expect(page.getByTestId('ec-card')).toBeVisible();
     await expect(page.getByTestId('ec-card')).toHaveAttribute('data-entry', 'list');
-    expect(clicks).toBe(2);
+    expect(clicks).toBe(1);
+    await expect(page.getByTestId('ec-title')).toHaveText(fam.owner.name); // nobody was chosen, so the card says whose it is
     await expect(page.getByTestId('ec-call')).toHaveAttribute('href', 'tel:+917000011223');
     await expect(page.getByTestId('ec-contact-phone')).toContainText('70000 11223');
     const kept = await browserStorage(page);

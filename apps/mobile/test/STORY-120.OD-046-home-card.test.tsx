@@ -60,12 +60,14 @@ async function drawHome(look: 'standard' | 'calm') {
   const count = byTestId(tree, 'review-card-count');
   return { parts: seen(tree).filter((id) => ['emergency', 'review-card', 'home-results-loading', 'summary'].includes(id)), count: count ? String(count.children[0]) : null };
 }
+/** What says how many wait: Calm's card, and in Standard the line beside the date (STORY-132). */
+const says = (look: 'standard' | 'calm', n: number) => `${look === 'calm' ? 'review.card.count' : 'look.phone.toCheck'} ${n}`;
 const keep = (store: unknown) => { world.store = store; };
 function Review() { keep(useReviewStore(token)); return null; }
 /** Home first (it keeps the count), then the review with `waiting` values, the first of them open. */
 async function intoReview(look: 'standard' | 'calm', waiting: number) {
   world.waiting = waiting; world.counts = { waiting, checked: 1 };
-  expect(await drawHome(look)).toEqual({ parts: ['emergency', 'review-card', 'summary'], count: `review.card.count ${waiting}` });
+  expect(await drawHome(look)).toEqual({ parts: ['emergency', 'review-card', 'summary'], count: says(look, waiting) });
   resetRender(); world.cleanups.length = 0;
   await renderSettled(<Review />);
   await world.store.load('A');
@@ -95,7 +97,7 @@ describe.each(['standard', 'calm'] as const)('STORY-120 OD-046 "Values to check"
     world.store.answer('notResult');
     await world.store.leave();
     leave();
-    expect(await drawHome(look)).toEqual({ parts: ['emergency', 'review-card', 'summary'], count: 'review.card.count 1' });
+    expect(await drawHome(look)).toEqual({ parts: ['emergency', 'review-card', 'summary'], count: says(look, 1) });
   });
   it('STORY-120 OD-046 left while "Undo" still shows ("Home" tapped): Home is drawn at once with the kept count, the card goes once the server accepts, and the count is read only then', async () => {
     let accept!: () => void;
@@ -103,7 +105,7 @@ describe.each(['standard', 'calm'] as const)('STORY-120 OD-046 "Values to check"
     const { leave } = await intoReview(look, 1);
     world.store.answer('matches');
     leave();
-    expect(await drawHome(look)).toEqual({ parts: ['emergency', 'review-card', 'summary'], count: 'review.card.count 1' });
+    expect(await drawHome(look)).toEqual({ parts: ['emergency', 'review-card', 'summary'], count: says(look, 1) });
     expect(world.asked).toBe(0);
     accept(); await later(); await later();
     expect(await drawHome(look)).toEqual({ parts: ['emergency', 'summary'], count: null });
@@ -115,7 +117,7 @@ describe.each(['standard', 'calm'] as const)('STORY-120 OD-046 "Values to check"
     world.store.answer('matches');
     await world.store.leave();
     leave();
-    expect(await drawHome(look)).toEqual({ parts: ['emergency', 'review-card', 'summary'], count: 'review.card.count 1' });
+    expect(await drawHome(look)).toEqual({ parts: ['emergency', 'review-card', 'summary'], count: says(look, 1) });
   });
 });
 
@@ -150,8 +152,8 @@ describe.each(['standard', 'calm'] as const)('STORY-120 OD-046 "Try again" keeps
 
 describe('STORY-120 OD-046 a "Try again" that fails too is said again (Android)', () => {
   const parts = () => {
-    const [, error, button] = world.box.props.children;
-    return { error, banner: error.props.children, button };
+    const load = world.box.props.children; // the words and the button are one part (LoadState)
+    return { load, press: load.props.onRetry as () => void };
   };
 
   /** The card's own element tree, keys and all: React keeps a node whose place and key are the same, and makes a new one for a new key. */
@@ -162,7 +164,7 @@ describe('STORY-120 OD-046 a "Try again" that fails too is said again (Android)'
     let before = await draw();
     check(before, before, 1);
     for (const failures of [2, 3]) {
-      (before.button.props.onPress as () => void)();
+      before.press();
       await draw(); await later();
       const now = await draw();
       check(now, before, failures);
@@ -173,7 +175,7 @@ describe('STORY-120 OD-046 a "Try again" that fails too is said again (Android)'
     world.said.length = 0;
     await failTwice((now, before, failures) => {
       expect(world.said).toEqual(Array.from({ length: failures - 1 }, () => 'common.loadFailed'));
-      expect([now.error.key, now.banner.key, now.button.key, now.button.props.testID]).toEqual([before.error.key, before.banner.key, before.button.key, 'review-card-retry']);
+      expect([now.load.type, now.load.key, now.load.props.retryTestID]).toEqual([before.load.type, before.load.key, 'review-card-retry']);
     });
   });
 });

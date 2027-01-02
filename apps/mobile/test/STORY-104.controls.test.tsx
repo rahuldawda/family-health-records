@@ -15,22 +15,22 @@ describe('STORY-104 controls (Android)', () => {
     expect(num(b['border-radius'])).toBe(radius.lg);
     expect(num(b['min-height'])).toBe(size.targetMain);
   });
-  it('STORY-104 AC5 an outlined button has a 1.5 dp outline border and primary words', () => {
+  it('STORY-104 AC5 a second button is a thin line without a fill, and its words are in full ink', () => {
     const html = render(<Button kind="outlined" testID="b" label="Save" onPress={noop} />);
     const b = byId(html, 'b')!;
-    expect([css(b)['border-width'], css(b)['border-color']]).toEqual(['1.5px', color.light.outline]);
+    expect([num(css(b)['border-width'] ?? '0'), css(b)['border-color'], css(b)['background-color']]).toEqual([1, color.light.track, 'transparent']);
     expect(all(b, (e) => css(e)['color'] === color.light.primary).length).toBeGreaterThan(0);
   });
   it('STORY-104 AC5 a field has radius.lg and stays 56 high', () => {
     const f = css(byId(render(<Field label="Name" value="" onChangeText={noop} testID="f" />), 'f'));
     expect([num(f['border-radius']), num(f['min-height'])]).toEqual([radius.lg, size.targetMain]);
   });
-  it('STORY-104 AC6 banner and snackbar use radius.md', () => {
+  it('STORY-104 AC6 a banner and the snackbar are controls (radius 10)', () => {
     const banner = render(<Banner testID="x">Saved</Banner>);
-    expect(all(banner, (e) => num(css(e)['border-radius']) === radius.md)).toHaveLength(1);
-    expect(radius.md).toBe(16);
+    expect(all(banner, (e) => num(css(e)['border-radius']) === radius.control)).toHaveLength(1);
+    expect(radius.control).toBe(10);
     const snack = render(<Snackbar message="Removed" onDismiss={noop} />);
-    expect(all(snack, (e) => num(css(e)['border-radius']) === radius.md)).toHaveLength(1);
+    expect(all(snack, (e) => num(css(e)['border-radius']) === radius.control)).toHaveLength(1);
   });
   it('STORY-104 AC6 a sheet rounds its top corners with radius.xl', () => {
     const html = render(<Sheet onClose={noop}><Banner>x</Banner></Sheet>);

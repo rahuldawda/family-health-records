@@ -64,12 +64,12 @@ for (const width of [360, 768, 1280] as const) {
 }
 
 for (const width of [960, 1024, 1280, 1440] as const) {
-  test(`STORY-107 DF-3 report table at ${width}: each status pill is one line and nothing scrolls sideways (web)`, async ({ page }) => {
+  test(`STORY-107 DF-3 report at ${width}: each status is one line and nothing scrolls sideways (web)`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     const w = await seedReviewWorld(db(), { roles: ['member'] });
     await signInAs(page, 'owner');
     await page.goto(`/reports/${docOf(w, 'A')}`);
-    const pills = page.locator('.report-value-table .range-status');
+    const pills = page.locator('[data-testid^="report-value-status-"]');
     await expect(pills.first()).toBeVisible();
     const tall = await pills.evaluateAll((els) => els.filter((p) => p.getBoundingClientRect().height > 1.8 * parseFloat(getComputedStyle(p).lineHeight)).length);
     expect(tall).toBe(0);

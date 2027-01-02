@@ -1,0 +1,63 @@
+# STORY-132 (design decision A2, 2 January 2027; Standard look): on Trends the heading of a group opens the chart of that group's tests; there is no row of buttons above the tests any more.
+# Seed: `seed-trends`: total cholesterol, HDL and LDL have results (one chart, three lines); of the thyroid tests only TSH has, so that heading is words only. Run by scripts/ci/run-maestro.sh, group trends.
+appId: dev.fhr.app
+name: STORY-132 the heading of a group opens its chart
+tags:
+  - slice5
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: owner
+- runFlow:
+    file: subflows/open-trends.yaml
+- extendedWaitUntil:
+    visible:
+      id: trends-list
+    timeout: 20000
+- assertNotVisible:
+    id: trends-presets
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trends-preset-cholesterol
+- assertVisible:
+    id: trends-preset-cholesterol
+    text: "Cholesterol"
+- tapOn:
+    id: trends-preset-cholesterol
+- extendedWaitUntil:
+    visible:
+      id: trend-title
+    timeout: 60000
+# all three tests in one chart
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-chart-1
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-legend-1-CHOL_TOTAL
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-legend-1-HDL_C
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trend-legend-1-LDL_C
+- back
+- extendedWaitUntil:
+    visible:
+      id: trends-list
+    timeout: 20000
+# one test with results: the heading is there, and it is not a button
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: trends-group-thyroid
+- assertVisible:
+    id: trends-group-thyroid
+- assertNotVisible:
+    id: trends-preset-thyroid

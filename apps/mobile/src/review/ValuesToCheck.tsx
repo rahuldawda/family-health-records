@@ -1,18 +1,31 @@
 import type { ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import { doneKind, type ReviewState, type ReviewStore } from '@fhr/core';
-import { radius, space } from '@fhr/ui';
+import { space } from '@fhr/ui';
 import { Banner, BackButton, Body, Button, Screen, Title, useColors, useScale } from '../kit.tsx';
 import { Snack } from './Notices.tsx';
 import { checkedLine, reportTitle } from './words.ts';
+import { useRegular, useRadius } from '../regular-sizes.tsx';
+import { EndArrow } from '../Icon.tsx';
+import { LoadState } from '../LoadState.tsx';
 
 const CHECK = '\u2713';
 
 function Row({ testID, children, onPress }: { testID: string; children: ReactNode; onPress: () => void }) {
+  const radius = useRadius();
   const c = useColors();
+  const sc = useScale();
+  const row = useRegular(sc.calm).row;
+  if (sc.look) return (
+    <Pressable accessibilityRole="button" testID={testID} onPress={onPress} style={{ minHeight: 64, flexDirection: 'row', alignItems: 'center', paddingVertical: space[2] }}>
+      <View style={{ flexGrow: 1, flexShrink: 1 }}>{children}</View>
+      <EndArrow />
+    </Pressable>
+  );
   return (
-    <Pressable accessibilityRole="button" testID={testID} onPress={onPress} style={{ minHeight: 72, justifyContent: 'center', paddingVertical: space[2], paddingHorizontal: space[3], marginBottom: space[2], borderWidth: 2, borderRadius: radius.md, borderColor: c.outlineVariant }}>
+    <Pressable accessibilityRole="button" testID={testID} onPress={onPress} style={{ minHeight: row, justifyContent: 'center', paddingVertical: space[2], paddingHorizontal: space[3], marginBottom: space[2], borderWidth: 2, borderRadius: radius.md, borderColor: c.outlineVariant }}>
       {children}
     </Pressable>
   );
@@ -21,6 +34,8 @@ function Row({ testID, children, onPress }: { testID: string; children: ReactNod
 export interface ValuesToCheckProps {
   state: ReviewState; store: ReviewStore; personName: string | null; forName: string; canAnswer: boolean; online: boolean;
   onBack: () => void; onDone: () => void; onSeeTrends: () => void; footer: ReactNode;
+  /** Opens the page that checks this whole report (STORY-127); left out for someone who may not answer. */
+  onReport?: (documentId: string) => void;
 }
 
 /** VR-1 Values to check: the chosen person's waiting values, by report; "Start checking" is pinned at the bottom. */
@@ -38,8 +53,8 @@ export function ValuesToCheck(p: ValuesToCheckProps) {
     <>
       <Title testID="review-title" focus>{s.status === 'ready' && !done ? t('review.card.count', { count: q.counts.waiting }) : t('review.title')}</Title>
       {s.status === 'loading' || s.status === 'idle' ? <Body testID="review-loading" live>{t('review.loading')}</Body> : null}
-      {s.status === 'error' ? <><Banner error testID="review-error">{t('common.loadFailed')}</Banner><Button kind="outlined" testID="review-retry" label={t('common.tryAgain')} onPress={() => void p.store.retry()} /></> : null}
-      {s.status === 'offline' ? <View testID="review-offline"><Body>{t('review.offline')}</Body><Button kind="outlined" testID="review-retry" label={t('common.tryAgain')} onPress={() => void p.store.retry()} /></View> : null}
+      {s.status === 'error' ? <LoadState wordsTestID="review-error" retryTestID="review-retry" onRetry={() => void p.store.retry()}><Banner error testID="review-error">{t('common.loadFailed')}</Banner><Button kind="outlined" testID="review-retry" label={t('common.tryAgain')} onPress={() => void p.store.retry()} /></LoadState> : null}
+      {s.status === 'offline' ? <LoadState offline testID="review-offline" retryTestID="review-retry" onRetry={() => void p.store.retry()}><View testID="review-offline"><Body>{t('review.offline')}</Body><Button kind="outlined" testID="review-retry" label={t('common.tryAgain')} onPress={() => void p.store.retry()} /></View></LoadState> : null}
       {s.status === 'ready' && s.lastFailed ? <Banner error testID="review-last-failed">{t('review.lastFailed')}</Banner> : null}
       {done && p.personName ? <Body testID="review-person" muted>{t('review.person', { name: p.personName })}</Body> : null}
       {done ? (
@@ -55,8 +70,8 @@ export function ValuesToCheck(p: ValuesToCheckProps) {
           {p.personName ? <Body testID="review-person" muted>{t('review.person', { name: p.personName })}</Body> : null}
           <View testID="review-list">
             {q.reports.map((r) => (
-              <Row key={r.documentId} testID={`review-report-${r.documentId}`} onPress={() => p.store.start(r.documentId)}>
-                <Text style={[sc.body, { color: c.onSurface, fontWeight: '700' }]}>{reportTitle(t, r.date)}</Text>
+              <Row key={r.documentId} testID={`review-report-${r.documentId}`} onPress={() => { if (p.onReport) p.onReport(r.documentId); else p.store.start(r.documentId); }}>
+                <Text style={[sc.body, { color: c.onSurface, fontWeight: sc.look ? '400' : '700' }]}>{reportTitle(t, r.date)}</Text>
                 <Text style={[sc.body, { color: c.onSurfaceVariant }]}>{checkedLine(t, r)}</Text>
               </Row>
             ))}
@@ -70,7 +85,7 @@ export function ValuesToCheck(p: ValuesToCheckProps) {
     </>
   );
   const start = s.status === 'ready' && !done && p.canAnswer
-    ? <Button kind="primary" testID="review-start" label={checkedAny ? t('review.carryOn') : t('review.start')} onPress={() => p.store.start()} />
+    ? <Button kind="primary" testID="review-start" label={checkedAny ? t('review.carryOn') : t('review.start')} onPress={() => { const first = q.reports[0]; if (p.onReport && first) p.onReport(first.documentId); else p.store.start(); }} />
     : undefined;
   return (
     <Screen header={<BackButton testID="review-back" onPress={p.onBack} />} footer={start || s.snackbar ? <>{<Snack state={s} store={p.store} />}{start}</> : undefined}>

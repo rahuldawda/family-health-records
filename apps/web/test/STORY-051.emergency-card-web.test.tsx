@@ -56,11 +56,13 @@ describe('STORY-051 AC5 two clicks: the list, then the card', () => {
 });
 
 describe('STORY-051 AC4 the card on the web', () => {
-  it('STORY-051 AC4 name as the heading, "Updated <date>", then blood group, allergies, conditions, medicines, contact, in that DOM order, then the disclaimer', () => {
+  it('STORY-051 AC4 STORY-133 AC9 name as the heading, then blood group, allergies, contact, conditions, medicines and "Updated <date>", in that DOM order, then the disclaimer', () => {
     const html = view(); const at = (id: string) => html.indexOf(`data-testid="${id}"`);
-    const order = ['ec-title', 'ec-last-updated', 'ec-blood-group', 'ec-allergies', 'ec-conditions', 'ec-medicines', 'ec-contact', 'ec-call'].map(at); expect(order.every((i) => i > -1)).toBe(true); expect(order).toEqual([...order].sort((a, b) => a - b));
-    expect(text(html, 'ec-title')).toBe('Ravi Synthetic'); expect(tag(html, 'ec-title')).toMatch(/^<h1\b/); expect(text(html, 'ec-last-updated')).toBe(fmt(cat.emergency.lastUpdated!, { date: '19 Dec 2026' }));
-    expect(at('ec-call')).toBeLessThan(at('disclaimer-footer'));
+    const order = ['ec-title', 'ec-blood-group', 'ec-allergies', 'ec-contact', 'ec-contact-phone', 'ec-conditions', 'ec-medicines', 'ec-last-updated', 'disclaimer-footer'].map(at); expect(order.every((i) => i > -1)).toBe(true); expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(text(html, 'ec-title')).toBe('Ravi Synthetic'); expect(tag(html, 'ec-title')).toMatch(/^<h2\b/); expect(text(html, 'ec-page-title')).toBe(cat.emergency.whoseTitle); expect(text(html, 'ec-last-updated')).toBe('Updated 19 Dec 2026');
+    expect(text(html, 'ec-blood-group')).toBe('O positive'); // said in words; the drawn sign is for the eye
+    // on a laptop the number itself is the way to call, on a phone a button that stays at the end of the window
+    const wide = view({ laptop: true }); expect(tag(wide, 'ec-call')).toMatch(/^<a\b/); expect(wide.indexOf('data-testid="ec-call"')).toBeLessThan(wide.indexOf('data-testid="ec-conditions"')); expect(tag(html, 'ec-call')).toMatch(/^<a\b/);
   });
   it('STORY-051 AC4 "Call <name>" is a tel: link of digits and plus only, named with the relationship; the number is selectable text next to it', () => {
     const html = view(); const a = tag(html, 'ec-call')!; expect(a).toMatch(/^<a\b/); expect(a).toContain('href="tel:+919876543210"'); expect(text(html, 'ec-call')).toBe(fmt(cat.emergency.call!, { name: 'Asha Synthetic' }));

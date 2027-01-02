@@ -18,7 +18,7 @@ describe('STORY-104 controls', () => {
     expect(d['border-color']).toBe('var(--color-primary)');
     expect(d['border-width']).toBe('2px');
   });
-  it('STORY-104 AC5 fields stay 56 px high', () => expect(px(declsOf('.field')['min-height'])).toBe('56px'));
+  it('STORY-104 AC5 fields are 48 px high', () => expect(px(declsOf('.field')['min-height'])).toBe('48px'));
   it('STORY-104 disabled buttons keep opacity 1', () => {
     const faded = appRules().filter((r) => r.selectors.some((s) => /\[(aria-)?disabled/.test(s)) && r.decls['opacity'] !== undefined && r.decls['opacity'] !== '1');
     expect(faded.map((r) => r.selectors.join(', '))).toEqual([]);

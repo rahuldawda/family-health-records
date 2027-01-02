@@ -51,6 +51,9 @@ With `EXPO_PUBLIC_E2E_STANDIN=1` the app is a test build: launcher name "FHR TES
 The verified App Link for `https://<web origin>/join` is off until the build has `EXPO_PUBLIC_WEB_ORIGIN`, `ANDROID_APP_LINK_CERT_SHA256` and a package id other than the test one (`app-link.ts`), and is never in the E2E build;
 `node apps/mobile/scripts/write-assetlinks.ts <web folder>` writes the matching `assetlinks.json`. What is left for release is listed in ADR-013.
 
+## Fonts and icon (STORY-132)
+`assets/fonts/` has the three font files of the look (STORY-132) and their licence texts; `plugins/with-fonts.ts` copies them into the APK. Use `Text` and `TextInput` from `src/text.tsx`, never React Native's: they pick the file, and a person in Calm keeps the phone's font. `assets/icon/` is the app icon (docs/design/look/components.md section 11).
+
 ## Text size changed while the app is open (STORY-001)
 `plugins/with-font-scale.ts` adds `fontScale` to MainActivity's `configChanges`, so Android does not make the screen anew and an upload or typed words are kept; React Native lays the text out again. `modules/fhr-font-scale` (Kotlin only,
 JavaScript calls nothing) has React Native's `DeviceInfo` module read the scale again, so `useWindowDimensions` follows while the app stays in front. Display size (`density`) still makes the screen anew: React Native does not redraw for it.

@@ -1,8 +1,13 @@
-# Slice 3 step: from Home to Activity (SC-4): the More tab (`tab-more`), then the Activity row (`more-activity`); ids from the UI contract section 5a.
+# Slice 3 step: from Home to Activity (SC-4): the person's name (`whose-button`), then Activity in the sheet (`more-activity`, STORY-132 AC10).
 appId: dev.fhr.app
 ---
 - tapOn:
-    id: tab-more
+    id: whose-button
+- scrollUntilVisible:
+    element:
+      id: more-activity
+    direction: DOWN
+    timeout: 20000
 - tapOn:
     id: more-activity
 - extendedWaitUntil:

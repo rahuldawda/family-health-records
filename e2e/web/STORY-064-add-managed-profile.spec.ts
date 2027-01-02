@@ -2,6 +2,7 @@
 // AC2 (owner and caregiver yes, member and viewer no), AC5 (capacity: nothing is sent unless both boxes are ticked), AC7 (the person is in every member's
 // Family list), AC8 (under 18 goes to FS-4 before anything is saved), AC9 (reasons), B1 (leaving FS-6 says nothing was saved), error and offline states,
 // and a keyboard-only run. Synthetic people only. Needs local Supabase and the stand-in.
+import { ROLE_WORD } from './support/new-look.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { consentEntries } from '../../apps/web/test/helpers/consent-text.ts';
 import { db, requireEnv } from './support/app.ts';
@@ -273,6 +274,6 @@ test.describe('STORY-064 add a managed adult (web)', () => {
     await expect(own, 'your own row is first').toContainText(WHO.viewer.name);
     await expect(own).toContainText('(you)');
     await expect(personRow(page, 'Zed Elder')).toContainText('No phone');
-    await expect(personRow(page, WHO.owner.name)).not.toContainText(/sign-in|No phone/);
+    await expect(personRow(page, WHO.owner.name)).toContainText(ROLE_WORD.owner);
   });
 });

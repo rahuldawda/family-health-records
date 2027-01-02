@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next';
+import { SectionHeading } from './look/SectionHeading.tsx';
 import { formatDate } from '@fhr/i18n';
 import { PageTitle } from './Heading.tsx';
+import { PageHead } from './look/PageTop.tsx';
 import { PrivacyContact } from './PrivacyContact.tsx';
 import { onLinkClick } from './router.ts';
 import { RowChevron } from './RowChevron.tsx';
@@ -24,8 +26,7 @@ export function ConsentSettings({ agreedAt, role, onDownloadMine, onExportFamily
   const { t } = useTranslation();
   return (
     <main className="page">
-      {onBack ? <button type="button" className="btn btn-text btn-back" data-testid="settings-back" onClick={onBack}>{t('common.back')}</button> : null}
-      <PageTitle>{t('privacy.title')}</PageTitle>
+      <PageHead onBack={onBack} backTestId="settings-back"><PageTitle>{t('privacy.title')}</PageTitle></PageHead>
       <p data-testid="consent-agreed">{t('privacy.agreed', { date: formatDate(agreedAt) })}</p>
       <ul className="rows">
         <li><a className="row row-info" href="/privacy" data-testid="consent-open-policy" onClick={onLinkClick('/privacy')}>{t('privacy.read')}<RowChevron /></a></li>
@@ -35,7 +36,7 @@ export function ConsentSettings({ agreedAt, role, onDownloadMine, onExportFamily
           <a className="row row-delete" href="/delete-account" data-testid="consent-delete-account" onClick={(e) => { e.preventDefault(); onDeleteAccount(); }}>{t('privacy.delete')}<RowChevron /></a>
         </li>
       </ul>
-      <h2 className="block-title">{t('privacy.complain')}</h2>
+      <SectionHeading>{t('privacy.complain')}</SectionHeading>
       <p>{t('privacy.complainBody')}</p>
       <PrivacyContact />
       <p className="note">{t('privacy.correct')}</p>

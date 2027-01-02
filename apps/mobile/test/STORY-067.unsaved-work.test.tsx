@@ -5,7 +5,7 @@ import { all } from './helpers/mount.ts';
 const h = vi.hoisted(() => ({
   m: null as null | ReturnType<typeof import('./helpers/mount.ts').mounter>,
   picked: { ok: true, uris: ['u'] } as unknown, copied: null as unknown,
-  review: { status: 'ready', view: 'list', visit: [], currentId: null, rest: null, snackbar: null as null | { undo: boolean } },
+  review: { status: 'ready', view: 'list', queue: { reports: [] }, visit: [], currentId: null, rest: null, snackbar: null as null | { undo: boolean } },
   run: null as null | Promise<unknown>, held: false, left: null as null | (() => void),
   sink: 'ok' as 'ok' | 'cancelled',
 }));
@@ -155,17 +155,17 @@ describe('STORY-067 checking values holds a link only while something can be los
 
   it('STORY-067 the unreadable row: held once something is typed', async () => {
     const { UnreadableRow } = await import('../src/review/UnreadableRow.tsx');
-    const s = screen(UnreadableRow, { state, store: {}, pictures: {}, value, docDate: null, personName: 'Asha', forName: 'Asha', canAnswer: true, online: true, footer: null, onBack: () => {} } as never);
+    const s = screen(UnreadableRow, { state, store: {}, pictures: {}, value: { ...value, markerCode: null }, docDate: null, personName: 'Asha', forName: 'Asha', canAnswer: true, online: true, footer: null, onBack: () => {} } as never);
     await s.draw();
     expect(held()).toBe(false);
-    const field = async (id: string) => all(await s.draw(), 'ReviewField').find((f) => f.props['testID'] === id)!.props;
-    (await field('unreadable-test'))['onChangeText']('LDL');
+    const typed = async (x: object) => all(await s.draw(), 'PaperFields')[0]!.props['set'](x); // the one form of a row (STORY-134)
+    await typed({ name: 'Example protein' });
     await s.draw();
     expect(held()).toBe(true);
-    (await field('unreadable-test'))['onChangeText']('');
+    await typed({ name: '' });
     await s.draw();
     expect(held()).toBe(false);
-    (await field('unreadable-value'))['onChangeText']('143');
+    await typed({ value: '143' });
     await s.draw();
     expect(held()).toBe(true);
     s.leave();

@@ -34,7 +34,7 @@ describe('STORY-028 nothing High or Low while High values wait (Android)', () =>
     const ids = idsOf(html);
     expect(ids).not.toContain('summary-out-none-icon-check');
     expect(ids.indexOf('summary-waiting-more')).toBe(ids.indexOf('summary-out-none') + 1);
-    expect(ids.indexOf('summary-waiting-more')).toBeLessThan(ids.indexOf('summary-latest'));
+    expect(ids.indexOf('summary-waiting-more')).toBeLessThan(ids.indexOf(look === 'calm' ? 'summary-latest' : 'summary-other')); // a result with no range stands under "No range or not sure" in Standard
     expect(html).not.toMatch(/none out of range|all (results )?(are )?normal/i);
   });
 });

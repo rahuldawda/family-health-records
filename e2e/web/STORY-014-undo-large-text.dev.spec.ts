@@ -4,11 +4,12 @@ import { db, requireEnv } from './support/app.ts';
 import { seedFamily, signInAs } from './support/family.ts';
 import { chooseLookSql } from './support/look.ts';
 import { T, idOf, openValue, seedReviewWorld, statusOf } from './support/review.ts';
+import { pageAnswered } from './support/viewport.ts';
 
 test.beforeEach(() => { requireEnv(); });
 test.use({ viewport: { width: 320, height: 640 } });
 
-const large = (page: Page) => page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+const large = (page: Page) => page.evaluate(() => { document.documentElement.style.fontSize = '200%'; }).then(() => pageAnswered(page));
 /** The button is whole inside the window, at least `target` high, and nothing makes the page scroll sideways. */
 async function inWindow(page: Page, button: Locator, target: number) {
   await button.scrollIntoViewIfNeeded();
@@ -56,8 +57,8 @@ for (const look of ['standard', 'calm'] as const) {
     await db().exec(chooseLookSql(fam.owner.userId, look));
     await db().exec(`insert into public.emergency_cards (profile_id, allergies, contact_name, contact_phone, contact_told_at) values ('${a}', '{"Penicillin antibiotics"}', 'Test Person', '+919800000000', now());`);
     await signInAs(page, 'owner');
-    await page.getByTestId('home-emergency').click();
-    await page.getByTestId(`ec-person-${a}`).click();
+    await page.getByTestId('home-emergency').click(); // straight to the card of the person Home shows (STORY-133)
+    await expect(page.getByTestId('ec-title')).toBeVisible();
     await large(page);
     await page.getByTestId('ec-edit').click();
     await page.getByTestId('ec-remove-allergy-0').click();

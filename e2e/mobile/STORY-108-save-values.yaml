@@ -27,43 +27,65 @@ tags:
     visible:
       id: upload-saved
     timeout: 60000
+# The words of 2 January 2027: Standard says what is in Trends, and its button says what waits; Calm keeps its lines
 - runFlow:
     when:
-      true: ${AUTO == 'auto_accepted'}
+      true: ${LOOK == 'calm' && AUTO == 'auto_accepted'}
     commands:
-      - scrollUntilVisible:
-          element:
-            id: upload-values-read
-          direction: DOWN
-          timeout: 20000
+      - runFlow:
+          file: subflows/scroll-to.yaml
+          env:
+            ID: upload-values-read
       - assertVisible:
           id: upload-values-read
           text: "The app read 6 values from this report\\."
-      - scrollUntilVisible:
-          element:
-            id: upload-values-trends
-          direction: DOWN
-          timeout: 20000
+      - runFlow:
+          file: subflows/scroll-to.yaml
+          env:
+            ID: upload-values-trends
       - assertVisible:
           id: upload-values-trends
-          text: "5 of them are in Trends, marked \"Unverified\"\\. Compare them with your own copy\\."
-      - scrollUntilVisible:
-          element:
-            id: upload-values-waiting
-          direction: DOWN
-          timeout: 20000
+          text: "5 values in Trends, unverified\\. Compare them with your own copy\\."
+      - runFlow:
+          file: subflows/scroll-to.yaml
+          env:
+            ID: upload-values-waiting
       - assertVisible:
           id: upload-values-waiting
           text: "1 value is waiting to be checked\\. It shows in Trends only after it is checked\\."
 - runFlow:
     when:
-      true: ${AUTO != 'auto_accepted'}
+      true: ${LOOK != 'calm' && AUTO == 'auto_accepted'}
     commands:
-      - scrollUntilVisible:
-          element:
-            id: upload-values-waiting
-          direction: DOWN
-          timeout: 20000
+      - runFlow:
+          file: subflows/scroll-to.yaml
+          env:
+            ID: upload-values-trends
+      - assertVisible:
+          id: upload-values-trends
+          text: "5 values in Trends, unverified\\. Compare them with your own copy\\."
+      - assertNotVisible:
+          id: upload-values-read
+      - assertNotVisible:
+          id: upload-values-waiting
+- runFlow:
+    when:
+      true: ${LOOK != 'calm' && AUTO != 'auto_accepted'}
+    commands:
+      - assertNotVisible:
+          id: upload-values-read
+      - assertNotVisible:
+          id: upload-values-trends
+      - assertNotVisible:
+          id: upload-values-waiting
+- runFlow:
+    when:
+      true: ${LOOK == 'calm' && AUTO != 'auto_accepted'}
+    commands:
+      - runFlow:
+          file: subflows/scroll-to.yaml
+          env:
+            ID: upload-values-waiting
       - assertVisible:
           id: upload-values-waiting
           text: "The app read 6 values\\. Check them to see them in Trends\\."
@@ -73,7 +95,7 @@ tags:
           id: upload-values-trends
 - assertNotVisible:
     id: upload-values-no-date
-# STORY-108 AC14: values wait, so "Check them" is offered above "Done"; it opens Values to check, and Back from there is Home
+# STORY-108 AC14: values wait, so the button to check them is offered above "Done"; it opens the page that checks this report (STORY-134), and Back from there is Home
 - runFlow:
     file: subflows/scroll-to.yaml
     env:
@@ -86,14 +108,28 @@ tags:
       ID: upload-check-values
 - runFlow:
     when:
-      true: ${AUTO == 'auto_accepted'}
+      true: ${LOOK == 'calm' && AUTO == 'auto_accepted'}
     commands:
       - assertVisible:
           id: upload-check-values
           text: "Check it"
 - runFlow:
     when:
-      true: ${AUTO != 'auto_accepted'}
+      true: ${LOOK != 'calm' && AUTO == 'auto_accepted'}
+    commands:
+      - assertVisible:
+          id: upload-check-values
+          text: "Check 1 value"
+- runFlow:
+    when:
+      true: ${LOOK != 'calm' && AUTO != 'auto_accepted'}
+    commands:
+      - assertVisible:
+          id: upload-check-values
+          text: "Check 6 values"
+- runFlow:
+    when:
+      true: ${LOOK == 'calm' && AUTO != 'auto_accepted'}
     commands:
       - assertVisible:
           id: upload-check-values
@@ -102,8 +138,9 @@ tags:
     id: upload-check-values
 - extendedWaitUntil:
     visible:
-      id: review-title
-    timeout: 20000
+      id: check-title
+      text: "[0-9]+ values? to check"
+    timeout: 30000
 - back
 - extendedWaitUntil:
     visible:

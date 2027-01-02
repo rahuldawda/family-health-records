@@ -105,11 +105,17 @@ export function createReview(deps: ReviewDeps) {
 
   // ---------- the held answer
   async function sendHeld(h: Held, reason: FlushReason): Promise<void> {
-    const token = await deps.token();
+    const token = await Promise.resolve(deps.token()).catch(() => null);
+    /** The message of this answer goes: its time is over, whatever became of the answer. */
+    const over = (): void => { if (state.snackbar && state.snackbar.valueId === h.valueId && state.snackbar.undo) set({ snackbar: null }); };
     // an answer is never written after the session ended or under another account
-    if (!token || accountIdFromToken(token) !== h.accountId) return;
+    if (!token || accountIdFromToken(token) !== h.accountId) {
+      // no token just now (no connection while it had to be renewed) and the person is still here: nothing was written, so the value waits again and they are told
+      if (!token && me === h.accountId) { over(); code(REVIEW_SAVE_FAILED_CODE); restore(h.valueId); set({ lastFailed: true }); }
+      return;
+    }
     const r = await deps.api.answer(token, h.valueId, h.body, { keepalive: !!deps.keepaliveOnLeave && (reason === 'leave' || reason === 'background'), timeoutMs: config.saveTimeoutMs });
-    if (state.snackbar && state.snackbar.valueId === h.valueId && state.snackbar.undo) set({ snackbar: null });
+    over();
     if (r.ok) { deps.onAccepted?.(h.profileId, h.kind === 'matches' ? 'confirmed' : 'rejected'); return; }
     await heldFailed(h, r, token);
   }
@@ -144,13 +150,16 @@ export function createReview(deps: ReviewDeps) {
   }
 
   // ---------- reading
-  async function load(personId: string): Promise<void> {
+  let keepSkips = false;
+  /** `keepSkipped`: the same visit goes on and only the values are read again (back from the page of a report), so what the person put off stays put off. */
+  async function load(personId: string, o: { keepSkipped?: boolean } = {}): Promise<void> {
     const mine = ++ticket;
     const same = state.personId === personId;
+    keepSkips = same && o.keepSkipped === true;
     const startOver = (): void => {
       me = null;
       values = []; docs = [];
-      state = { ...initial(), status: 'loading', personId, lastFailed: same && state.lastFailed, answered: same ? state.answered : 0 };
+      state = { ...initial(), status: 'loading', personId, lastFailed: same && state.lastFailed, answered: same ? state.answered : 0, skipped: keepSkips ? state.skipped : [] };
       emit();
     };
     // the save below can take as long as the network does: another person's values are not left on screen for it (STORY-122)
@@ -170,7 +179,7 @@ export function createReview(deps: ReviewDeps) {
     for (const v of values) seen.add(v.id);
     apply({ status: 'ready', view: 'list', currentId: null, docDates: Object.fromEntries(r.docs.map((d) => [d.id, d.docDate])) });
   }
-  const retry = (): Promise<void> => (state.personId ? load(state.personId) : Promise.resolve());
+  const retry = (): Promise<void> => (state.personId ? load(state.personId, { keepSkipped: keepSkips }) : Promise.resolve());
 
   // ---------- moving
   function openValue(v: ReviewValue | undefined | null, focus: 'title' | 'progress' = 'title'): void {

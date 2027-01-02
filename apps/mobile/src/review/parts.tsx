@@ -1,13 +1,14 @@
 import { useEffect, useState, type ComponentRef, type ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { Modal, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import { REVIEW_CONFIG, log, openingStep, padHighlight, rowHidden, rowScrollLeft, answersAfter, settleWhen, type ReviewValue } from '@fhr/core';
-import { radius, size, space, type, typeCalm } from '@fhr/ui';
+import { radius, radius as corners, size, space, typeCalm, typeLook } from '@fhr/ui';
 import { Button, useColors, useScale } from '../kit.tsx';
+import { asText, useRegular, useRadius } from '../regular-sizes.tsx';
 import { SIGN } from '../signs.tsx';
-import { disabledBox } from '../disabled-look.ts';
+import { disabledBox, lineBox } from '../disabled-look.ts';
 import { PageImage } from '../pages/PageImage.tsx';
-import { RangeLine } from '../RangeLine.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
 import type { PagePicture, Pictures } from './pictures.ts';
 import { readLabel, readModel } from './words.ts';
@@ -31,29 +32,30 @@ export function AiChip({ origin }: { origin: string }) {
 
 /** The read-as block: test, value, unit, the report's range and status, "Unverified". Plain text only (no links, no data detectors); read as one text by TalkBack. */
 export function ReadBlock({ value }: { value: ReviewValue }) {
+  const radius = useRadius();
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();
   const m = readModel(t, value);
   const word = m.state === null ? null : m.state === 'high' ? t('status.high') : m.state === 'low' ? t('status.low') : m.state === 'in_range' ? t('status.inRange') : m.state === 'unclear' ? t('status.unclear') : t('status.noRange');
-  const t2 = sc.calm ? typeCalm : type;
+  const reg = useRegular(sc.calm);
+  const t2 = sc.calm ? typeCalm : reg.type;
   const label = readLabel(t, m, word);
   const sizeName = sc.calm ? 'calm' : 'standard';
   // Design, sections 146 and 148: a name the phone had to cut inside a word (large text, narrow screen) is drawn again at the body size, medium, with less side space.
   const { cut: tight, onTextLayout } = useWordCut(m.name);
   const nameSize = tight ? t2.body : t2.title;
   return (
-    <View testID="review-read" accessible accessibilityLabel={label} style={{ marginVertical: space[3], padding: space[4], ...(tight ? { paddingHorizontal: space[2] } : null), borderRadius: radius.md, backgroundColor: c.surfaceContainer }}>
-      <Text testID="review-read-name" onTextLayout={onTextLayout} style={{ fontSize: nameSize.size, lineHeight: nameSize.lineHeight, fontWeight: tight ? '500' : '700', color: c.onSurface }}>{m.name}</Text>
+    <View testID="review-read" accessible accessibilityLabel={label} style={{ marginVertical: space[3], padding: space[4], ...(tight ? { paddingHorizontal: space[2] } : null), borderRadius: radius.md, backgroundColor: c.surfaceContainer, ...(sc.look ? { padding: 0, paddingHorizontal: 0, backgroundColor: 'transparent' } : null) }}>
+      <Text testID="review-read-name" onTextLayout={onTextLayout} style={{ fontSize: nameSize.size, lineHeight: nameSize.lineHeight, fontWeight: tight ? '500' : sc.look ? '400' : '700', color: c.onSurface, marginBottom: sc.look ? space[2] : 0 }}>{m.name}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline' }}>
-        <Text testID="review-read-value" style={{ fontSize: sc.calm ? 44 : 36, lineHeight: sc.calm ? 52 : 44, fontWeight: '700', fontVariant: ['tabular-nums'], color: c.onSurface }}>{m.value}</Text>
+        <Text testID="review-read-value" style={{ ...asText(sc.look ? typeLook.hero : t2.value), fontWeight: sc.look ? '400' : '700', fontVariant: ['tabular-nums'], color: c.onSurface }}>{m.value}</Text>
         <Text testID="review-read-unit" style={[sc.body, { marginLeft: space[2], color: c.onSurface }]}>{m.unit}</Text>
       </View>
       <View testID={m.state ? 'review-read-status' : undefined} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginTop: space[2] }}>
-        {m.state ? <View style={{ marginRight: space[3] }}><RangeStatus state={m.state} testId="review-read-pill" size={sizeName} /></View> : null}
+        {m.state ? <View style={{ marginRight: space[3] }}><RangeStatus hollow state={m.state} testId="review-read-pill" size={sizeName} /></View> : null}
         <View testID="review-read-unverified"><StatusChip kind="unverified" testId="review-read-unv" size={sizeName} /></View>
       </View>
-      {m.line ? <RangeLine {...m.line} unverified look={sizeName} testId="review-read-rangeline" /> : null}
       {m.range ? <Text testID="review-read-range" style={[sc.body, { color: c.onSurfaceVariant }]}>{m.range}</Text> : null}
     </View>
   );
@@ -61,6 +63,7 @@ export function ReadBlock({ value }: { value: ReviewValue }) {
 
 /** "More": a menu with "Not a test result" and "Skip for now" (a sheet; the system Back closes it). 48 dp (Calm 64). */
 export function MoreMenu({ disabled, onNotResult, onSkip, buttonId = 'review-more' }: { disabled: boolean; onNotResult: () => void; onSkip?: () => void; buttonId?: string }) {
+  const radius = useRadius();
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();
@@ -122,6 +125,7 @@ export function useStill(place: string): boolean {
 }
 /** The row from the paper: the page picture clipped to the crop in a view, at least 140 dp high (Calm 200; 80 on a short, narrow window), with Bigger and Smaller (the same steps as DF-4). */
 export function CropPicture({ state, alt, onRetry, extra, onHidden, onSettled, onPlace }: { state: CropState; alt: string; onRetry: () => void; /** Says whether the picture, its buttons and the hidden-row line stand in their place. */ onSettled?: (settled: boolean) => void; /** Changes whenever one of them may have moved. */ onPlace?: (place: string) => void; /** A button of the screen's own, under "Bigger" and "Smaller". */ extra?: ReactNode; /** The screen says "Part of the row is hidden" itself, under what was read (design section 147); without it the line stands under the buttons. */ onHidden?: (hidden: boolean) => void }) {
+  const radius = useRadius();
   const { t } = useTranslation();
   const c = useColors();
   const sc = useScale();
@@ -163,12 +167,12 @@ export function CropPicture({ state, alt, onRetry, extra, onHidden, onSettled, o
   useEffect(() => { onPlace?.(stands); }, [stands]); // eslint-disable-line react-hooks/exhaustive-deps
   const box = (children: ReactNode) => (
     <View testID="review-crop" accessibilityLabel={t('review.crop.label')} onLayout={(e) => setW(Math.floor(e.nativeEvent.layout.width))}
-      style={{ minHeight: min, justifyContent: 'center', borderRadius: radius.md, backgroundColor: c.surfaceContainer, overflow: 'hidden' }}>{children}</View>
+      style={{ minHeight: min, justifyContent: 'center', borderRadius: radius.md, backgroundColor: c.surfaceContainer, overflow: 'hidden', ...(sc.look ? { borderRadius: corners.mark, borderWidth: 1, borderColor: c.edge } : null) }}>{children}</View>
   );
   const small = (sign: keyof typeof SIGN, label: string, testID: string, off: boolean, onPress: () => void) => (
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: off }} testID={testID} onPress={() => { if (!off) onPress(); }}
-      style={{ minHeight: sc.calm ? size.targetCalm : size.target, justifyContent: 'center', paddingHorizontal: space[4], marginRight: space[3], borderWidth: 2, borderRadius: radius.lg, borderColor: c.primary, ...(off ? disabledBox(c, false) : null) }}>
-      <Text style={[sc.label, { color: off ? c.onSurfaceVariant : c.primary }]}>{sc.calm ? label : SIGN[sign]}</Text>
+      style={{ minHeight: sc.calm ? size.targetCalm : size.target, justifyContent: 'center', paddingHorizontal: space[4], marginRight: space[3], borderWidth: 2, borderRadius: radius.lg, borderColor: c.primary, ...(off ? disabledBox(c, false) : null), ...(sc.look ? off ? { borderWidth: 0, paddingVertical: 1, paddingHorizontal: space[4] + 1, backgroundColor: c.hover } : lineBox(c) : null) }}>
+      <Text style={[sc.label, { color: off ? (sc.look ? c.ink3 : c.onSurfaceVariant) : c.primary }]}>{sc.calm ? label : SIGN[sign]}</Text>
     </Pressable>
   );
   // "Bigger" and "Smaller" are there from the start, off until there is a picture, so that nothing below moves when it arrives; none when there will be no picture

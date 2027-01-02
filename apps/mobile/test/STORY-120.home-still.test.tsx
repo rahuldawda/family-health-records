@@ -97,11 +97,11 @@ describe.each([['standard', ['people', 'summary', 'count']], ['calm', ['people',
   });
 });
 
-describe('STORY-120 the Standard "Add a report" button', () => {
-  it('STORY-120 AC6 floats and does not wait for the results', async () => {
+describe('STORY-120 "Add a report" in Standard', () => {
+  it('STORY-120 AC6 STORY-132 AC10 is not on the page: "Add" is in the bottom bar, which waits for no result', async () => {
     const s = await home('standard', 'summary').state();
     expect(s.loading).toBe(true);
-    expect(s.visible).toContain('add-report');
+    expect(s.visible).not.toContain('add-report');
   });
 });
 
