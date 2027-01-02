@@ -1,9 +1,9 @@
-import { useEffect, useRef, type ComponentRef, type Ref } from 'react';
+import { useEffect, useRef, useState, type ComponentRef, type Ref } from 'react';
 import { AccessibilityInfo, Modal, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { Text } from '../text.tsx';
 import { useTranslation } from 'react-i18next';
 import { goneDismissMs, type ChoicePerson } from '@fhr/core';
-import { space, size, typeCalmClose, typeLook } from '@fhr/ui';
+import { icon, space, size, typeCalmClose, typeLook } from '@fhr/ui';
 import { initialsOf } from '../initials.ts';
 import { Avatar, Group, NavRow, useColors } from '../kit.tsx';
 import { Icon } from '../Icon.tsx';
@@ -185,12 +185,16 @@ export function WhoseButton({ name, isYou, everyone, expanded, onOpen, calm, anc
   const look = useLook() && !calm;
   const cap = useTitleCap(...useBigTitle());
   const titleHeight = useTitleRoom();
+  const { fontScale } = useWindowDimensions();
+  const [wraps, setWraps] = useState(false);
+  // a name of more than one line: the arrow stands beside its first line
+  const besideLineOne = title && wraps ? { alignSelf: 'flex-start', marginTop: (cap.style.lineHeight * Math.min(fontScale, cap.maxFontSizeMultiplier) - icon.small * Math.min(Math.max(fontScale, 1), 1.6)) / 2 } as const : null;
   if (look) return (
-    <Pressable ref={anchor} testID="whose-button" accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded: expanded }} onPress={onOpen} style={{ minHeight: title ? titleHeight : size.target, flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+    <Pressable ref={anchor} testID="whose-button" accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded: expanded }} onPress={onOpen} style={{ minHeight: title ? titleHeight : size.target, flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: title ? space[1] : space[2] }}>
       {title
-        ? <Text testID="home-title" accessibilityRole="header" maxFontSizeMultiplier={cap.maxFontSizeMultiplier} style={{ ...cap.style, color: c.ink, flexShrink: 1 }}>{everyone ? t('person.everyone') : name}</Text>
+        ? <Text testID="home-title" onTextLayout={(e) => setWraps(e.nativeEvent.lines.length > 1)} accessibilityRole="header" maxFontSizeMultiplier={cap.maxFontSizeMultiplier} style={{ ...cap.style, color: c.ink, flexShrink: 1 }}>{everyone ? t('person.everyone') : name}</Text>
         : <Text style={{ ...asText(reg.type.body), color: c.ink2, flexShrink: 1 }}>{everyone ? t('person.everyone') : name}</Text>}
-      <Icon name="down" small={!title} color={c.ink3} />
+      <View style={besideLineOne}><Icon name="down" small color={c.ink3} /></View>
     </Pressable>
   );
   return (

@@ -90,7 +90,7 @@ export function ReviewCard(p: { look: 'standard' | 'calm'; choice?: PersonChoice
     );
   }
   if (look) return (
-    <View testID="review-card" style={{ marginLeft: 'auto' }}>
+    <View testID="review-card">
       <Pressable testID="review-card-check" accessibilityRole="button" accessibilityLabel={t('look.phone.toCheck', { count: drawn })} onPress={() => openValuesToCheck(personId)} style={{ minHeight: size.target, flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
         <Text testID="review-card-count" style={{ ...sc.body, color: c.ink }}>{t('look.phone.toCheck', { count: drawn })}</Text>
         <Icon name="next" small />

@@ -82,7 +82,7 @@ function Frame({ row, name, onOpen, onSee, rowRef, onLayout, children, top }: Ro
   const { t } = useTranslation();
   const { card } = row;
   const label = cardLabel(name === undefined ? card : { ...card, name }, env);
-  const style = { minHeight: size.target, paddingVertical: top ? space[3] : space[1], justifyContent: 'center' } as const;
+  const style = { minHeight: size.target, paddingVertical: top ? space[2] : space[1], justifyContent: 'center' } as const;
   const inner = <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>{children}</View>;
   const own = useRef<CardNode | null>(null);
   if (!onOpen && onSee) return <Pressable ref={rowRef ?? own} accessible accessibilityRole="link" accessibilityLabel={label} accessibilityHint={t('trends.details.see')} testID={`summary-card-${card.code}`} onPress={() => onSee(own.current)} onLayout={onLayout} style={style}>{inner}</Pressable>;

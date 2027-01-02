@@ -2,7 +2,7 @@
 // rosette at the top right, the blood group in large words, and the card grows. With large text the letters stand in the card itself, never smaller than at normal text. Nothing is cut, scrolled inside or counted away. Calm draws the same card in its own sizes and the phone's own font (section 8).
 import { useMemo, type ReactNode } from 'react';
 import { useWindowDimensions, View, type TextStyle } from 'react-native';
-import { Defs, LinearGradient, Path, Stop, Svg } from 'react-native-svg';
+import { Path, Svg } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
 import type { EmergencyCardInput } from '@fhr/core';
 import { cardSize, fontFamily, radius, radiusInCalm, space, typeCalm, typeLook, type TypeStyle } from '@fhr/ui';
@@ -21,23 +21,17 @@ function useBloodWords(): (group: string) => string {
   return (group) => { const m = AB0.exec(group); return !m ? group : m[2] === '+' ? t('look.phone.bloodPositive', { group: m[1]! }) : t('look.phone.bloodNegative', { group: m[1]! }); };
 }
 
-/** The engraving, `r` its radius; the same drawing twice, dark a little lower right, then light. */
+/** The engraving, `r` its radius (its outer curve goes 5% beyond the one it is given); the same drawing twice, dark a little lower right, then light. */
 function Rosette({ r }: { r: number }) {
   const c = useColors();
   const box = 2 * r + 2;
   const mid = box / 2;
   const fine = r > 80;
-  const d = useMemo(() => rosettePath(mid, mid, r, fine), [mid, r, fine]);
-  const id = `rosette-${Math.round(r)}`;
+  const d = useMemo(() => rosettePath(mid, mid, r / 1.05, fine), [mid, r, fine]);
   return (
     <Svg width={box} height={box} viewBox={`0 0 ${box} ${box}`} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-      <Defs>
-        <LinearGradient id={id} gradientUnits="userSpaceOnUse" x1={mid - r * 0.7} y1={mid - r * 0.7} x2={mid + r * 0.3} y2={mid + r * 0.3}>
-          <Stop offset="0" stopColor={c.cardLit} /><Stop offset="1" stopColor={c.cardPrint} />
-        </LinearGradient>
-      </Defs>
       <Path d={d} transform="translate(0.8 0.8)" fill="none" stroke={c.cardDark} strokeWidth={0.7} />
-      <Path d={d} fill="none" stroke={`url(#${id})`} strokeWidth={0.7} />
+      <Path d={d} fill="none" stroke={c.cardPrint} strokeWidth={0.7} />
     </Svg>
   );
 }

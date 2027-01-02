@@ -156,7 +156,7 @@ export function TrendsPage(p: TrendsPageProps) {
     return (
       <ScrollView
         ref={scroll.own} onLayout={scroll.inShell ? scroll.onPageLayout : scroll.onViewLayout} testID="trends-scroll" scrollEnabled={!scroll.inShell} keyboardShouldPersistTaps="handled"
-        style={scroll.inShell ? { flexShrink: 0 } : undefined} contentContainerStyle={{ padding: space[4], paddingHorizontal: side, flexGrow: 1 }}
+        style={scroll.inShell ? { flexShrink: 0 } : undefined} contentContainerStyle={{ padding: space[4], paddingTop: look ? space[2] : space[4], paddingHorizontal: side, flexGrow: 1 }}
       >{inner}</ScrollView>
     );
   };

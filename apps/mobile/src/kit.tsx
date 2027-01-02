@@ -56,6 +56,8 @@ export function useScale() {
 }
 
 const weight = (w: number) => String(w) as TextStyle['fontWeight'];
+/** Titles and headings of Calm are bold, as they were before STORY-132; `useScale` gives only sizes. */
+const calmBold = { fontWeight: weight(typeCalm.title.weight) };
 
 /**
  * The screen frame. The text scrolls; the action buttons (`footer`) stay fixed under it, so the main action is always on screen, even on a small
@@ -110,7 +112,7 @@ export function Title({ root, outside, children, testID, error, focus, focusKey,
   return (
     <View style={styles.titleRow}>
       {error ? <ErrorIcon /> : null}
-      <Text ref={ref} accessibilityRole="header" testID={testID} maxFontSizeMultiplier={cap.maxFontSizeMultiplier} onTextLayout={onTextLayout} style={[styles.title, styles.flex, cap.style, tight ? { fontWeight: '500' } : null, outside ? { textAlign: 'center' } : null, { color: error ? c.error : c.onSurface }]}>{children}</Text>
+      <Text ref={ref} accessibilityRole="header" testID={testID} maxFontSizeMultiplier={cap.maxFontSizeMultiplier} onTextLayout={onTextLayout} style={[styles.title, styles.flex, cap.style, sc.look ? null : calmBold, tight ? { fontWeight: '500' } : null, outside ? { textAlign: 'center' } : null, { color: error ? c.error : c.onSurface }]}>{children}</Text>
     </View>
   );
 }
@@ -126,7 +128,7 @@ export function Heading({ children, testID, focus }: { children: ReactNode; test
   const sc = useScale();
   const ref = useRef<ComponentRef<typeof Text>>(null);
   useEffect(() => { if (focus) focusNode({ handleOf: (n) => findNodeHandle(n as never) ?? null, setFocus: (h) => AccessibilityInfo.setAccessibilityFocus(h) }, ref.current); }, [focus]);
-  return <Text ref={ref} accessibilityRole="header" testID={testID} style={[styles.heading, sc.heading, { marginTop: sc.gap.section }, { color: c.onSurface }]}>{children}</Text>;
+  return <Text ref={ref} accessibilityRole="header" testID={testID} style={[styles.heading, sc.heading, sc.look ? null : calmBold, { marginTop: sc.gap.section }, { color: c.onSurface }]}>{children}</Text>;
 }
 
 export function Banner({ children, testID, error, icon, title, quiet, spoken, tight }: { /** No margin of its own: the parent sets the gap. */ tight?: boolean; /** What TalkBack reads instead of the text. */ spoken?: string; children: ReactNode; testID?: string; error?: boolean; icon?: ReactNode; /** TalkBack is moved to it instead: a live region as well would say it twice. */ quiet?: boolean; /** A first line in the title size; the whole notice is still one text, so it is spoken as one. */ title?: string }) {
@@ -138,7 +140,7 @@ export function Banner({ children, testID, error, icon, title, quiet, spoken, ti
     // The look: 12 above and below, icon and words centred, so one line stands in the middle of the least height. Calm: 16, from the top.
     <View style={[styles.banner, { borderRadius: radius.md }, styles.titleRow, { backgroundColor: error ? c.errorContainer : c.primaryContainer }, sc.look ? { minHeight: size.target, alignItems: 'center', paddingVertical: space[3], borderRadius: radius.control, backgroundColor: c.surfaceContainer } : null, tight ? { marginBottom: 0 } : null]}>
       {error ? <ErrorIcon centred /> : icon ?? null}
-      <Text testID={testID} accessibilityLabel={spoken} accessibilityRole={error && !quiet ? 'alert' : undefined} accessibilityLiveRegion={quiet ? 'none' : 'polite'} style={[styles.body, sc.body, styles.flex, { color: error ? c.onErrorContainer : c.onPrimaryContainer, marginBottom: 0 }]}>{title ? <Text style={[styles.heading, sc.heading, { marginTop: sc.gap.section }, { marginTop: 0, marginBottom: 0 }]}>{`${title}\n`}</Text> : null}{children}</Text>
+      <Text testID={testID} accessibilityLabel={spoken} accessibilityRole={error && !quiet ? 'alert' : undefined} accessibilityLiveRegion={quiet ? 'none' : 'polite'} style={[styles.body, sc.body, styles.flex, { color: error ? c.onErrorContainer : c.onPrimaryContainer, marginBottom: 0 }]}>{title ? <Text style={[styles.heading, sc.heading, sc.look ? null : calmBold, { marginTop: sc.gap.section }, { marginTop: 0, marginBottom: 0 }]}>{`${title}\n`}</Text> : null}{children}</Text>
     </View>
   );
 }

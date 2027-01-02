@@ -82,6 +82,7 @@ export function TrendScreen(p: TrendScreenProps) {
   return (
     <>
       <BackButton testID="trend-back" onPress={p.onBack} page={p.person?.name} />
+      {look ? <View style={{ height: space[2] }} /> : null}
       <Title testID="trend-title" focusKey={left ? sheet.seq : 0} tight={cut} onTextLayout={onTextLayout}>{title}</Title>
       {personLine && !look ? <Body muted testID="trend-person">{personLine}</Body> : null}
       {(data.k === 'loading' && !now) || (hidden && !failed) ? <Body testID="trend-loading" live>{t('trends.loading')}</Body> : null}

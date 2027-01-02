@@ -2,7 +2,7 @@
 // Plain Node, no device: a tiny renderer runs the real CalmShell, CalmTab and ReportsContent with their effects; layouts are given by the test, scrolls are recorded. Maestro covers the device.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactElement, ReactNode } from 'react';
-import { gap } from '@fhr/ui';
+import { gapPhone as gap } from '@fhr/ui';
 
 type Cell = { v?: unknown; deps?: unknown[] | undefined };
 const h = vi.hoisted(() => ({ cells: new Map<string, Cell[]>(), path: '', at: 0, ctx: new Map<unknown, unknown>(), effects: [] as (() => void)[], dirty: false, state: null as unknown }));

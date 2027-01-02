@@ -252,6 +252,8 @@ export const sizeInCalm = { targetMain: 56, row: 72 } as const;
 
 /** Vertical room that goes with the text size: above a screen's first line, and between its sections. */
 export const gap = { top: 20, section: 32 } as const;
+/** The app's pages start closer to the status bar: every page at the same height, so nothing jumps between the tabs. */
+export const gapPhone = { ...gap, top: 8 } as const;
 /** The same for a person in Calm: unchanged by STORY-129. */
 export const gapInCalm = { top: 32, section: 24 } as const;
 
