@@ -18,6 +18,9 @@ export interface LaptopPerson extends FamilyPerson { relationship?: string; born
 /** The person who was chosen last, so that Back from their page finds them chosen again. An id in memory only. */
 let last: string | null = null;
 
+/** Keeps the spoken age and the one on the screen apart where a browser reads both as one text (WebKit: "Age 5151"). */
+const GAP = '\u00a0';
+
 /** Family on a laptop (STORY-133; components.md section 9): the people as a list, and the chosen one beside it with the ways to their results, reports and emergency card. Controls a role may not use are not drawn, as in FamilyScreen. */
 export function LaptopFamily(p: Omit<FamilyScreenProps, 'people' | 'onBack'> & { people: LaptopPerson[]; /** A list alone, each person the way to their page; your own circle leads to Settings. */ phone?: boolean | undefined; /** Goes to this person's results or reports. */ onShow: (id: string, what: 'home' | 'reports' | 'emergency') => void }) {
   const { t } = useTranslation();
@@ -54,7 +57,7 @@ export function LaptopFamily(p: Omit<FamilyScreenProps, 'people' | 'onBack'> & {
       <span className="look-person__name">{x.name}{x.isYou ? <span className="look-person__you"> {t('family.list.you')}</span> : null}</span>
       <span className="look-person__about">
         <span className="look-person__rel">{rel(x)}</span>
-        <span className="look-person__age"><span className="visually-hidden">{t('family.list.age', { age: x.age })}</span><span aria-hidden="true">{x.age}</span></span>
+        <span className="look-person__age"><span className="visually-hidden">{t('family.list.age', { age: x.age })}{GAP}</span><span aria-hidden="true">{x.age}</span></span>
       </span>
       <span className="look-person__state" data-testid={x.waiting && !x.withdrawn ? `family-waiting-${x.id}` : undefined}>{state(x)}</span>
     </>

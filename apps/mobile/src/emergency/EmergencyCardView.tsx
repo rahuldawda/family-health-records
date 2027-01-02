@@ -119,7 +119,7 @@ export function EmergencyCardView(p: EmergencyCardViewProps) {
             testID="ec-call" accessibilityRole="button" onPress={() => p.onCall(url)}
             accessibilityLabel={card.contact.relationship ? t('emergency.callLabel', { name: card.contact.name, relationship: card.contact.relationship }) : t('emergency.call', { name: card.contact.name })}
             style={btn(true)}
-          ><Icon name="call" color={c.onAccent} /><Text style={btnText(true)}>{t('emergency.call', { name: card.contact.name })}</Text></Pressable>
+          ><Icon name="call" color={c.onAccent} /><Text style={{ ...btnText(true), flexShrink: 1 }}>{t('emergency.call', { name: card.contact.name })}</Text></Pressable>
         </View>
       ) : null}
     </View>

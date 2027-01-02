@@ -74,7 +74,7 @@ export const CheckRow = memo(function CheckRow(p: CheckRowProps) {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
           {can ? (
             <Pressable testID={`check-tick-${id}`} accessibilityRole="checkbox" accessibilityState={{ checked: p.ticked, disabled: p.locked }} accessibilityLabel={[tickWord, s.name, reading].join(', ')} {...stillPress(p.locked ? undefined : () => act.tick(id, !p.ticked))} style={{ minHeight: target, flexGrow: 1, flexDirection: 'row', alignItems: 'center' }}>
-              <ChoiceMark on={p.ticked} /><Text style={line}>{tickWord}</Text>
+              <ChoiceMark on={p.ticked} /><Text style={{ ...line, flexShrink: 1 }}>{tickWord}</Text>
             </Pressable>
           ) : <View />}
           <Pressable testID={`check-fix-${id}`} accessibilityRole="button" accessibilityState={{ disabled: p.locked }} accessibilityLabel={[fixWord, s.name].join(', ')} {...stillPress(p.locked ? undefined : () => act.fix(id))} style={{ minHeight: target, minWidth: 56, paddingLeft: space[5], justifyContent: 'center', alignItems: 'flex-end' }}><Text style={line}>{fixWord}</Text></Pressable>
