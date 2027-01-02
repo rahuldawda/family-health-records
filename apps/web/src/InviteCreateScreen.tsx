@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { checkEmail } from '@fhr/core';
 import { roleMeaningKey, roleNameKey } from '@fhr/ui';
 import { PageTitle } from './Heading.tsx';
+import { PageHead } from './look/PageTop.tsx';
 import { RadioRows } from './RadioRows.tsx';
 
 export type InviteRole = 'caregiver' | 'member' | 'viewer';
@@ -52,8 +53,7 @@ export function InviteCreateScreen(p: InviteCreateScreenProps) {
   const disabled = reason !== null || creating;
   return (
     <main className="page">
-      {p.onBack ? <button type="button" className="btn btn-text btn-back" onClick={p.onBack}>{t('common.back')}</button> : null}
-      <PageTitle testId="invite-title">{t('signin.new.title')}</PageTitle>
+      <PageHead onBack={p.onBack}><PageTitle testId="invite-title">{t('signin.new.title')}</PageTitle></PageHead>
       <h2 className="block-title">{t('signin.new.role')}</h2>
       <RadioRows
         label={t('signin.new.role')}

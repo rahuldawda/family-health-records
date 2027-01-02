@@ -18,3 +18,21 @@ export function PageTop({ heading, onBack, backTestId, children, actions }: {
     </header>
   );
 }
+
+/**
+ * The same line inside the `main` of a page that Standard and Calm both draw: the way back, then the page's `PageTitle`, then what can be done. In Standard it has the arrow and stands where `PageTop` stands; Calm keeps
+ * its word "Back" above the title. A page without a way back has the line too, so every title stands at one height.
+ */
+export function PageHead({ children, onBack, backTestId, backWords, backOff, actions }: {
+  /** The page's `PageTitle`. */ children: ReactNode;
+  onBack?: (() => void) | undefined; backTestId?: string; /** "Back to the list": where it names the page it goes to, the words are seen beside the arrow, in a line above the title. */ backWords?: string; /** Seen, and not to be used now. */ backOff?: boolean | undefined; actions?: ReactNode;
+}) {
+  const { t } = useTranslation();
+  return (
+    <header className="page-head">
+      {onBack ? <button type="button" className={backWords ? 'btn btn-text btn-back btn-back--words' : 'btn btn-text btn-back'} data-testid={backTestId} aria-disabled={backOff} onClick={() => { if (!backOff) onBack(); }}><Icon name="arrow-left" /><span className="btn-back__words">{backWords ?? t('common.back')}</span></button> : null}
+      {children}
+      {actions}
+    </header>
+  );
+}

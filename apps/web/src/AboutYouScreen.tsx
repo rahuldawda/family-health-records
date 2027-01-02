@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { checkDateOfBirth, type DateOfBirthInput } from '@fhr/core';
 import { DateFields } from './DateFields.tsx';
 import { PageTitle } from './Heading.tsx';
+import { PageHead } from './look/PageTop.tsx';
 import { useMissing } from './missing.tsx';
 
 export interface AboutYouScreenProps {
@@ -62,7 +63,7 @@ export function AboutYouScreen(p: AboutYouScreenProps) {
   };
   return (
     <main className="page">
-      <PageTitle testId="about-you-title">{t('family.about.title')}</PageTitle>
+      <PageHead><PageTitle testId="about-you-title">{t('family.about.title')}</PageTitle></PageHead>
       {p.handover ? <p className="note" data-testid="about-handover-hint">{t('family.about.handover')}</p> : null}
       <label className="field-label" htmlFor="about-name-input">{t('family.about.name')}</label>
       <input id="about-name-input" data-testid="about-name" className="field" type="text" autoComplete="name" value={name} aria-describedby={missing.by('[id=about-name-input]')} onChange={(e) => setName(e.target.value)} />

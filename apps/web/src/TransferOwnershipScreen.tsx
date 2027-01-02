@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { roleNameKey, type RoleWord } from '@fhr/ui';
 import { PageTitle } from './Heading.tsx';
+import { PageHead } from './look/PageTop.tsx';
 import { useMissing } from './missing.tsx';
 import { RadioRows } from './RadioRows.tsx';
 
@@ -40,8 +41,7 @@ export function TransferOwnershipScreen(p: TransferOwnershipProps) {
   if (p.candidates.length === 0) {
     return (
       <main className="page">
-        {p.onBack ? <button type="button" className="btn btn-text btn-back" onClick={p.onBack}>{t('common.back')}</button> : null}
-      <PageTitle>{t('family.transfer.title')}</PageTitle>
+        <PageHead onBack={p.onBack}><PageTitle>{t('family.transfer.title')}</PageTitle></PageHead>
         <p data-testid="transfer-empty">{t('family.transfer.empty')}</p>
         {p.alone ? null : <button type="button" className="row-link" data-testid="transfer-invite-link" onClick={p.onInvite}>{t('family.list.invite')}</button>}
       </main>
@@ -49,8 +49,7 @@ export function TransferOwnershipScreen(p: TransferOwnershipProps) {
   }
   return (
     <main className="page">
-      {p.alone && p.onBack ? <button type="button" className="btn btn-text btn-back" onClick={p.onBack}>{t('common.back')}</button> : null}
-      <PageTitle>{t('family.transfer.title')}</PageTitle>
+      <PageHead onBack={p.alone ? p.onBack : undefined}><PageTitle>{t('family.transfer.title')}</PageTitle></PageHead>
       <RadioRows
         label={t('family.transfer.title')}
         rows={p.candidates.map((c) => ({ id: c.id, testId: `transfer-option-${c.id}`, checked: c.id === p.selectedId, children: <><strong>{c.name}</strong><span className="radio-meaning">{t(roleNameKey[c.role])}</span></> }))}

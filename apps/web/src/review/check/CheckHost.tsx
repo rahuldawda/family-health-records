@@ -4,6 +4,7 @@ import { createCheckAll, log, reportScreenData, type FamilyApi, type RowForm as 
 import { ModalDialog } from '../../ModalDialog.tsx';
 import { NotAllowedNotice } from '../../NotAllowedNotice.tsx';
 import { PageTitle } from '../../Heading.tsx';
+import { PageHead } from '../../look/PageTop.tsx';
 import { navigate } from '../../router.ts';
 import { useReportScreen } from '../../reports/hooks.ts';
 import { countAnswered, mayAnswer, useReviewAccess } from '../access.ts';
@@ -89,13 +90,12 @@ export function CheckHost(p: CheckHostProps) {
   const onPage = useCallback((id: string) => open({ k: 'page', id }), [open]);
   const retryHead = () => { if (head.status !== 'ready') void report.load(documentId); else void store.retry(); };
   const frame = (children: ReactNode) => <main className="review-main" tabIndex={-1}><div className={checkClass(layout)} data-testid="check">{children}</div></main>;
-  const back = <button type="button" className="btn btn-text btn-back" data-testid="check-back" onClick={p.onClose}>{t('common.back')}</button>;
-  if (head.status === 'gone' || (head.status === 'ready' && view && !live)) return frame(<>{back}<p role="alert" data-testid="check-gone">{t('reports.report.gone')}</p>{p.footer}</>);
+  if (head.status === 'gone' || (head.status === 'ready' && view && !live)) return frame(<><PageHead onBack={p.onClose} backTestId="check-back">{null}</PageHead><p role="alert" data-testid="check-gone">{t('reports.report.gone')}</p>{p.footer}</>);
   if (live && role !== 'loading' && !may) return <NotAllowedNotice onBack={p.onClose} />;
   const data = view ? reportScreenData(view) : null;
   if (!data || !may) {
     const failed = head.status === 'error' || head.status === 'offline';
-    return frame(<>{back}<PageTitle testId="check-title">{t('reports.report.checkValues')}</PageTitle>{failed ? <div role="alert" data-testid="check-error"><p>{t('checkAll.loadFailed')}</p><button type="button" className="btn btn-outlined check-btn" data-testid="check-retry" onClick={retryHead}>{t('common.tryAgain')}</button></div> : <p role="status" data-testid="check-loading">{t('checkAll.loading')}</p>}{p.footer}</>);
+    return frame(<><PageHead onBack={p.onClose} backTestId="check-back"><PageTitle testId="check-title">{t('reports.report.checkValues')}</PageTitle></PageHead>{failed ? <div role="alert" data-testid="check-error"><p>{t('checkAll.loadFailed')}</p><button type="button" className="btn btn-outlined check-btn" data-testid="check-retry" onClick={retryHead}>{t('common.tryAgain')}</button></div> : <p role="status" data-testid="check-loading">{t('checkAll.loading')}</p>}{p.footer}</>);
   }
   const value = step && step.k !== 'missing' ? state.values.find((v) => v.id === step.id) ?? null : null;
   const done = (form: Form) => { if (value) store.fill(value.id, form); close(); };

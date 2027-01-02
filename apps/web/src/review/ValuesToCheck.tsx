@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { doneKind, type ReviewState, type ReviewStore } from '@fhr/core';
 import { PageTitle } from '../Heading.tsx';
+import { PageHead } from '../look/PageTop.tsx';
 import { useWidth } from '../trends/useSize.ts';
 import { CheckCircle } from './parts.tsx';
 import { Snack } from './Notices.tsx';
@@ -36,8 +37,7 @@ export function ValuesToCheck(p: ValuesToCheckProps) {
     : <div className="review-readonly-row"><span aria-hidden="true">{t('common.iconInfo')}</span><p className="note review-readonly" data-testid="review-readonly">{t('review.onlyThese', { name: p.forName })}</p></div>;
   return (
     <div className="page review review-list" ref={ref}>
-      <button type="button" className="btn btn-text btn-back" data-testid="review-back" onClick={p.onBack}>{t('common.back')}</button>
-      <PageTitle testId="review-title" docTitle={t('review.title')}>{s.status === 'ready' && !done ? t('review.card.count', { count: q.counts.waiting }) : t('review.title')}</PageTitle>
+      <PageHead onBack={p.onBack} backTestId="review-back"><PageTitle testId="review-title" docTitle={t('review.title')}>{s.status === 'ready' && !done ? t('review.card.count', { count: q.counts.waiting }) : t('review.title')}</PageTitle></PageHead>
       {s.status === 'loading' || s.status === 'idle' ? <p role="status" data-testid="review-loading">{t('review.loading')}</p> : null}
       {s.status === 'error' ? <div role="alert" data-testid="review-error"><p>{t('common.loadFailed')}</p><button type="button" className="btn btn-outlined" data-testid="review-retry" onClick={() => void p.store.retry()}>{t('common.tryAgain')}</button></div> : null}
       {s.status === 'offline' ? <div role="status" data-testid="review-offline"><p>{t('review.offline')}</p><button type="button" className="btn btn-outlined" data-testid="review-retry" onClick={() => void p.store.retry()}>{t('common.tryAgain')}</button></div> : null}

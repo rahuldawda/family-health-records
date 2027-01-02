@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { exportIsDue, type ExportView } from '@fhr/core';
 import { formatDate } from '@fhr/i18n';
 import { PageTitle } from './Heading.tsx';
+import { PageHead } from './look/PageTop.tsx';
 
 export interface ExportScreenProps {
   scope: 'mine' | 'family';
@@ -63,8 +64,7 @@ export function ExportScreen({ scope, view, online, lastExport, lastFailed, buff
   return (
     <main className="page" data-testid="export-screen" data-scope={scope}>
       {online ? null : <p className="banner banner-error" role="status" data-testid="offline-banner">{t('common.offlineBanner')}</p>}
-      <button type="button" className="btn btn-text btn-back" data-testid="export-back" aria-disabled={running} onClick={() => { if (!running) onBack(); }}>{t('common.back')}</button>
-      <PageTitle testId="export-title">{scope === 'family' ? t('export.titleFamily') : t('export.titleMine')}</PageTitle>
+      <PageHead onBack={onBack} backTestId="export-back" backOff={running}><PageTitle testId="export-title">{scope === 'family' ? t('export.titleFamily') : t('export.titleMine')}</PageTitle></PageHead>
       <p>{scope === 'family' ? t('export.bodyFamily') : t('export.bodyMine')}</p>
       {scope === 'family' ? (
         <>

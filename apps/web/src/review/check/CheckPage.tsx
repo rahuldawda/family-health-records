@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { asksSample, groupButton, hintRuns, inGroups, paperForm, type CheckAllState, type CheckAllStore } from '@fhr/core';
 import { PageTitle } from '../../Heading.tsx';
 import { Icon } from '../../look/Icon.tsx';
-import { PageTop } from '../../look/PageTop.tsx';
+import { PageHead, PageTop } from '../../look/PageTop.tsx';
 import { CheckCircle } from '../parts.tsx';
 import type { Pictures } from '../pictures.ts';
 import { CheckRow, type CheckRowProps, type RowActions } from './CheckRow.tsx';
@@ -83,8 +83,7 @@ export function CheckPage(p: CheckPageProps) {
     </PageTop>
   ) : (
     <>
-      <button type="button" className="btn btn-text btn-back" data-testid="check-back" onClick={p.onBack}>{t('common.back')}</button>
-      <PageTitle key={String(p.shown)} testId="check-title" docTitle={t('reports.report.checkValues')}>{title}</PageTitle>
+      <PageHead onBack={p.onBack} backTestId="check-back"><PageTitle key={String(p.shown)} testId="check-title" docTitle={t('reports.report.checkValues')}>{title}</PageTitle></PageHead>
       <p className="check-about" data-testid="check-about">{p.about}</p>
     </>
   );

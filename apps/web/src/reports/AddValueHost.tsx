@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { reportScreenData, type FamilyApi, type ReviewValue } from '@fhr/core';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { PageTitle } from '../Heading.tsx';
+import { PageHead } from '../look/PageTop.tsx';
 import { NotAllowedNotice } from '../NotAllowedNotice.tsx';
 import { reviewApi } from '../review/api.ts';
 import { checkClass, useCheckLayout } from '../review/check/layout.ts';
@@ -35,7 +36,7 @@ export function AddValueHost(p: { documentId: string; api: FamilyApi; token: () 
   useEffect(() => { window.scrollTo?.(0, 0); }, []);
   const { view } = st;
   const frame = (children: ReactNode) => <main className="review-main" tabIndex={-1}><div className={checkClass(layout)}>{children}</div></main>;
-  const around = (children: ReactNode) => frame(<><button type="button" className="btn btn-text btn-back" data-testid="missing-back" onClick={p.onBack}>{t('common.back')}</button><PageTitle testId="missing-title">{t('checkAll.missing.add')}</PageTitle>{children}<DisclaimerFooter mode={p.look} /></>);
+  const around = (children: ReactNode) => frame(<><PageHead onBack={p.onBack} backTestId="missing-back"><PageTitle testId="missing-title">{t('checkAll.missing.add')}</PageTitle></PageHead>{children}<DisclaimerFooter mode={p.look} /></>);
   if (st.status === 'gone' || (view && (view.trashDays !== null || view.report.unknownVersion))) return around(<p role="alert" data-testid="missing-gone">{t('reports.report.gone')}</p>);
   if (view && !view.mayChange) return <NotAllowedNotice onBack={p.onBack} />;
   if (st.status === 'error' || st.status === 'offline' || values === 'failed') return around(<div role="alert" data-testid="missing-error"><p>{t('common.loadFailed')}</p><button type="button" className="btn btn-outlined check-btn" data-testid="missing-retry" onClick={() => { setValues(null); void ctl.load(documentId); read(); }}>{t('common.tryAgain')}</button></div>);

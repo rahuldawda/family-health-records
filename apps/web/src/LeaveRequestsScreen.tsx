@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { todayInIndia } from '@fhr/core';
 import { formatDate } from '@fhr/i18n';
 import { PageTitle } from './Heading.tsx';
+import { PageHead } from './look/PageTop.tsx';
 import { ModalDialog } from './ModalDialog.tsx';
 
 export interface LeaveRequestItem { id: string; name: string; requestedAt: string; goes: number; stays: number }
@@ -35,8 +36,7 @@ export function LeaveRequestsScreen(p: LeaveRequestsScreenProps) {
   const confirming = p.requests.find((r) => r.id === p.confirmId) ?? null;
   return (
     <main className="page">
-      {p.onBack ? <button type="button" className="btn btn-text btn-back" onClick={p.onBack}>{t('common.back')}</button> : null}
-      <PageTitle testId="requests-title">{t('family.requests.title')}</PageTitle>
+      <PageHead onBack={p.onBack}><PageTitle testId="requests-title">{t('family.requests.title')}</PageTitle></PageHead>
       {busy === 'failed' ? <p className="banner banner-error" role="alert" data-testid="requests-banner">{t('family.nothingChanged')}</p> : null}
       <p className="note family-notice" role="status" data-testid="requests-notice">{p.declined ? t('family.requests.declined') : ''}</p>
       {p.requests.length === 0 ? <p className="note" data-testid="requests-empty">{t('family.requests.empty')}</p> : null}

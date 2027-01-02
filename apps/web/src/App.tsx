@@ -28,6 +28,7 @@ import { useExportRunning } from './export-run.ts';
 import { loadRole } from './role.ts';
 import { ConsentSettings } from './ConsentSettings.tsx';
 import { PageTitle, useTopOfPage } from './Heading.tsx';
+import { PageHead } from './look/PageTop.tsx';
 import { HomeScreen } from './HomeScreen.tsx';
 import { TrendsPage } from './trends/TrendsPage.tsx';
 import { ReviewHost } from './review/ReviewHost.tsx';
@@ -437,7 +438,7 @@ export function App({ s }: { s: Services }) {
   if (route === 'join') {
     if (joinOutdated) return <JoinOutdatedScreen online={online} onReload={() => location.assign('/')} onBack={leaveInvite} />;
     if (auth === 'in' && !joinBusy) return <InviteProblemScreen kind="member" onBack={leaveInvite} />;
-    if (resuming) return <main className="page"><PageTitle>{<JoiningText />}</PageTitle></main>;
+    if (resuming) return <main className="page"><PageHead><PageTitle>{<JoiningText />}</PageTitle></PageHead></main>;
     if (problem) return <InviteProblemScreen kind={problem} onBack={leaveInvite} />;
     if (!inviteToken || preview.kind === 'unusable') return <InviteProblemScreen kind="unknown" onBack={leaveInvite} />;
     if (consentOpen && preview.kind === 'ok') {
@@ -644,7 +645,7 @@ function PrivacySettingsPage({ s }: { s: Services }) {
   if (rec && rec !== 'failed') return <ConsentSettings agreedAt={rec.grantedAt} policyVersion={rec.textVersion} role={role} onDownloadMine={() => navigate('/settings/privacy/download')} onExportFamily={() => navigate('/settings/privacy/export-family')} onDeleteAccount={() => navigate('/settings/privacy/delete')} onBack={() => navigate('/settings')} />;
   return (
     <main className="page">
-      <PageTitle>{t('privacy.title')}</PageTitle>
+      <PageHead><PageTitle>{t('privacy.title')}</PageTitle></PageHead>
       {rec === 'failed' ? <button type="button" className="btn btn-primary" onClick={() => { setRec(null); setAgain((n) => n + 1); }}>{t('common.tryAgain')}</button> : <p role="status">{t('common.loading')}</p>}
     </main>
   );

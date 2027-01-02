@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { PageTitle } from './Heading.tsx';
+import { PageHead } from './look/PageTop.tsx';
 import { PersonWayRows } from './look/PersonWays.tsx';
 import { indiaDate, indiaDateTime } from './indiaDate.ts';
 
@@ -31,8 +32,7 @@ export function PersonScreen(p: PersonScreenProps) {
   const status = p.status ?? 'ready';
   const x = p.person;
   const rel = x.relationship ? { parent: t('family.add.rel.parent'), spouse_or_partner: t('family.add.rel.spouse_or_partner'), child: t('family.add.rel.child'), sibling: t('family.add.rel.sibling'), grandparent: t('family.add.rel.grandparent'), /* "Other, age 74" says nothing about the person */ other: undefined }[x.relationship] : undefined;
-  const back = <button type="button" className="btn btn-text btn-back" data-testid="person-back" onClick={p.onBack}>{t('common.back')}</button>;
-  if (status === 'no_permission') return <main className="page">{back}<PageTitle testId="person-title">{t('family.person.noPermission')}</PageTitle></main>;
+  if (status === 'no_permission') return <main className="page"><PageHead onBack={p.onBack} backTestId="person-back"><PageTitle testId="person-title">{t('family.person.noPermission')}</PageTitle></PageHead></main>;
   const w = status === 'ready' ? p.withdrawal : null;
   const late = w ? Date.parse(p.now) >= Date.parse(w.undoUntil) : false;
   const showUndo = w !== null && !late && p.canUndo;
@@ -41,8 +41,7 @@ export function PersonScreen(p: PersonScreenProps) {
   const offline = !online && (showUndo || showWithdraw);
   return (
     <main className="page">
-      {back}
-      <PageTitle testId="person-title" docTitle={t('family.list.title')}>{x.name}</PageTitle>
+      <PageHead onBack={p.onBack} backTestId="person-back"><PageTitle testId="person-title" docTitle={t('family.list.title')}>{x.name}</PageTitle></PageHead>
       {status === 'loading' ? <p role="status">{t('common.loading')}</p> : null}
       {status === 'error' ? <div role="alert"><p className="banner banner-error">{t('common.loadFailed')}</p><button type="button" className="btn btn-primary" data-testid="person-retry" onClick={p.onRetry}>{t('common.tryAgain')}</button></div> : null}
       {status === 'ready' ? (

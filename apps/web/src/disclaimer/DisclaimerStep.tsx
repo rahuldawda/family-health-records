@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { PageTitle } from '../Heading.tsx';
+import { PageHead } from '../look/PageTop.tsx';
 import { EmergencySlot } from '../home/EmergencySlot.tsx';
 
 export interface DisclaimerStepProps {
@@ -28,7 +29,7 @@ export function DisclaimerStep({ status, look, onUnderstand, onSignOut, onEmerge
   const saving = status === 'saving';
   return (
     <main className="page" data-testid="disclaimer-screen">
-      <PageTitle testId="disclaimer-title">{t('consent.read.title')}</PageTitle>
+      <PageHead><PageTitle testId="disclaimer-title">{t('consent.read.title')}</PageTitle></PageHead>
       <p data-testid="disclaimer-body">{t('consent.read.body')}</p>
       <p><strong data-testid="disclaimer-bold">{t('consent.read.bold')}</strong></p>
       {status === 'error' ? <p className="banner banner-error" role="alert" data-testid="disclaimer-error">{t('disclaimer.saveFailed')}</p> : null}

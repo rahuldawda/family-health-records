@@ -4,6 +4,7 @@ import { CONSENT_VERSIONS, accountIdFromToken, buildFamily, heldPeople, isDenied
 import { ChildApprovalDialog } from './ChildApprovalDialog.tsx';
 import { ChildConsentScreen } from './ChildConsentScreen.tsx';
 import { PageTitle, useTopOfPage } from './Heading.tsx';
+import { PageHead } from './look/PageTop.tsx';
 import { InviteCreateScreen, type InviteRole } from './InviteCreateScreen.tsx';
 import { InviteReadyScreen } from './InviteReadyScreen.tsx';
 import { indiaDateTime } from './indiaDate.ts';
@@ -82,14 +83,12 @@ export function OwnerExit(p: OwnerExitProps) {
   };
 
   const toList = useCallback((focus?: string) => { setData('loading'); setView({ k: 'main' }); setFocusName(focus ?? null); reload(); }, []);
-  const back = <button type="button" className="btn btn-text btn-back" data-testid="held-back" onClick={p.onBack}>{t('common.back')}</button>;
   const title = p.kind === 'transfer' ? t('family.transfer.title') : t('family.list.title');
 
   if (data === 'loading' || data === 'failed') {
     return (
       <main className="page">
-        {back}
-        <PageTitle testId={p.kind === 'people' ? 'held-title' : undefined}>{title}</PageTitle>
+        <PageHead onBack={p.onBack} backTestId="held-back"><PageTitle testId={p.kind === 'people' ? 'held-title' : undefined}>{title}</PageTitle></PageHead>
         {data === 'loading' ? <p role="status">{t('family.loading')}</p> : (
           <>
             {unsure ? <p className="banner" role="status" data-testid="family-change-unsure">{t('family.changeUnsure')}</p> : null}
@@ -146,8 +145,7 @@ function HeldList(p: OwnerExitProps & { people: HeldPerson[]; focusName?: string
   useEffect(() => { if (gone.current) { gone.current.focus(); onFocused?.(); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <main className="page">
-      <button type="button" className="btn btn-text btn-back" data-testid="held-back" onClick={p.onBack}>{t('common.back')}</button>
-      <PageTitle testId="held-title">{t('family.list.title')}</PageTitle>
+      <PageHead onBack={p.onBack} backTestId="held-back"><PageTitle testId="held-title">{t('family.list.title')}</PageTitle></PageHead>
       {holding.length > 0 ? <p data-testid="held-body">{t('consent.held.body')}</p> : null}
       {p.online ? null : <p id="held-offline" className="note">{t('family.needsConnection')}</p>}
       <ul className="rows">
@@ -207,8 +205,7 @@ function Person(p: OwnerExitProps & { settle: Settle; person: HeldPerson; onList
   );
   return (
     <main className="page">
-      <button type="button" className="btn btn-text btn-back" data-testid="held-back" onClick={() => p.onList()}>{t('common.back')}</button>
-      <PageTitle testId="person-title" docTitle={t('family.list.title')}>{x.name}</PageTitle>
+      <PageHead onBack={() => p.onList()} backTestId="held-back"><PageTitle testId="person-title" docTitle={t('family.list.title')}>{x.name}</PageTitle></PageHead>
       <p>{t('family.list.age', { age: x.age })}</p>
       {p.online ? null : <p className="note">{t('family.needsConnection')}</p>}
       {child ? null : x.invited ? <p data-testid="held-invited">{t('consent.held.invited', { name: x.name })}</p> : (
@@ -284,7 +281,7 @@ function Undo(p: OwnerExitProps & { settle: Settle; person: { id: string; name: 
   };
   const notice = (words: ReactNode, extra?: ReactNode) => (
     <main className="page">
-      <PageTitle testId={refused === 'old_text' ? 'update-needed-title' : 'undo-notice-title'} docTitle={refused === 'old_text' ? t('consent.update.titleWeb') : t('family.list.title')}>{refused === 'old_text' ? t('consent.update.titleWeb') : name}</PageTitle>
+      <PageHead><PageTitle testId={refused === 'old_text' ? 'update-needed-title' : 'undo-notice-title'} docTitle={refused === 'old_text' ? t('consent.update.titleWeb') : t('family.list.title')}>{refused === 'old_text' ? t('consent.update.titleWeb') : name}</PageTitle></PageHead>
       <p role="alert" data-testid="undo-notice">{words}</p>
       {extra}
       <button type="button" className={extra ? 'btn btn-text' : 'btn btn-primary'} data-testid="undo-notice-back" onClick={p.onList}>{t('common.back')}</button>

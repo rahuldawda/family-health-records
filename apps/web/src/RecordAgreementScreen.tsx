@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { PageTitle } from './Heading.tsx';
+import { PageHead } from './look/PageTop.tsx';
 import { RadioRows } from './RadioRows.tsx';
 
 export type AgreeMethod = 'oral' | 'signed_form';
@@ -52,7 +53,7 @@ export function RecordAgreementScreen(p: RecordAgreementProps) {
   if (p.showText) {
     return (
       <main className="page">
-        <PageTitle testId="agree-read" docTitle={t('family.list.title')}>{t('consent.managed.title', { name })}</PageTitle>
+        <PageHead><PageTitle testId="agree-read" docTitle={t('family.list.title')}>{t('consent.managed.title', { name })}</PageTitle></PageHead>
         <div data-testid="agree-text">
           <p>{t('consent.managed.intro', { name })}</p><p>{t('consent.managed.keep', { name })}</p><p>{t('consent.managed.promise', { name })}</p>
           <p>{t('consent.managed.family', { name })}</p><p>{t('consent.managed.where', { name })}</p><p>{t('consent.managed.notDevice', { name })}</p>
@@ -65,7 +66,7 @@ export function RecordAgreementScreen(p: RecordAgreementProps) {
   }
   return (
     <main className="page">
-      <PageTitle testId="agree-title" docTitle={t('family.list.title')}>{t('family.agree.title', { name })}</PageTitle>
+      <PageHead><PageTitle testId="agree-title" docTitle={t('family.list.title')}>{t('family.agree.title', { name })}</PageTitle></PageHead>
       <button type="button" className="btn btn-outlined" data-testid="agree-read" onClick={p.onRead}>{t('consent.managed.title', { name })}</button>
       <label className="check-row" data-testid="agree-capacity">
         <input type="checkbox" checked={p.capacityTicked ?? false} onChange={(e) => p.onCapacity(e.target.checked)} />

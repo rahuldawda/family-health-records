@@ -21,6 +21,7 @@ import { LeaveRequestsScreen } from './LeaveRequestsScreen.tsx';
 import { LeaveScreen } from './LeaveScreen.tsx';
 import { NotAllowedNotice } from './NotAllowedNotice.tsx';
 import { PageTitle } from './Heading.tsx';
+import { PageHead } from './look/PageTop.tsx';
 import { PersonScreen } from './PersonScreen.tsx';
 import { WithdrawConsentDialog } from './WithdrawConsentDialog.tsx';
 import { OpenInvitesScreen } from './OpenInvitesScreen.tsx';
@@ -30,7 +31,7 @@ import { RemoveMemberDialog } from './RemoveMemberDialog.tsx';
 import { RecordAgreementScreen, type AgreeMethod } from './RecordAgreementScreen.tsx';
 import { RoleSheet, type ChangeableRole } from './RoleSheet.tsx';
 import { roleNameKey } from '@fhr/ui';
-import { navigate, pathOf, type RouteName } from './router.ts';
+import { hasInAppHistory, navigate, pathOf, type RouteName } from './router.ts';
 import { QrCode } from './QrCode.tsx';
 import { Snackbar } from './Snackbar.tsx';
 import { TransferOwnershipScreen } from './TransferOwnershipScreen.tsx';
@@ -281,7 +282,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
       // The server takes only the current text: this page is older, so it says so and offers the newer page (design contract STORY-110, 4).
       if (undoNotice.reason === 'old_text') return (
         <main className="page">
-          <PageTitle testId="update-needed-title">{t('consent.update.titleWeb')}</PageTitle>
+          <PageHead><PageTitle testId="update-needed-title">{t('consent.update.titleWeb')}</PageTitle></PageHead>
           <p role="alert" data-testid="undo-notice">{t('family.withdraw.undoLeft')}</p>
           <button type="button" className="btn btn-primary" data-testid="update-needed-get" onClick={() => location.reload()}>{t('consent.update.reload')}</button>
           <button type="button" className="btn btn-text" data-testid="undo-notice-back" onClick={() => { const id = undoNotice.id; setUndoNotice(null); toPerson(id); }}>{t('common.back')}</button>
@@ -289,7 +290,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
       );
       return (
         <main className="page">
-          <PageTitle testId="undo-notice-title" docTitle={t('family.list.title')}>{person.name}</PageTitle>
+          <PageHead><PageTitle testId="undo-notice-title" docTitle={t('family.list.title')}>{person.name}</PageTitle></PageHead>
           <p role="alert" data-testid="undo-notice">{undoNotice.reason === 'expired' ? t('family.withdraw.undoExpired', { name: person.name }) : undoNotice.reason === 'already' ? t('family.withdraw.undoAlready') : t('family.withdraw.cannot', { name: person.name })}</p>
           <button type="button" className="btn btn-primary" data-testid="undo-notice-back" autoFocus onClick={() => { const id = undoNotice.id; setUndoNotice(null); toPerson(id); }}>{t('common.back')}</button>
         </main>
@@ -520,7 +521,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
     return <OpenInvitesScreen invites={(invites ?? []).map((i) => ({ id: i.id, role: i.role, forName: i.forName, expiresOn: i.expiresOn, status: i.status }))} onAddPerson={() => navigate(pathOf('familyAdd'))} onBack={toList} linkLost={linkLost} online={online} onInvite={() => navigate(pathOf('familyInvite'))} />;
   }
   if (route === 'activity') {
-    return <ActivityScreen entries={activity.entries} status={activity.status} hasMore={activity.hasMore} onLoadMore={() => void loadActivity(f, true)} onRetry={() => void loadActivity(f, false)} onBack={toMore} />;
+    return <ActivityScreen entries={activity.entries} status={activity.status} hasMore={activity.hasMore} onLoadMore={() => void loadActivity(f, true)} onRetry={() => void loadActivity(f, false)} onBack={p.phone ? () => { if (hasInAppHistory()) history.back(); else navigate('/'); } : toMore} />; // on a phone it is opened from Home or Settings
   }
   const waitingChild = appr.id ? f.people.find((x) => x.id === appr.id) : undefined;
   const list = {

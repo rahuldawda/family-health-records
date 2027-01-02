@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ZOOM_STEPS } from '@fhr/core';
 import { PageTitle } from '../Heading.tsx';
+import { PageHead } from '../look/PageTop.tsx';
 import { SignButton } from '../SignButton.tsx';
 import { PageImage, type PageHighlight } from '../pages/PageImage.tsx';
 import { StatusChip } from '../RangeStatus.tsx';
@@ -70,7 +71,7 @@ export function ReportPage(p: ReportPageProps) {
   if (p.state.k === 'update') {
     return (
       <main className={`page report-page report-page--${p.look}`} data-testid="report-page">
-        <PageTitle testId="report-page-title" docTitle={title}>{title}</PageTitle>
+        <PageHead><PageTitle testId="report-page-title" docTitle={title}>{title}</PageTitle></PageHead>
         <DocumentUpdateApp onBack={p.onBack} look={p.look} />
         <DisclaimerFooter mode={p.look} />
       </main>
@@ -83,10 +84,9 @@ export function ReportPage(p: ReportPageProps) {
   const noPage = p.state.k === 'no_page';
   return (
     <main className={`page report-page report-page--${p.look}`} data-testid="report-page">
-      <button type="button" className="btn btn-text btn-back" data-testid="report-page-back" onClick={p.onBack}>{t('common.back')}</button>
-      {p.offlineBanner}
       {/* the tab title holds no test or person name (security plan R4.2) */}
-      <PageTitle testId="report-page-title" docTitle={title}>{title}</PageTitle>
+      <PageHead onBack={p.onBack} backTestId="report-page-back"><PageTitle testId="report-page-title" docTitle={title}>{title}</PageTitle></PageHead>
+      {p.offlineBanner}
       {p.report ? <p data-testid="report-page-report">{p.report.date ? t('reports.page.report', { type: p.report.typeWord, date: p.report.date, name: p.report.person }) : t('reports.page.reportUndated', { type: p.report.typeWord, name: p.report.person })}</p> : null}
       {onRowPage && box ? <p><span className="chip report-chip report-chip--row" data-testid="report-page-row">{t('reports.page.row', { test: p.row!.name })}</span></p> : null}
       {onRowPage && !box ? <p data-testid="report-page-nobox">{t('reports.page.nobox')}</p> : null}

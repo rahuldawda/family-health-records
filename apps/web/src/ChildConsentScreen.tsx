@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { PageTitle } from './Heading.tsx';
+import { PageHead } from './look/PageTop.tsx';
 
 export interface ChildConsentProps {
   childName: string;
@@ -36,7 +37,7 @@ export function ChildConsentScreen(p: ChildConsentProps) {
   const disabled = reason !== null || saving;
   return (
     <main className="page">
-      <PageTitle testId="child-title">{t('consent.parental.title')}</PageTitle>
+      <PageHead><PageTitle testId="child-title">{t('consent.parental.title')}</PageTitle></PageHead>
       <div data-testid="child-text">
         <p>{t('consent.parental.body', { name })}</p><p>{t('consent.parental.promise', { name })}</p>
         <p>{t('consent.parental.withdraw', { name })}</p><p>{t('consent.parental.grievance', { name })}</p>
