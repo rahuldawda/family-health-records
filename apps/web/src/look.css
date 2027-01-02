@@ -463,14 +463,19 @@ html:not([data-ui-mode='calm']) .page-head > .btn-back--words + h1 { flex-basis:
 html:not([data-ui-mode='calm']) .page-head > .look-button--text:last-child { margin-inline-end: calc(-1 * var(--space-3)); } /* its words end on the page's edge */
 @media (pointer: coarse) { html:not([data-ui-mode='calm']) .page-head > .btn-back:not(.btn-back--words) { width: 48px; min-height: 48px; margin-block: -4px; margin-inline-end: -8px; } }
 /* One line that says or opens something: `row` and `person-row` in Standard are drawn as `look-line-row` below. The words start at the page's edge and the arrow's point ends at it; the line itself reaches 12 further on both sides. */
-html:not([data-ui-mode='calm']) .rows, html[data-phone] :is(.page > a.row, .check-row, .radio-row) { max-width: calc(100% + 2 * var(--space-3)); } /* the whole line reaches 12 further */
+html:not([data-ui-mode='calm']) :is(.rows, .ec-people), html[data-phone] :is(.page > a.row, .check-row, .radio-row) { max-width: calc(100% + 2 * var(--space-3)); } /* the whole line reaches 12 further */
+html:not([data-ui-mode='calm']) .ec-people { margin: 0 calc(-1 * var(--space-3)); }
+html:not([data-ui-mode='calm']) .ec-people > li { margin: 0; }
+html:not([data-ui-mode='calm']) .ec-person-text { flex-direction: row; align-items: center; justify-content: space-between; gap: var(--space-3); color: var(--color-ink2); }
+html:not([data-ui-mode='calm']) .ec-person-name { color: var(--color-ink); font-size: inherit; }
+html:not([data-ui-mode='calm']) .ec-person-name + span { flex: none; }
 html:not([data-ui-mode='calm']) .rows { margin: var(--space-2) calc(-1 * var(--space-3)); padding: 0; border: 0; border-radius: 0; background: none; }
-html[data-compact] .rows:not(.trends-rows), html[data-compact] .page > a.row { max-width: calc(var(--max-line-length) + 2 * var(--space-3)); }
-html:not([data-ui-mode='calm']) :is(.row, .person-row) { box-sizing: border-box; display: flex; align-items: center; gap: var(--space-3); min-height: 3rem; padding: var(--space-2) var(--space-3); border: 0; border-radius: var(--radius-control); background: none; color: var(--color-ink); text-decoration: none; }
+html[data-compact] .ec-people.ec-people, html[data-compact] .rows:not(.trends-rows), html[data-compact] .page > a.row { max-width: calc(var(--max-line-length) + 2 * var(--space-3)); }
+html:not([data-ui-mode='calm']) :is(.row, .person-row, .ec-person) { box-sizing: border-box; display: flex; align-items: center; gap: var(--space-3); min-height: 3rem; padding: var(--space-2) var(--space-3); border: 0; border-radius: var(--radius-control); background: none; color: var(--color-ink); text-decoration: none; }
 html:not([data-ui-mode='calm']) .rows :is(li, button).person-row:is(li, button) { padding-inline: var(--space-3); } /* the arrow has a place of its own here */
 html:not([data-ui-mode='calm']) .page > a.row { margin-inline: calc(-1 * var(--space-3)); } /* a line that stands alone */
 html:not([data-ui-mode='calm']) li.person-row:not(:has(a, button)) { cursor: auto; }
-html:not([data-ui-mode='calm']) :is(a.row, button.row, button.person-row, li.person-row:has(> a)):hover { background: var(--color-hover); }
+html:not([data-ui-mode='calm']) :is(a.row, a.ec-person, button.row, button.person-row, li.person-row:has(> a)):hover { background: var(--color-hover); }
 html:not([data-ui-mode='calm']) :is(a.row, button.row, button.person-row, li.person-row:has(> a)):active { background: var(--color-pressed); }
 html:not([data-ui-mode='calm']) :is(.row, .held-chevron)::before, html:not([data-ui-mode='calm']) .held-chevron::after { content: none; } /* no letter as a sign */
 html:not([data-ui-mode='calm']) .person-row > :is(strong, span:not(.note)) { min-width: 0; overflow-wrap: break-word; }
@@ -619,7 +624,7 @@ html:not([data-ui-mode='calm']) [data-offline] .load-failed[data-kind='offline']
 .look-drop p { margin: 0; }
 .look-drop--over { background: var(--color-hover); border-style: solid; }
 .look-drop .look-drop__say { margin-block-end: var(--space-2); font: var(--look-title-weight) var(--look-title-size)/var(--look-title-line) var(--look-title-family); }
-.look-drop__notice { min-height: var(--look-body-line); color: var(--color-ink2); }
+.look-drop__notice { min-height: var(--look-text-line); color: var(--color-ink2); }
 
 /* Check before saving: the fields, and the file beside them */
 .look-check { display: grid; grid-template-columns: 25rem minmax(0, 32.5rem); column-gap: var(--space-8); align-items: start; }
@@ -635,8 +640,8 @@ html:not([data-ui-mode='calm']) [data-offline] .load-failed[data-kind='offline']
 .look-check .upload-text-button[data-testid='upload-cancel'] { margin-inline-start: calc(-1 * var(--space-3)); }
 .look-check .upload-suggested { justify-self: start; background: none; padding: 0; margin: 0; color: var(--color-ink3); font-weight: 400; font-size: var(--look-quiet-size); line-height: var(--look-quiet-line); }
 html[data-compact] .look-check .field { padding-inline: var(--space-4); }
-html[data-phone] .upload-page .date-set legend, .look-check .date-set legend { float: inline-start; margin: 0 var(--space-2) 0 0; padding: 0; line-height: var(--look-body-line); }
-.look-check .date-suggested { line-height: var(--look-body-line); }
+html[data-phone] .upload-page .date-set legend, .look-check .date-set legend { float: inline-start; margin: 0 var(--space-2) 0 0; padding: 0; line-height: var(--look-text-line); }
+.look-check .date-suggested { line-height: var(--look-text-line); }
 :is(html[data-phone] .upload-page, .look-check) :is(.date-hint, .date-row) { clear: both; }
 .look-check .upload-line { margin: var(--space-2) 0; color: var(--color-ink2); }
 html[data-compact] .upload-people { max-width: 35rem; margin-inline-start: calc(-1 * var(--space-3)); }
