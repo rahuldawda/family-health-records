@@ -188,10 +188,13 @@ describe('STORY-122 AC9 "invite only" (Android)', () => {
 });
 
 describe('STORY-122 AC10 the family pages', () => {
-  const family = (leaveRequests?: number) => screenText(<FamilyScreen role="owner" people={[{ id: 'a', name: 'Asha', age: 40, isYou: true, hasSignIn: true }]} leaveRequests={leaveRequests} onOpenPerson={noop} onApprove={noop} onAdd={noop} onInvite={noop} onRoles={noop} onRequests={noop} onLeave={noop} />);
+  const family = (leaveRequests?: number | 'unknown') => screenText(<FamilyScreen role="owner" people={[{ id: 'a', name: 'Asha', age: 40, isYou: true, hasSignIn: true }]} leaveRequests={leaveRequests} onOpenPerson={noop} onApprove={noop} onAdd={noop} onInvite={noop} onRoles={noop} onRequests={noop} onLeave={noop} />);
   it('STORY-122 AC10 "Leave requests" is there only when someone asked', () => {
     for (const none of [undefined, 0]) { expect(family(none)).not.toContain('Leave requests'); }
     expect(family(1)).toMatch(/Leave requests\W*1/);
+  });
+  it('STORY-122 AC10 when they could not be read the row is there without a number', () => {
+    expect(family('unknown')).toContain('Leave requests'); expect(family('unknown')).not.toMatch(/Leave requests\W*\d/);
   });
   const person = (relationship?: string) => screenText(<PersonScreen person={{ id: 'p', name: 'Nani', age: 74, relationship, hasLogin: false }} canWithdraw={false} canUndo={false} withdrawal={null} now="2027-01-01T00:00:00Z" onBack={noop} onWithdraw={noop} onUndo={noop} onRetry={noop} />);
   it('STORY-122 AC10 the relationship and the age are one line; not known, or "other": the age alone', () => {

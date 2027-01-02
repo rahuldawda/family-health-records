@@ -11,7 +11,8 @@ export interface FamilyScreenProps {
   role: FamilyRole;
   /** Exactly what the server returned. The screen never filters or adds (STORY-058). */
   people: FamilyPerson[];
-  leaveRequests?: number;
+  /** How many ask to leave; the row is there from 1 on. 'unknown': they could not be read. Then the row is there without a number, so the owner can look, and its page offers "Try again". */
+  leaveRequests?: number | 'unknown';
   /** The owner declined this person's last request to leave (STORY-068 AC7): said once on this page, until they ask again. */
   leaveDeclined?: boolean;
   online?: boolean;
@@ -62,7 +63,7 @@ export function FamilyScreen(p: FamilyScreenProps) {
         <ul className="rows">
           <li><button type="button" className="row row-button" data-testid="family-invite" aria-disabled={!online} onClick={act(p.onInvite)}>{t('family.list.invite')}<RowChevron /></button></li>
           <li><button type="button" className="row row-button" data-testid="family-roles" onClick={p.onRoles}>{t('family.list.roles')}<RowChevron /></button></li>
-          {p.leaveRequests ? <li><button type="button" className="row row-button" data-testid="family-requests" onClick={p.onRequests}>{t('family.list.leaveRequests.withCount', { n: p.leaveRequests })}<RowChevron /></button></li> : null}
+          {p.leaveRequests ? <li><button type="button" className="row row-button" data-testid="family-requests" onClick={p.onRequests}>{p.leaveRequests === 'unknown' ? t('family.list.leaveRequests.label') : t('family.list.leaveRequests.withCount', { n: p.leaveRequests })}<RowChevron /></button></li> : null}
         </ul>
       ) : null}
       {canAdd ? <button type="button" className="btn btn-primary" data-testid="family-add" aria-disabled={!online} onClick={act(p.onAdd)}>{t('family.list.add')}</button> : null}

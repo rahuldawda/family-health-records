@@ -11,7 +11,8 @@ export interface FamilyScreenProps {
   role: FamilyRole;
   /** Exactly what the server returned. The screen never filters or adds (STORY-058). */
   people: FamilyPerson[];
-  leaveRequests?: number;
+  /** How many ask to leave; the row is there from 1 on. 'unknown': they could not be read. Then the row is there without a number, so the owner can look, and its page offers "Try again". */
+  leaveRequests?: number | 'unknown';
   /** The owner declined this person's last request to leave (STORY-068 AC7): said once on this page, until they ask again. */
   leaveDeclined?: boolean;
   online?: boolean;
@@ -64,7 +65,7 @@ export function FamilyScreen(p: FamilyScreenProps) {
         <Group>
           <NavRow testID="family-invite" label={t('family.list.invite')} disabled={!online} onPress={needsOnline(p.onInvite)} />
           <NavRow testID="family-roles" label={t('family.list.roles')} onPress={p.onRoles} />
-          {p.leaveRequests ? <NavRow testID="family-requests" label={t('family.list.leaveRequests.withCount', { n: p.leaveRequests })} onPress={p.onRequests} /> : null}
+          {p.leaveRequests ? <NavRow testID="family-requests" label={p.leaveRequests === 'unknown' ? t('family.list.leaveRequests.label') : t('family.list.leaveRequests.withCount', { n: p.leaveRequests })} onPress={p.onRequests} /> : null}
         </Group>
       ) : null}
       {!owner ? <Button kind="text" testID="family-leave" label={t('family.list.leave.label')} onPress={p.onLeave} /> : null}

@@ -42,6 +42,7 @@
         "label": "Leave the family"
       },
       "leaveRequests": {
+        "label": "Leave requests",
         "withCount": "Leave requests {{n}}"
       }
     },
