@@ -15,7 +15,7 @@
 //  11  ASSERTION  STORY-084: the date of a row is the link to its report; of a deleted report it is plain text. The details of that value are opened from its row. The count "13 results" is no longer said.
 //  12  ASSERTION  STORY-015 (chart): a test with one result has no list; the second way to the page is the date beside the value.
 //  13  STEP       STORY-026 in Calm: the way back up to "Back" gets 30 s in place of 6.
-//  14  ASSERTION  STORY-114 (owner, viewer): a test with one result has no list. The second way to correct is the value itself, which opens the same details; the viewer's page has no "Correct" at its end nor at its top. (Not agreed yet.)
+//  14  ASSERTION  STORY-114 (owner, viewer): a test with one result has no list. The second way to correct is the value itself, which opens the same details; the viewer's page has no "Correct" at its end nor at its top. (Agreed, with the look beside "Add a test".)
 //  15  STEP       STORY-117: one report waits, so Home opens its page at once, with "1 value to check" in the title; "Check one at a time" leads to the value, and two times Back to Home. The word "Unverified" beside the newest value has
 //                 another id in the new chart; in Calm the old one.
 //
@@ -139,7 +139,7 @@ const PLAN = [
     { from: '# one test alone: its list stands under the chart (STORY-132)\n', until: find('disclaimer-footer'),
       to: `# one result has no list (STORY-132): its value and status stand above the chart\n${find('trend-latest-status-word')}${seen('trend-latest-status-word')}` },
     { from: `# Go where the button would be, both ways, before saying it is not there: an off-screen one must not pass. This also gives her role time to load.\n- scrollUntilVisible:\n    element:\n      id: trend-row-change-\${HDL_ID}\n`, until: '',
-      to: `# the whole page was passed on the way down to the footer; here and at its top there is no "Correct"\n- assertNotVisible: ".*Correct .*"\n${find('trend-latest')}- assertNotVisible: ".*Correct .*"\n` },
+      to: `# no "Correct" at the end of the page, beside "Add a test" (where a list and its buttons would be), and at the top\n- assertNotVisible: ".*Correct .*"\n${find('trend-add')}- assertNotVisible: ".*Correct .*"\n${find('trend-latest')}- assertNotVisible: ".*Correct .*"\n` },
   ]],
   ['e2e/mobile/STORY-015-source-link.yaml', [
     { from: '# one test alone: its list stands under the chart (STORY-132)\n', until: wait('report-page-back', 30000),
