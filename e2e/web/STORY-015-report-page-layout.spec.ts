@@ -7,8 +7,9 @@ import { db, requireEnv } from './support/app.ts';
 import { signInAs } from './support/family.ts';
 import { T, docOf, idOf, seedReviewWorld } from './support/review.ts';
 import { expectTabState, openDetails, openTest, openTrends } from './support/trends.ts';
+import { pageAnswered } from './support/viewport.ts';
 
-const bigText = (page: Page) => page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+const bigText = (page: Page) => page.evaluate(() => { document.documentElement.style.fontSize = '200%'; }).then(() => pageAnswered(page));
 const shot = async (page: Page, name: string): Promise<void> => { if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/first-${name}.png` }); };
 /** Whether the framed row is wholly inside the window and above a tab bar at the bottom. `over` is true for the page over a chart, which covers the bar. */
 const rowSeen = (page: Page, over: boolean): Promise<boolean> => page.evaluate((covered) => {

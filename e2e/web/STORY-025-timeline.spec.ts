@@ -7,6 +7,7 @@ import { db, expectNoAxeViolations, requireEnv } from './support/app.ts';
 import { VIEWPORTS, expectNoHorizontalOverflow, must, seedFamily, signInAs, type Family } from './support/family.ts';
 import { chooseLookSql } from './support/look.ts';
 import { groupOrder, openReports, reportId, reportSql, rowOrder, seedMany, seedYears, settled, watchApi, yearsSeed } from './support/reports.ts';
+import { resize } from './support/viewport.ts';
 
 let fam: Family;
 test.beforeEach(async () => { requireEnv(); fam = await seedFamily(db(), ['caregiver', 'member', 'viewer']); });
@@ -146,12 +147,12 @@ test.describe('STORY-025 timeline (web)', () => {
   test('STORY-025 AC-5 at 768 and up the years are links and the list is a table; at 360 and at 200 percent it is stacked rows', async ({ page }) => {
     await seedYears(db(), fam.owner);
     await signInAs(page, 'owner');
-    await page.setViewportSize({ width: 1280, height: 800 });
+    await resize(page, { width: 1280, height: 800 });
     await openReports(page);
     await expect(page.getByTestId('reports-years')).toBeVisible();
     await expect(page.getByTestId('reports-go-year')).toHaveCount(0);
     await expect(page.locator('table').first()).toBeVisible();
-    await page.setViewportSize({ width: 360, height: 740 });
+    await resize(page, { width: 360, height: 740 });
     await expect(page.getByTestId('reports-go-year')).toBeVisible();
     await expect(page.getByTestId('reports-years')).toHaveCount(0);
   });

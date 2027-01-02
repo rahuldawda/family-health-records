@@ -8,6 +8,7 @@ import { signInAs } from './support/family.ts';
 import { chooseLookSql } from './support/look.ts';
 import { openTest, pointLocs, seedTrendsWorld } from './support/trends.ts';
 import { seedReviewWorld } from './support/review.ts';
+import { pageAnswered } from './support/viewport.ts';
 
 test.beforeEach(async () => { requireEnv(); });
 
@@ -59,7 +60,7 @@ const split = (page: Page, sel: string) => page.evaluate((s) => {
   }
   return [...new Set(out)];
 }, sel);
-const large = (page: Page) => page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+const large = (page: Page) => page.evaluate(() => { document.documentElement.style.fontSize = '200%'; }).then(() => pageAnswered(page));
 const go = (page: Page, path: string) => page.evaluate((p) => { history.pushState(null, '', p); dispatchEvent(new PopStateEvent('popstate')); }, path);
 /** One line per place measured, printed for the report. */
 const whole = async (page: Page, sel: string, place: string) => {

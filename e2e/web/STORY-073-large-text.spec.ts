@@ -3,6 +3,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { db, requireEnv } from './support/app.ts';
 import { must, seedFamily, signInAs, type Family } from './support/family.ts';
+import { pageAnswered } from './support/viewport.ts';
 
 let fam: Family;
 test.beforeEach(async () => { requireEnv(); fam = await seedFamily(db(), ['member']); });
@@ -14,7 +15,7 @@ async function calmAs(page: Page, width: number, height: number, rootPercent = 1
       then update public.accounts set ui_mode_chosen_at = now() where id = '${must(fam, 'member').userId}'; end if; end $$;`);
   await signInAs(page, 'member');
   await expect(page.getByTestId('calm-tab-home')).toBeVisible();
-  await page.evaluate((pct) => { document.documentElement.style.fontSize = `${pct}%`; }, rootPercent);
+  await page.evaluate((pct) => { document.documentElement.style.fontSize = `${pct}%`; }, rootPercent); await pageAnswered(page);
 }
 
 type Mode = 'bar' | 'rail' | 'rows';
@@ -88,7 +89,7 @@ test.describe('STORY-073 AC3 large text (web)', () => {
       return bar - last;
     });
     expect(gap).toBeGreaterThanOrEqual(0);
-    await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+    await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; }); await pageAnswered(page);
     expect(await modeOf(page)).toBe('rows');
     expect(await page.locator('nav').evaluate((n) => getComputedStyle(n).position)).not.toBe('fixed');
   });

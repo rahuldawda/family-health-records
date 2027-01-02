@@ -5,6 +5,7 @@ import { db, requireEnv } from './support/app.ts';
 import { OLD_DOB, addManagedAdult, seedFamily, signInAs, type Family } from './support/family.ts';
 import { chooseLookSql } from './support/look.ts';
 import { openSheet } from './support/person.ts';
+import { pageAnswered, resize } from './support/viewport.ts';
 
 const SIZES = [
   { name: '1280x720', width: 1280, height: 720 },
@@ -39,7 +40,7 @@ for (const look of ['standard', 'calm'] as const) {
     await page.setViewportSize(SIZES[0]);
     await signInAs(page, 'owner');
     for (const size of SIZES) {
-      await page.setViewportSize(size);
+      await resize(page, size);
       await openSheet(page);
       await expect(page.locator('[data-testid^="whose-row-"]')).toHaveCount(15);
       expect.soft(await atTheEnd(page), `${size.name}, scrolled to the end`).toEqual({ sheetBelow: 0, rowBelow: 0, rowHit: true });
@@ -65,9 +66,9 @@ for (const look of ['standard', 'calm'] as const) {
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('whose-sheet')).toHaveCount(0);
     // the window gets shorter while the sheet is open
-    await page.setViewportSize(SIZES[0]);
+    await resize(page, SIZES[0]);
     await openSheet(page);
-    await page.setViewportSize({ width: 1280, height: 500 });
+    await resize(page, { width: 1280, height: 500 });
     expect.soft(await atTheEnd(page), 'window made shorter while open').toEqual({ sheetBelow: 0, rowBelow: 0, rowHit: true });
   });
 
@@ -90,7 +91,7 @@ for (const look of ['standard', 'calm'] as const) {
       await db().exec(chooseLookSql(fam.owner.userId, look));
       await page.setViewportSize({ width: 320, height: 568 });
       await signInAs(page, 'owner');
-      await page.evaluate((t) => { document.documentElement.style.fontSize = `${t}%`; }, text);
+      await page.evaluate((t) => { document.documentElement.style.fontSize = `${t}%`; }, text); await pageAnswered(page);
       await openSheet(page);
       await page.getByTestId('whose-sheet').evaluate((d) => { d.scrollTop = d.scrollHeight; });
       await expect(page.getByTestId('whose-title')).toBeInViewport({ ratio: 0.99 });

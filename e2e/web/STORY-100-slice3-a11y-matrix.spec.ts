@@ -14,6 +14,7 @@ import {
   CHILD_DOB, LOCALES, OLD_DOB, VIEWPORTS, addChild, addManagedAdult, beginSignIn, confirmAdultSql, expectNoHorizontalOverflow, expectNoPlainEnglish, must, newSessionAs, openFamily, openMore,
   seedActivity, seedFamily, signInAs, typeDate, typed, unconfirmSql, type Family,
 } from './support/family.ts';
+import { resize } from './support/viewport.ts';
 
 let fam: Family;
 const NAMES = ['Olive', 'Owner', 'Sita', 'Sister', 'Bhanu', 'Brother', 'Sam', 'Stranger', 'Zed', 'Elder', 'Waiting', 'Kid', 'Ravi', 'Relative', 'Kiran'];
@@ -75,7 +76,7 @@ for (const locale of LOCALES) {
         await openFamily(page);
         await check(page, locale, 'FS-2 viewer');
         const owner = await newSessionAs(browser, baseURL, 'owner');
-        await owner.setViewportSize({ width: vp.width, height: vp.height });
+        await resize(owner, { width: vp.width, height: vp.height });
         await openFamily(owner);
         await check(owner, locale, 'FS-2 owner');
         await owner.context().close();

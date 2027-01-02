@@ -4,8 +4,9 @@ import { expect, test, type Page } from '@playwright/test';
 import { db, requireEnv } from './support/app.ts';
 import { signInAs } from './support/family.ts';
 import { T, checkReady, listReady, openList, queueOrder, seedReviewWorld, start } from './support/review.ts';
+import { pageAnswered } from './support/viewport.ts';
 
-const bigText = (page: Page) => page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+const bigText = (page: Page) => page.evaluate(() => { document.documentElement.style.fontSize = '200%'; }).then(() => pageAnswered(page));
 /** How much of the element's height is inside the window, 0 to 100. */
 const shown = (page: Page, id: string): Promise<number> => T(page, id).evaluate((e) => {
   const r = e.getBoundingClientRect();

@@ -29,8 +29,8 @@ export function CalmTab(p: { /** The Reports tab's list (S5-B9); set with the si
           <button type="button" className="btn btn-primary" data-testid="calm-retry" onClick={p.onRetry}>{t('common.tryAgain')}</button>
         </div>
       ) : null}
-      {/* Offline with nothing loaded (the web keeps no copy): what every other page says then. Whether anything is saved is not known, so nothing is said about it. */}
-      {p.status === 'offline' ? <LoadFailed offline calm="filled" words={t('family.needsConnection')} testId="calm-offline" retryTestId="calm-retry" onRetry={p.onRetry} /> : null}
+      {/* Offline with nothing loaded (the web keeps no copy): that it needs a connection. Whether anything is saved is not known, so nothing is said about it. No Try again while there is no connection (S5-B8, STORY-072), as in the Android app: it comes with the connection, when the state is `error`. */}
+      {p.status === 'offline' ? <LoadFailed offline words={t('family.needsConnection')} testId="calm-offline" /> : null}
     </>
   );
   const nothing = p.status === 'empty' && !p.personState && !summaryHere && !(p.tab === 'reports' && p.reports) ? (

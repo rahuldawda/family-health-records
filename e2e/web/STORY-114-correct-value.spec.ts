@@ -5,6 +5,7 @@ import { db, requireEnv } from './support/app.ts';
 import { signInAs } from './support/family.ts';
 import { chooseLookSql } from './support/look.ts';
 import { T, expectNoAxe, expectTabState, mainPoints, openDetails, openTest, openTrends, pageOverflowsX, point, seedTrendsWorld, storageDump, watchTraffic, type World } from './support/trends.ts';
+import { pageAnswered, resize } from './support/viewport.ts';
 
 let w: World;
 test.beforeEach(async () => { requireEnv(); w = await seedTrendsWorld(db()); });
@@ -67,8 +68,8 @@ test('STORY-114 AC1, AC12 from "Show as list" by keyboard, Calm, 320 px at 200% 
   await page.emulateMedia({ colorScheme: 'dark' });
   await openChart(page);
   await T(page, 'trend-list-toggle-1').click();
-  await page.setViewportSize({ width: 320, height: 640 });
-  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  await resize(page, { width: 320, height: 640 });
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; }); await pageAnswered(page);
   const p = latest();
   const button = T(page, `trend-row-change-${p.id}`);
   await button.focus();
@@ -173,9 +174,9 @@ for (const look of ['standard', 'calm'] as const) for (const [width, height] of 
   test(`STORY-114 AC7, AC9 after "Save" what happened is on screen (${look}, ${width} by ${height}, ${big ? '200%' : '100%'} text) (web)`, async ({ page }) => {
     test.setTimeout(90_000);
     if (look === 'calm') await db().exec(chooseLookSql(w.mainUserId, 'calm'));
-    await page.setViewportSize({ width, height });
+    await resize(page, { width, height });
     await openChart(page);
-    if (big) await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+    if (big) await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; }); await pageAnswered(page);
     const p = latest();
     await T(page, 'trend-list-toggle-1').click();
     await T(page, `trend-row-change-${p.id}`).click();
@@ -242,9 +243,9 @@ test('STORY-114 AC9 the report picture arrives after the message: the message is
 
 test('STORY-114 AC4 after a conflict, "Next" with an empty value shows what is wrong now, also at 200% text; the reasons keep their words whole at 320 px in Calm (web)', async ({ page }) => {
   await db().exec(chooseLookSql(w.mainUserId, 'calm'));
-  await page.setViewportSize({ width: 320, height: 568 });
+  await resize(page, { width: 320, height: 568 });
   await openChart(page);
-  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; }); await pageAnswered(page);
   const p = latest();
   await T(page, 'trend-list-toggle-1').click();
   await T(page, `trend-row-change-${p.id}`).click();

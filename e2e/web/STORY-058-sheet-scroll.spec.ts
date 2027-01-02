@@ -5,6 +5,7 @@ import { db, requireEnv } from './support/app.ts';
 import { OLD_DOB, addManagedAdult, seedFamily, signInAs, type Family } from './support/family.ts';
 import { chooseLookSql } from './support/look.ts';
 import { openSheet } from './support/person.ts';
+import { pageAnswered } from './support/viewport.ts';
 
 let fam: Family;
 test.beforeEach(async () => {
@@ -60,7 +61,7 @@ for (const answer of ['as the browser says', 'no, for programmatic focus (as ass
     }
     await page.setViewportSize({ width: 320, height: 568 });
     await signInAs(page, 'owner');
-    await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+    await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; }); await pageAnswered(page);
     await openSheet(page);
     await lastRow(page).focus();
     await hold(page);
@@ -77,7 +78,7 @@ for (const answer of ['as the browser says', 'no, for programmatic focus (as ass
 test('STORY-058 at 320 px and 200% text a row reached with Shift+Tab is clear of the head (web)', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await signInAs(page, 'owner');
-  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; }); await pageAnswered(page);
   await openSheet(page);
   await lastRow(page).focus();
   for (let i = 0; i < 14; i++) {

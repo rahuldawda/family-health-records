@@ -1,4 +1,4 @@
-# THROWAWAY (branch try/webkit-two, never merged): one job, started by hand, for two failures seen only in WebKit.
+# THROWAWAY (branch try/webkit-two, never merged): one job, started by hand, for failures seen in one browser only.
 name: ci
 
 on:
@@ -209,6 +209,6 @@ jobs:
           path: ~/fhr-apt-debs
           key: ${{ steps.debkey.outputs.key }}
       - run: bash scripts/ci/timing.sh mark "playwright install"
-      - name: The two places, many times, in WebKit
+      - name: The place that failed, many times
         timeout-minutes: 55
         run: bash scripts/ci/try-webkit.sh

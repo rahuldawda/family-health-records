@@ -2,6 +2,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { db, expectNoAxeViolations, installStandIn, inviteUrl, requireEnv, setIdentity } from './support/app.ts';
 import { WHO, expectNoHorizontalOverflow, newInviteFor, seedFamily, signInAs, type Family } from './support/family.ts';
+import { pageAnswered, resize } from './support/viewport.ts';
 
 let fam: Family;
 test.beforeEach(async () => { requireEnv(); fam = await seedFamily(db(), ['member']); });
@@ -94,15 +95,15 @@ for (const look of LOOKS) {
       await last.focus(); await expect(last, 'the keyboard never lands on a row out of sight').toBeInViewport();
       await last.scrollIntoViewIfNeeded(); await expect(last).toBeInViewport({ ratio: 1 });
       for (const id of ['sidebar-toggle', 'account-open']) await expect(T(page, id), 'it stays while the rows scroll').toBeInViewport({ ratio: 1 });
-      await page.setViewportSize({ width: 1280, height: 800 });
-      await page.evaluate(() => { document.documentElement.style.fontSize = '130%'; });
+      await resize(page, { width: 1280, height: 800 });
+      await page.evaluate(() => { document.documentElement.style.fontSize = '130%'; }); await pageAnswered(page);
       await expectNoHorizontalOverflow(page, `${look} at 130% text`);
     });
 
     test(`STORY-121 AC6 ${look}: on a phone there is the bar at the bottom and nothing else of the sidebar, also after icons were chosen`, async ({ page }) => {
       await open(page, look);
       await T(page, 'sidebar-toggle').click();
-      await page.setViewportSize({ width: 412, height: 800 });
+      await resize(page, { width: 412, height: 800 });
       await expect(T(page, 'sidebar-toggle')).toHaveCount(0);
       await expect(T(page, 'account-open')).toHaveCount(0);
       const bar = (await page.locator('.appnav, .calm-tabs').boundingBox())!;
