@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { LoadFailed, Notice } from '../look/Notice.tsx';
 import { contactName, valuesParts, type ReportScreenData, type ValuesPartKey } from '@fhr/core';
 import { formatDate } from '@fhr/i18n';
 import { REPORT_TYPE_WORD_KEY } from '@fhr/ui';
@@ -73,8 +74,8 @@ function PhoneReport(p: ReportScreenProps) {
     return (
       <main className="page report-screen">
         {back}
-        {status === 'error' ? <div role="alert" data-testid="report-error"><p>{t('common.loadFailed')}</p></div> : <div role="status" data-testid="report-offline"><p><strong>{t('family.needsConnection')}</strong></p></div>}
-        <button type="button" className="btn btn-primary" data-testid="report-retry" onClick={p.onRetry}>{t('common.tryAgain')}</button>
+        {status === 'error' ? <LoadFailed calm="filled" testId="report-error" retryTestId="report-retry" onRetry={p.onRetry} />
+          : <LoadFailed offline calm="filled" words={<strong>{t('family.needsConnection')}</strong>} testId="report-offline" retryTestId="report-retry" onRetry={p.onRetry} />}
       </main>
     );
   }
@@ -163,12 +164,8 @@ function LaptopReport(p: ReportScreenProps) {
         <PageTop {...top} heading={<PageTitle testId="report-title" docTitle={t('reports.title')} className="look-top__title">{t('reports.title')}</PageTitle>} />
         <main className="look-page">
           {status === 'loading' ? <p role="status" data-testid="report-loading">{t('reports.report.loading')}</p> : (
-            <div className="look-center">
-              {status === 'gone' ? <p className="look-state" role="alert" data-testid="report-gone">{t('reports.report.gone')}</p>
-                : status === 'error' ? <p className="look-state look-state--error" role="alert" data-testid="report-error"><Icon name="circle-alert" />{t('common.loadFailed')}</p>
-                  : <p className="look-state" role="status" data-testid="report-offline"><Icon name="wifi-off" />{t('family.needsConnection')}</p>}
-              {status === 'gone' ? null : <button type="button" className="look-button look-button--line" data-testid="report-retry" onClick={p.onRetry}>{t('common.tryAgain')}</button>}
-            </div>
+            status === 'gone' ? <p className="look-state" role="alert" data-testid="report-gone">{t('reports.report.gone')}</p>
+              : <LoadFailed offline={status === 'offline'} words={status === 'offline' ? t('family.needsConnection') : undefined} testId={status === 'offline' ? 'report-offline' : 'report-error'} retryTestId="report-retry" onRetry={p.onRetry} />
           )}
         </main>
       </>
@@ -212,11 +209,11 @@ function LaptopReport(p: ReportScreenProps) {
       </More>
     </>
   );
-  const notice = r.inTrash ? <p className="look-notice" data-testid="report-in-trash">{t('reports.report.inTrash', { count: r.inTrash.daysLeft })}</p>
-    : !online ? <p className="look-notice" id="report-open-offline" role="status" data-testid="report-open-offline"><Icon name="wifi-off" />{t('family.needsConnection')}</p>
-    : status === 'openStarted' ? <p className="look-notice" role="status"><span><span data-testid="report-open-started">{t('export.doneWhere')}</span>{SP}<span data-testid="report-open-copy">{t('reports.report.copyNote')}</span></span></p>
-      : online && status === 'openError' ? <p className="look-notice look-state--error" role="alert" data-testid="report-open-error"><Icon name="circle-alert" />{t('reports.report.getFailedWeb')}</p>
-        : online && status === 'openLimit' ? <p className="look-notice look-state--error" role="alert" data-testid="report-open-limit"><Icon name="circle-alert" />{t('reports.report.openLimit')}</p> : null;
+  const notice = r.inTrash ? <Notice testId="report-in-trash">{t('reports.report.inTrash', { count: r.inTrash.daysLeft })}</Notice>
+    : !online ? <Notice kind="offline" id="report-open-offline" live="status" testId="report-open-offline">{t('family.needsConnection')}</Notice>
+    : status === 'openStarted' ? <Notice live="status"><span data-testid="report-open-started">{t('export.doneWhere')}</span>{SP}<span data-testid="report-open-copy">{t('reports.report.copyNote')}</span></Notice>
+      : online && status === 'openError' ? <Notice kind="failed" live="alert" testId="report-open-error">{t('reports.report.getFailedWeb')}</Notice>
+        : online && status === 'openLimit' ? <Notice kind="failed" live="alert" testId="report-open-limit">{t('reports.report.openLimit')}</Notice> : null;
   const line = <p className="look-none" data-testid="report-values-none">{lineText}</p>;
   return (
     <>

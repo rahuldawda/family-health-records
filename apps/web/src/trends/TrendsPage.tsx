@@ -4,6 +4,7 @@ import { TRENDS_FOREIGN_ROW_CODE, choosablePeople, createTrends, log, showPerson
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
 import { PageTitle } from '../Heading.tsx';
 import { Disclaimer } from '../look/Disclaimer.tsx';
+import { LoadFailed } from '../look/Notice.tsx';
 import { PageTop } from '../look/PageTop.tsx';
 import { PersonBar, PersonLoadState } from '../person/PersonBar.tsx';
 import { useOptionalPersonChoice } from '../person/usePersonChoice.ts';
@@ -208,10 +209,10 @@ export function TrendsPage(p: TrendsPageProps) {
     if (listStatus === 'loading' || countsPending) return <><p role="status" data-testid="trends-loading">{t('trends.loading')}</p>{calm ? null : <LoadingRows list />}</>;
     if (listStatus === 'error' || listStatus === 'offline') {
       return (
-        <div>
-          <p data-testid={listStatus === 'offline' ? 'trends-offline' : 'trends-error'} role={listStatus === 'offline' ? undefined : 'alert'}>{listStatus === 'offline' ? t('trends.offline') : t('common.loadFailed')}</p>
-          <button type="button" className="btn btn-primary" data-testid="trends-retry" onClick={retry}>{t('common.tryAgain')}</button>
-        </div>
+        <LoadFailed
+          offline={listStatus === 'offline'} words={listStatus === 'offline' ? t('trends.offline') : undefined} live={listStatus === 'offline' ? null : 'alert'} wordsTestId={listStatus === 'offline' ? 'trends-offline' : 'trends-error'}
+          retryTestId="trends-retry" onRetry={retry} calm="filled"
+        />
       );
     }
     if (!data) return null;

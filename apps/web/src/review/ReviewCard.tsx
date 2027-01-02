@@ -5,7 +5,7 @@ import { useSteady } from '../home/steady.ts';
 import { Icon } from '../look/Icon.tsx';
 import { useOptionalPersonChoice } from '../person/usePersonChoice.ts';
 import { reviewApi } from './api.ts';
-import { setCardShown, useWaitingPanel } from './card-shown.ts';
+import { setCardShown, useResultsFailed, useWaitingPanel } from './card-shown.ts';
 import { cacheCounts, cachedCounts, mayAnswer, openValuesToCheck, useReviewAccess } from './access.ts';
 
 /** What was read, and for whom: it is only ever shown under that person. */
@@ -59,12 +59,17 @@ export function ReviewCard(p: { look: 'standard' | 'calm'; /** One text button i
   useEffect(() => { if (answeredFor) onAnswered?.(answeredFor); }, [answeredFor, onAnswered]);
   // the summary's waiting panel says the same and has its own "Check them"
   const panelShown = useWaitingPanel(personId);
+  // the results came after they had failed: the count, which was silent, is asked for again
+  const resultsFailed = useResultsFailed(personId);
+  const [hadFailed, setHadFailed] = useState(resultsFailed);
+  if (hadFailed !== resultsFailed) { setHadFailed(resultsFailed); if (!resultsFailed) setAgain((n) => n + 1); }
   const due = !personId || !answers || panelShown || !counts ? NOTHING : 'failed' in counts ? FAILED : counts.waiting >= 1 && counts.checked >= 1 ? counts.waiting : NOTHING;
   // it arrives above other buttons: while a press lasts what is drawn stays, for the same person and only while they may still answer
   const [drawnFor, drawn] = parse(useSteady(`${personId ?? ''}|${due}`, (d, n) => countCardMayWait(d, n, answers)));
   const showsFor = drawn > 0 ? drawnFor : null;
   useEffect(() => { setCardShown(showsFor); return () => setCardShown(null); }, [showsFor]);
   if (!personId || drawnFor !== personId || drawn === NOTHING) return null;
+  if (p.line && drawn === FAILED && resultsFailed) return null;
   const tryAgain = () => { if (!busy) { setRetrying(personId); setAgain((n) => n + 1); } };
   if (p.line) {
     return drawn === FAILED

@@ -3,12 +3,12 @@
 html[data-phone] body { --phone-side: var(--space-5); --control-button: 48px; --control-button-quiet: 48px; } /* on the body, because tokens-css.ts sets the usual ones on <html> itself */
 @media (max-width: 24.36rem) { html[data-phone] body { --phone-side: var(--space-4); } }
 html[data-phone] :is(.look-top, .look-page) { padding-inline: var(--phone-side); max-width: 44rem; }
-html[data-phone] .look-top { min-height: 48px; padding-block-start: var(--space-3); }
+html[data-phone] .look-top { min-height: calc(48px + var(--space-3)); padding-block-start: var(--space-3); }
 html[data-phone] .look-page { min-height: 0; padding-block: var(--space-4) var(--space-5); }
 html[data-phone] .look-top__title--large { font-size: var(--look-title-phone-size); line-height: var(--look-title-phone-line); }
 @media (max-width: 24.36rem) { html[data-phone] .look-top__title--large { font-size: var(--look-title-phone-narrow-size); line-height: var(--look-title-phone-narrow-line); } }
 html[data-phone] :is(.look-title--button, .look-title--space) { min-height: 48px; }
-html[data-phone] .look-back { width: 48px; height: 48px; margin-inline-start: -14px; }
+html[data-phone] .look-back { width: 48px; height: 48px; margin-block: 0; margin-inline-end: -8px; } /* the title stands 40 from the edge, as on a laptop */
 html[data-phone] .look-more__button { margin-inline-start: 0; } /* beside "Download", not on it */
 html[data-phone] .look-top:not(:has(> .look-top__title--large)) > .look-top__note { flex: 1 1 100%; max-width: none; margin: 0; } /* a line of its own under the title */
 /* whose page it is, and what the title's line has no room for, under the title */
@@ -139,10 +139,11 @@ html[data-phone] .appnav-item[aria-current='page'] .appnav-icon { background: no
 html[data-phone] .appnav-item[aria-current='page'] .look-icon { stroke-width: 2; }
 
 /* The pages with their own markup */
-html[data-phone] :is(.page, .review) { padding-inline: var(--phone-side); }
-html[data-phone] .btn.btn-back:has(+ h1) { float: inline-start; display: grid; place-items: center; width: 48px; min-height: 48px; margin: -6px var(--space-1) -6px -14px; padding: 0; position: relative; overflow: hidden; color: var(--color-ink); text-indent: -99rem; white-space: nowrap; }
-html[data-phone] .btn.btn-back:has(+ h1)::before { content: '' / ''; position: absolute; inset: 0; margin: auto; width: 20px; height: 20px; background: currentColor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m12 19-7-7 7-7M19 12H5'/%3E%3C/svg%3E") center / contain no-repeat; }
-html[data-phone] .btn-back + h1 { display: flow-root; padding-block: 3px; }
-html[data-phone] .btn-back + h1 + * { clear: inline-start; }
+html[data-phone] :is(.page, .review) { padding: var(--space-3) var(--phone-side) var(--space-5); } /* as .look-top and .look-page */
+html[data-phone] .page-head { min-height: 48px; margin: 0 0 var(--space-4); }
+html[data-phone] .page-head > :is(h1, [role='alert']) { padding-block: calc((48px - var(--look-title-line)) / 2); }
+html[data-phone] .page-head > .btn-back:not(.btn-back--words) { width: 48px; min-height: 48px; margin-block: 0; margin-inline-end: -8px; }
+html[data-phone] .nav-content > .banner { margin: var(--space-3) var(--phone-side) 0; }
+html[data-phone] .page-head > .btn-back--words { min-height: 48px; }
 html[data-phone] .rows .person-row { min-height: 3.5rem; padding-inline: var(--space-3); border: 0; }
 html[data-phone] .activity-link { display: inline-flex; align-items: center; min-height: 48px; }

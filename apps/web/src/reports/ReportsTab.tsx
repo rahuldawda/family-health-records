@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { LoadFailed } from '../look/Notice.tsx';
 import { choosablePeople, everyonePeople, mayAnswerFor, stateFor, UNDATED, type ChoicePerson, type FamilyApi, type PersonChoiceController, type ReportsListController, type RoleWord } from '@fhr/core';
 import { PersonBar, PersonLoadState } from '../person/PersonBar.tsx';
 import { usePersonChoice } from '../person/usePersonChoice.ts';
@@ -125,17 +126,11 @@ export function ReportsContent(p: ReportsContentProps) {
     );
   } else if (st.status === 'error') {
     body = (
-      <div role="alert" data-testid="reports-error">
-        <p>{t('common.loadFailed')}</p>
-        <button type="button" className="btn btn-primary" data-testid="reports-retry" onClick={() => void list.retry()}>{t('common.tryAgain')}</button>
-      </div>
+      <LoadFailed calm="filled" testId="reports-error" retryTestId="reports-retry" onRetry={() => void list.retry()} />
     );
   } else if (st.status === 'offline') {
     body = (
-      <div role="status" data-testid="reports-offline">
-        <p><strong>{t('family.needsConnection')}</strong></p>
-        <button type="button" className="btn btn-primary" data-testid="reports-retry" onClick={() => void list.retry()}>{t('common.tryAgain')}</button>
-      </div>
+      <LoadFailed offline calm="filled" words={<strong>{t('family.needsConnection')}</strong>} testId="reports-offline" retryTestId="reports-retry" onRetry={() => void list.retry()} />
     );
   } else {
     const c = st.count;
@@ -181,16 +176,10 @@ export function ReportsContent(p: ReportsContentProps) {
         )}
         {st.older === 'loading' ? <p role="status" data-testid="reports-older-loading">{t('reports.olderLoading')}</p> : null}
         {st.older === 'error' ? (
-          <div role="alert" data-testid="reports-older-error">
-            <p>{t('common.loadFailed')}</p>
-            <button type="button" className="btn btn-primary" data-testid="reports-older-retry" onClick={() => void list.retry()}>{t('common.tryAgain')}</button>
-          </div>
+          <LoadFailed calm="filled" testId="reports-older-error" retryTestId="reports-older-retry" onRetry={() => void list.retry()} />
         ) : null}
         {st.older === 'offline' ? (
-          <div role="status" data-testid="reports-older-offline">
-            <p><strong>{t('family.needsConnection')}</strong></p>
-            <button type="button" className="btn btn-primary" data-testid="reports-older-retry" onClick={() => void list.retry()}>{t('common.tryAgain')}</button>
-          </div>
+          <LoadFailed offline calm="filled" words={<strong>{t('family.needsConnection')}</strong>} testId="reports-older-offline" retryTestId="reports-older-retry" onRetry={() => void list.retry()} />
         ) : null}
         {st.hasMore && st.older === 'idle' ? <button type="button" className="btn btn-outlined reports-older" data-testid="reports-older" onClick={() => void list.showOlder()}>{c && c.kind !== 'all' ? t('reports.showOlderCount', { count: c.older }) : t('reports.showOlder')}</button> : null}
         {sheet ? <YearSheet years={st.years} current={current} onPick={choose} onClose={() => setSheet(false)} /> : null}

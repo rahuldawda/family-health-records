@@ -3,6 +3,7 @@
 // No decisions of its own: roles, age rules, reasons and messages are core's and the screens'.
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { loadFailed, Notice } from './look/Notice.tsx';
 import {
   CONSENT_VERSIONS, accountIdFromToken, approvalInitial, approvalReducer, buildFamily, loadActivityPage, buildLeave, consentKindForNewProfile, todayInIndia,
   type ActivityEntryView, personPage, isDenied, undoFailureReason, noteUndone, noteWithdrawn, withdrawnAfterRead, writeOutcome, type FamilyApi, type FamilyView, type LeaveView, type OpenInviteRow, type WithdrawalPreview, type WithdrawnProfile,
@@ -21,6 +22,7 @@ import { LeaveRequestsScreen } from './LeaveRequestsScreen.tsx';
 import { LeaveScreen } from './LeaveScreen.tsx';
 import { NotAllowedNotice } from './NotAllowedNotice.tsx';
 import { PageTitle } from './Heading.tsx';
+import { PageHead, PageTop } from './look/PageTop.tsx';
 import { PersonScreen } from './PersonScreen.tsx';
 import { WithdrawConsentDialog } from './WithdrawConsentDialog.tsx';
 import { OpenInvitesScreen } from './OpenInvitesScreen.tsx';
@@ -30,7 +32,7 @@ import { RemoveMemberDialog } from './RemoveMemberDialog.tsx';
 import { RecordAgreementScreen, type AgreeMethod } from './RecordAgreementScreen.tsx';
 import { RoleSheet, type ChangeableRole } from './RoleSheet.tsx';
 import { roleNameKey } from '@fhr/ui';
-import { navigate, pathOf, type RouteName } from './router.ts';
+import { hasInAppHistory, navigate, pathOf, type RouteName } from './router.ts';
 import { QrCode } from './QrCode.tsx';
 import { Snackbar } from './Snackbar.tsx';
 import { TransferOwnershipScreen } from './TransferOwnershipScreen.tsx';
@@ -68,6 +70,9 @@ export interface FamilyFlowProps {
   /** Draws a QR for exactly this value. Defaults to our own QrCode. */
   renderQr?: (value: string) => React.ReactNode;
 }
+
+/** On a phone Activity is opened from Home or Settings. */
+const fromActivity = () => { if (hasInAppHistory()) history.back(); else navigate('/'); };
 
 /** Sends the person Home (replacing this address) and draws nothing. */
 function GoHome() {
@@ -181,17 +186,23 @@ export function FamilyFlow(p: FamilyFlowProps) {
     // The person's name at once, with "Loading..." or the load failure, through the page's own states.
     return <PersonScreen person={{ id: p.personId, name: knownNames.get(p.personId) ?? t('nav.family'), age: 0, hasLogin: false }} status={fam === 'loading' ? 'loading' : 'error'} canWithdraw={false} canUndo={false} withdrawal={null} online={online} now={new Date().toISOString()} onWithdraw={() => {}} onUndo={() => {}} onBack={() => navigate('/family')} onRetry={() => { setFam('loading'); void load(); }} />;
   }
-  if (fam === 'loading') return <main className="page"><p role="status">{t('family.loading')}</p></main>;
+  // While a page reads, and when it could not, it has its title and its way back at once (Standard). Calm draws the words alone, as before.
+  const plainly = (body: React.ReactNode) => {
+    if (!p.sidebar) return <main className="page">{body}</main>;
+    if (route === 'family') return <><PageTop heading={<PageTitle className={p.phone ? 'look-top__title look-top__title--large' : 'look-top__title'}>{t('family.list.title')}</PageTitle>} /><main className="look-page">{body}</main></>;
+    const back = route === 'activity' ? (p.phone ? fromActivity : undefined) : route === 'familyAdd' ? undefined : () => navigate('/family');
+    return <main className="page"><PageHead onBack={back}><PageTitle>{route === 'familyAdd' ? t('family.add.title') : route === 'familyRoles' ? t('family.roles.title') : route === 'familyTransfer' ? t('family.transfer.title') : route === 'familyInvite' ? t('signin.new.title') : route === 'familyInvites' ? t('signin.open.title') : route === 'familyRequests' ? t('family.requests.title') : route === 'familyLeave' ? t('family.leave.title') : route === 'activity' ? t('activity.title') : t('family.list.title')}</PageTitle></PageHead>{body}</main>;
+  };
+  if (fam === 'loading') return plainly(<p role="status">{t('family.loading')}</p>);
   if (fam === 'failed' || fam === null) {
-    return (
-      <main className="page">
-        {changeUnsure ? <p className="banner" role="status" data-testid="family-change-unsure">{t('family.changeUnsure')}</p> : null}
-        <p className="banner banner-error" role="alert">{!online || loadOffline ? t('family.needsConnection') : t('family.loadFailed')}</p>
-        <button type="button" className="btn btn-primary" onClick={() => { if (changeUnsure && route === 'familyAdd') setLeaveAdd(true); setFam('loading'); void load(); }}>{t('common.tryAgain')}</button>
-      </main>
+    return plainly(
+      <>
+        {changeUnsure ? Notice({ live: 'status', testId: 'family-change-unsure', children: t('family.changeUnsure') }) : null}
+        {loadFailed(t, { calm: 'box', live: 'alert', offline: !online || loadOffline, words: !online || loadOffline ? t('family.needsConnection') : t('family.loadFailed'), onRetry: () => { if (changeUnsure && route === 'familyAdd') setLeaveAdd(true); setFam('loading'); void load(); } })}
+      </>,
     );
   }
-  if (leaveAdd && route === 'familyAdd') return <main className="page"><p role="status">{t('family.loading')}</p></main>;
+  if (leaveAdd && route === 'familyAdd') return plainly(<p role="status">{t('family.loading')}</p>);
   const f = fam;
   const isOwner = f.role === 'owner';
   const canAdd = isOwner || f.role === 'caregiver';
@@ -281,7 +292,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
       // The server takes only the current text: this page is older, so it says so and offers the newer page (design contract STORY-110, 4).
       if (undoNotice.reason === 'old_text') return (
         <main className="page">
-          <PageTitle testId="update-needed-title">{t('consent.update.titleWeb')}</PageTitle>
+          <PageHead><PageTitle testId="update-needed-title">{t('consent.update.titleWeb')}</PageTitle></PageHead>
           <p role="alert" data-testid="undo-notice">{t('family.withdraw.undoLeft')}</p>
           <button type="button" className="btn btn-primary" data-testid="update-needed-get" onClick={() => location.reload()}>{t('consent.update.reload')}</button>
           <button type="button" className="btn btn-text" data-testid="undo-notice-back" onClick={() => { const id = undoNotice.id; setUndoNotice(null); toPerson(id); }}>{t('common.back')}</button>
@@ -289,7 +300,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
       );
       return (
         <main className="page">
-          <PageTitle testId="undo-notice-title" docTitle={t('family.list.title')}>{person.name}</PageTitle>
+          <PageHead><PageTitle testId="undo-notice-title" docTitle={t('family.list.title')}>{person.name}</PageTitle></PageHead>
           <p role="alert" data-testid="undo-notice">{undoNotice.reason === 'expired' ? t('family.withdraw.undoExpired', { name: person.name }) : undoNotice.reason === 'already' ? t('family.withdraw.undoAlready') : t('family.withdraw.cannot', { name: person.name })}</p>
           <button type="button" className="btn btn-primary" data-testid="undo-notice-back" autoFocus onClick={() => { const id = undoNotice.id; setUndoNotice(null); toPerson(id); }}>{t('common.back')}</button>
         </main>
@@ -349,14 +360,9 @@ export function FamilyFlow(p: FamilyFlowProps) {
     );
   }
   const leaveGate = (): React.ReactNode => (
-    <main className="page">
-      {leave === 'failed' ? (
-        <>
-          <p className="banner banner-error" role="alert">{!online ? t('family.needsConnection') : t('family.loadFailed')}</p>
-          <button type="button" className="btn btn-primary" data-testid="leave-retry" onClick={() => { setLeave(null); void load(); }}>{t('common.tryAgain')}</button>
-        </>
-      ) : <p role="status">{t('family.loading')}</p>}
-    </main>
+    plainly(leave === 'failed'
+      ? loadFailed(t, { calm: 'box', live: 'alert', offline: !online, words: online ? t('family.loadFailed') : t('family.needsConnection'), retryTestId: 'leave-retry', onRetry: () => { setLeave(null); void load(); } })
+      : <p role="status">{t('family.loading')}</p>)
   );
   if (route === 'familyLeave') {
     if (leave === null || leave === 'failed') return leaveGate();
@@ -511,16 +517,16 @@ export function FamilyFlow(p: FamilyFlowProps) {
     );
   }
   if (route === 'familyInvites') {
-    const lost = linkLost ? <p className="banner" role="status" data-testid="invites-link-lost">{t('signin.open.linkLost')}</p> : null;
+    const lost = linkLost ? Notice({ live: 'status', testId: 'invites-link-lost', children: t('signin.open.linkLost') }) : null;
     if (!invites?.length && (invitesFailed || invites === null)) {
       return invitesFailed
-        ? <main className="page">{lost}<p className="banner banner-error" role="alert">{!online || invitesFailed === 'offline' ? t('family.needsConnection') : t('family.loadFailed')}</p><button type="button" className="btn btn-primary" data-testid="invites-retry" onClick={() => { setInvitesFailed(null); setInvites(null); setInvitesTry((n) => n + 1); }}>{t('common.tryAgain')}</button></main>
-        : <main className="page">{lost}<p className="note" role="status">{t('family.loading')}</p></main>;
+        ? plainly(<>{lost}{loadFailed(t, { calm: 'box', live: 'alert', offline: !online || invitesFailed === 'offline', words: !online || invitesFailed === 'offline' ? t('family.needsConnection') : t('family.loadFailed'), retryTestId: 'invites-retry', onRetry: () => { setInvitesFailed(null); setInvites(null); setInvitesTry((n) => n + 1); } })}</>)
+        : plainly(<>{lost}<p className="note" role="status">{t('family.loading')}</p></>);
     }
     return <OpenInvitesScreen invites={(invites ?? []).map((i) => ({ id: i.id, role: i.role, forName: i.forName, expiresOn: i.expiresOn, status: i.status }))} onAddPerson={() => navigate(pathOf('familyAdd'))} onBack={toList} linkLost={linkLost} online={online} onInvite={() => navigate(pathOf('familyInvite'))} />;
   }
   if (route === 'activity') {
-    return <ActivityScreen entries={activity.entries} status={activity.status} hasMore={activity.hasMore} onLoadMore={() => void loadActivity(f, true)} onRetry={() => void loadActivity(f, false)} onBack={toMore} />;
+    return <ActivityScreen entries={activity.entries} status={activity.status} hasMore={activity.hasMore} onLoadMore={() => void loadActivity(f, true)} onRetry={() => void loadActivity(f, false)} onBack={p.phone ? fromActivity : toMore} />;
   }
   const waitingChild = appr.id ? f.people.find((x) => x.id === appr.id) : undefined;
   const list = {

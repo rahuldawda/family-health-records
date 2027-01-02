@@ -4,6 +4,7 @@ import { checkDateOfBirth, type DateOfBirthInput } from '@fhr/core';
 import { DateFields } from './DateFields.tsx';
 import { dropFormDraft, useFormDraft } from './form-drafts.ts';
 import { PageTitle } from './Heading.tsx';
+import { PageHead } from './look/PageTop.tsx';
 import { useMissing } from './missing.tsx';
 
 export type Relationship = 'parent' | 'spouse_or_partner' | 'child' | 'sibling' | 'grandparent' | 'other';
@@ -54,7 +55,7 @@ export function AddPersonScreen(p: AddPersonScreenProps) {
   };
   return (
     <main className="page">
-      <PageTitle testId="add-title">{t('family.add.title')}</PageTitle>
+      <PageHead><PageTitle testId="add-title">{t('family.add.title')}</PageTitle></PageHead>
       <label className="field-label" htmlFor="add-name-input">{t('family.add.name')}</label>
       <input id="add-name-input" data-testid="add-name" className="field" type="text" autoComplete="off" value={name} aria-invalid={nameInvalid ? true : undefined} aria-describedby={missing.by('[id=add-name-input]') ?? (error && !nameOk ? 'add-error-text' : undefined)} onChange={(e) => set({ name: e.target.value })} />
       {missing.at('[id=add-name-input]')}

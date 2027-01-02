@@ -1,7 +1,9 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { LoadFailed } from '../look/Notice.tsx';
 import { ZOOM_STEPS } from '@fhr/core';
 import { PageTitle } from '../Heading.tsx';
+import { PageHead } from '../look/PageTop.tsx';
 import { SignButton } from '../SignButton.tsx';
 import { PageImage, type PageHighlight } from '../pages/PageImage.tsx';
 import { StatusChip } from '../RangeStatus.tsx';
@@ -70,7 +72,7 @@ export function ReportPage(p: ReportPageProps) {
   if (p.state.k === 'update') {
     return (
       <main className={`page report-page report-page--${p.look}`} data-testid="report-page">
-        <PageTitle testId="report-page-title" docTitle={title}>{title}</PageTitle>
+        <PageHead><PageTitle testId="report-page-title" docTitle={title}>{title}</PageTitle></PageHead>
         <DocumentUpdateApp onBack={p.onBack} look={p.look} />
         <DisclaimerFooter mode={p.look} />
       </main>
@@ -83,10 +85,9 @@ export function ReportPage(p: ReportPageProps) {
   const noPage = p.state.k === 'no_page';
   return (
     <main className={`page report-page report-page--${p.look}`} data-testid="report-page">
-      <button type="button" className="btn btn-text btn-back" data-testid="report-page-back" onClick={p.onBack}>{t('common.back')}</button>
-      {p.offlineBanner}
       {/* the tab title holds no test or person name (security plan R4.2) */}
-      <PageTitle testId="report-page-title" docTitle={title}>{title}</PageTitle>
+      <PageHead onBack={p.onBack} backTestId="report-page-back"><PageTitle testId="report-page-title" docTitle={title}>{title}</PageTitle></PageHead>
+      {p.offlineBanner}
       {p.report ? <p data-testid="report-page-report">{p.report.date ? t('reports.page.report', { type: p.report.typeWord, date: p.report.date, name: p.report.person }) : t('reports.page.reportUndated', { type: p.report.typeWord, name: p.report.person })}</p> : null}
       {onRowPage && box ? <p><span className="chip report-chip report-chip--row" data-testid="report-page-row">{t('reports.page.row', { test: p.row!.name })}</span></p> : null}
       {onRowPage && !box ? <p data-testid="report-page-nobox">{t('reports.page.nobox')}</p> : null}
@@ -110,12 +111,11 @@ export function ReportPage(p: ReportPageProps) {
           <PageImage src={src} alt={alt} highlight={box} width={`${scale * 100}%`} eager />
         </div>
       ) : null}
-      {p.state.k === 'error' ? <div role="alert" data-testid="report-page-error"><p>{t('reports.page.failed')}</p></div> : null}
-      {p.state.k === 'offline' ? <div role="status" data-testid="report-page-offline"><p>{t('family.needsConnection')}</p></div> : null}
+      {p.state.k === 'error' ? <LoadFailed calm="filled" words={t('reports.page.failed')} wordsTestId="report-page-error" retryTestId="report-page-retry" onRetry={p.onRetry} /> : null}
+      {p.state.k === 'offline' ? <LoadFailed offline calm="filled" words={t('family.needsConnection')} wordsTestId="report-page-offline" retryTestId="report-page-retry" onRetry={p.onRetry} /> : null}
       {p.state.k === 'limit' ? <p role="alert" data-testid="report-page-limit">{t('reports.report.openLimit')}</p> : null}
       {p.state.k === 'gone' ? <p data-testid="report-page-gone">{t('reports.report.gone')}</p> : null}
       {noPage ? <p data-testid="report-page-gone">{t('reports.page.notInReport')}</p> : null}
-      {p.state.k === 'error' || p.state.k === 'offline' ? <button type="button" className={calm ? 'btn btn-primary report-page-btn' : 'btn btn-primary'} data-testid="report-page-retry" onClick={p.onRetry}>{t('common.tryAgain')}</button> : null}
       <DisclaimerFooter mode={p.look} />
     </main>
   );

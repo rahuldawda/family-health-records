@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { LoadFailed } from '../look/Notice.tsx';
 import { goneDismissMs, type ChoicePerson } from '@fhr/core';
 import { Icon } from '../look/Icon.tsx';
 
@@ -114,10 +115,7 @@ export function PersonSheet(p: PersonSheetProps) {
       </div>
       {status === 'loading' ? <p role="status" data-testid="whose-loading">{t('person.loading')}</p> : null}
       {status === 'error' ? (
-        <div role="alert" data-testid="whose-error">
-          <p>{t('person.loadFailed')}</p>
-          <button type="button" className="btn btn-primary" data-testid="whose-retry" onClick={p.onRetry}>{t('common.tryAgain')}</button>
-        </div>
+        <LoadFailed calm="filled" testId="whose-error" retryTestId="whose-retry" onRetry={p.onRetry} />
       ) : null}
       {status === 'ready' ? (
         <ul className="whose-list" data-testid="whose-list" onKeyDown={onKeyDown}>

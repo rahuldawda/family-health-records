@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { LoadFailed } from '../look/Notice.tsx';
 import { keepSign, lineRowOfListed, type ListedValue } from '@fhr/core';
 import { RangeLine } from '../RangeLine.tsx';
 import { RangeLineNote } from '../RangeLineNote.tsx';
@@ -40,10 +41,7 @@ export function ReportValues(p: ReportValuesProps) {
   if (p.status === 'loading') return <p role="status" data-testid="report-values-loading">{t('reports.values.loading')}</p>;
   if (p.status === 'error') {
     return (
-      <div role="alert" data-testid="report-values-error">
-        <p>{t('common.loadFailed')}</p>
-        <button type="button" className="btn btn-outlined" data-testid="report-values-retry" onClick={p.onRetry}>{t('common.tryAgain')}</button>
-      </div>
+      <LoadFailed testId="report-values-error" retryTestId="report-values-retry" onRetry={p.onRetry} />
     );
   }
   if (p.values.length === 0) return null;

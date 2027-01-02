@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { UiMode } from '@fhr/core';
 import { PageTitle } from './Heading.tsx';
+import { PageHead } from './look/PageTop.tsx';
 import { navigate, onLinkClick } from './router.ts';
 import { RowChevron } from './RowChevron.tsx';
 import { useLaptop } from './sidebar-state.ts';
@@ -10,7 +11,7 @@ export function SettingsScreen({ uiMode = 'standard', onSignOut, showLeave = fal
   const laptop = useLaptop(); // no More there (STORY-128)
   return (
     <main className="page">
-      <PageTitle>{t('settings.title')}</PageTitle>
+      <PageHead><PageTitle>{t('settings.title')}</PageTitle></PageHead>
       <ul className="rows">
         <li>
           <a className="row" href="/settings/look" data-testid="settings-look" onClick={onLinkClick('/settings/look')}>

@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
+import { Notice } from './look/Notice.tsx';
 import { PageTitle } from './Heading.tsx';
-import { Icon } from './look/Icon.tsx';
 import { Outside } from './look/Outside.tsx';
 
 export interface InvitePreview { familyName: string; inviterFirstName: string; memberCount: number }
@@ -22,10 +22,10 @@ export function InviteScreen(p: { preview: InvitePreview | null; loading?: boole
         ) : p.loading ? (
           <p className="look-outside__say" role="status">{t('signin.invite.loading')}</p>
         ) : p.failed ? (
-          <p role="alert" className="look-notice look-state--error"><Icon name="circle-alert" />{t('signin.invite.previewFailed')}</p>
+          <Notice kind="failed" live="alert">{t('signin.invite.previewFailed')}</Notice>
         ) : null}
       </div>
-      {p.error ? <p role="alert" className="look-notice look-state--error"><Icon name="circle-alert" />{p.error === 'offline' ? t('signin.status.offline') : t('signin.status.failed')}</p> : null}
+      {p.error ? <Notice kind={p.error === 'offline' ? 'offline' : 'failed'} live="alert">{p.error === 'offline' ? t('signin.status.offline') : t('signin.status.failed')}</Notice> : null}
       {/* Still checking: no "Join" until the preview has confirmed the invite. */}
       <div className="look-acts">
         {p.failed ? <button type="button" className="look-button look-button--ink" onClick={p.onRetry}>{t('common.tryAgain')}</button>

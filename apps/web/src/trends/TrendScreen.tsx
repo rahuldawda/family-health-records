@@ -19,6 +19,7 @@ import { AddTest } from './AddTest.tsx';
 import { LaptopTest } from './LaptopTest.tsx';
 import { PointDetails, type DetailCard } from './PointDetails.tsx';
 import { TrendChart } from './TrendChart.tsx';
+import { LoadFailed } from '../look/Notice.tsx';
 import { presetLabel } from './labels.ts';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
 import { Spoken } from '../Spoken.tsx';
@@ -115,16 +116,13 @@ export function TrendScreen(p: TrendScreenProps) {
       {personLine ? <p className="note" data-testid="trend-person">{personLine}</p> : null}</>}
       {(data.k === 'loading' && !now) || (hidden && !failed) ? <p role="status" data-testid="trend-loading">{t('trends.loading')}</p> : null}
       {!now && (data.k === 'error' || data.k === 'offline') ? (
-        <div>
-          <p data-testid={data.k === 'offline' ? 'trend-offline' : 'trend-error'} role={data.k === 'offline' ? undefined : 'alert'}>{data.k === 'offline' ? t('trends.offline') : t('common.loadFailed')}</p>
-          <button type="button" className="btn btn-primary" data-testid="trend-retry" onClick={() => { reloadMarks(); void run(); }}>{t('common.tryAgain')}</button>
-        </div>
+        <LoadFailed
+          offline={data.k === 'offline'} words={data.k === 'offline' ? t('trends.offline') : undefined} live={data.k === 'offline' ? null : 'alert'} wordsTestId={data.k === 'offline' ? 'trend-offline' : 'trend-error'}
+          retryTestId="trend-retry" onRetry={() => { reloadMarks(); void run(); }} calm="filled"
+        />
       ) : null}
       {failed ? (
-        <div role="alert">
-          <p data-testid={noLine ? 'trend-offline' : 'trend-error'}>{noLine ? t('trends.offline') : t('common.loadFailed')}</p>
-          <button type="button" className="btn btn-primary" data-testid="trend-retry" onClick={again}>{t('common.tryAgain')}</button>
-        </div>
+        <LoadFailed offline={noLine} words={noLine ? t('trends.offline') : undefined} live="alert" wordsTestId={noLine ? 'trend-offline' : 'trend-error'} retryTestId="trend-retry" onRetry={again} calm="filled" />
       ) : null}
       {one && now ? <div hidden={hidden} className="look-page__fill"><LaptopTest name={title} series={one} rows={now.rows} corrected={corrected} typed={typed} onOpenReport={openReport} /></div> : null}
       {now && !one ? <div hidden={hidden} className={p.laptop ? 'trend-screen' : undefined}><TrendCharts {...p} adding={p.laptop === true && p.plan.kind === 'test'} title={title} markers={markers} fresh={now.series} freshRows={now.rows} corrected={corrected} typed={typed} onCorrect={p.correct && !refused ? openSheet : undefined} /></div> : null}

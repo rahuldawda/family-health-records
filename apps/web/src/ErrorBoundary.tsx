@@ -2,13 +2,14 @@ import { Component, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { appErrorCode, logRenderFailure } from '@fhr/core';
 import { PageTitle } from './Heading.tsx';
+import { PageHead } from './look/PageTop.tsx';
 
 /** The screen after an error while drawing (STORY-096 AC4): one generic sentence, one code, a way to try again. It takes no error: nothing of the error can reach the screen. */
 export function ErrorFallback({ onRetry, code = 'render_error' }: { onRetry: () => void; code?: string }) {
   const { t } = useTranslation();
   return (
     <main className="page">
-      <PageTitle testId="error-boundary">{t('common.errorBoundary')}</PageTitle>
+      <PageHead><PageTitle testId="error-boundary">{t('common.errorBoundary')}</PageTitle></PageHead>
       <p className="note"><span>{t('common.errorCodeLabel')}</span> <span data-testid="error-code">{code}</span></p>
       <button type="button" className="btn btn-primary" data-testid="error-retry" onClick={onRetry}>{t('common.tryAgain')}</button>
     </main>

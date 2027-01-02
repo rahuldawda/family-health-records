@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Notice } from './look/Notice.tsx';
 import { Icon, type IconName } from './look/Icon.tsx';
 import { navigate, type RouteName } from './router.ts';
 import { Sidebar, type SidebarAccount } from './Sidebar.tsx';
@@ -37,8 +38,8 @@ export function AppNav({ route, online = true, account, sideOnly = false, off, c
   );
   return (
     <div className={framed ? 'has-nav' : 'no-box'}>
-      <div className={framed ? 'nav-content' : 'no-box'}>
-        {online || sideOnly ? null : <p className="banner banner-error" role="status" data-testid="offline-banner">{t('common.offlineBanner')}</p>}
+      <div className={framed ? 'nav-content' : 'no-box'} data-offline={online || sideOnly ? undefined : ''}>
+        {online || sideOnly ? null : <Notice kind="offline" live="status" testId="offline-banner">{t('common.offlineBanner')}</Notice>}
         {children}
       </div>
       {framed ? <Sidebar account={account ?? null} off={off ?? false} wide={wide}><nav className="appnav" aria-label={t('calm.tab.nav')}>

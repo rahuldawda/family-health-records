@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { LoadFailed } from './look/Notice.tsx';
 import {
   CONSENT_VERSIONS, accountEmailFromToken, accountIdFromToken, afterKeep, agreeAgain, keepDeletedAccount, saveAboutReadBack, afterSignIn, createPersonChoice, createUiMode, personChoicePort, clearInvite, joinWithInvite, noInvite, openInvite, retryInvite, withPreview, type InviteState, parsePastedInvite, signInWithGoogle,
   type AuthPort, type Backend, type DisclaimerAck, type FamilyApi, type SummaryApi, type SummaryRead, type createExportSource, todayInIndia, type ConsentRecord, type ConsentResult, type GooglePort, type JoinStatus, type SessionManager, createAgreeAgainCheck, type AgreeAgainCheck, type AgreeAgainResult,
@@ -28,6 +29,7 @@ import { useExportRunning } from './export-run.ts';
 import { loadRole } from './role.ts';
 import { ConsentSettings } from './ConsentSettings.tsx';
 import { PageTitle, useTopOfPage } from './Heading.tsx';
+import { PageHead } from './look/PageTop.tsx';
 import { HomeScreen } from './HomeScreen.tsx';
 import { TrendsPage } from './trends/TrendsPage.tsx';
 import { ReviewHost } from './review/ReviewHost.tsx';
@@ -437,7 +439,7 @@ export function App({ s }: { s: Services }) {
   if (route === 'join') {
     if (joinOutdated) return <JoinOutdatedScreen online={online} onReload={() => location.assign('/')} onBack={leaveInvite} />;
     if (auth === 'in' && !joinBusy) return <InviteProblemScreen kind="member" onBack={leaveInvite} />;
-    if (resuming) return <main className="page"><PageTitle>{<JoiningText />}</PageTitle></main>;
+    if (resuming) return <main className="page"><PageHead><PageTitle>{<JoiningText />}</PageTitle></PageHead></main>;
     if (problem) return <InviteProblemScreen kind={problem} onBack={leaveInvite} />;
     if (!inviteToken || preview.kind === 'unusable') return <InviteProblemScreen kind="unknown" onBack={leaveInvite} />;
     if (consentOpen && preview.kind === 'ok') {
@@ -477,7 +479,7 @@ export function App({ s }: { s: Services }) {
     if (gate.k === 'checking') return <div className="page"><p role="status"><Loading /></p></div>;
     return (
       <main className="page">
-        {gate.k === 'failed' ? <><p className="banner banner-error" role="alert" data-testid="gate-failed">{<FamilyLoadFailed />}</p><button type="button" className="btn btn-primary" data-testid="gate-retry" onClick={() => { setGate({ k: 'checking' }); setGateTry((n) => n + 1); }}><TryAgain /></button></> : <p role="status"><Loading /></p>}
+        {gate.k === 'failed' ? <LoadFailed calm="box" wordsTestId="gate-failed" retryTestId="gate-retry" onRetry={() => { setGate({ k: 'checking' }); setGateTry((n) => n + 1); }} /> : <p role="status"><Loading /></p>}
       </main>
     );
   }
@@ -590,14 +592,6 @@ export function App({ s }: { s: Services }) {
   return <UploadHost api={s.family} token={getToken} online={online} look="standard" line bar={phone} frame={laptop ? uploadFrame : undefined} onBusy={setUploading}>{(entry, answered) => <AppNav canAdd={navRole !== 'viewer'} account={account} route={route} online={online}>{withSummary(<HomeScreen laptop={laptop} phone={phone} canAdd={navRole !== 'viewer' && navRole !== 'loading' && navRole !== null} onAccount={phone ? (to) => navigate(to === 'settings' ? '/settings' : '/activity') : undefined} choice={choice} token={getToken} family={s.family} online={online} onOpenEmergency={openEmergency} upload={entry} uploadAnswered={answered} footer={<Disclaimer />} />)}</AppNav>}</UploadHost>;
 }
 
-function FamilyLoadFailed() {
-  const { t } = useTranslation();
-  return <>{t('family.loadFailed')}</>;
-}
-function TryAgain() {
-  const { t } = useTranslation();
-  return <>{t('common.tryAgain')}</>;
-}
 function Loading() {
   const { t } = useTranslation();
   return <>{t('common.loading')}</>;
@@ -644,8 +638,8 @@ function PrivacySettingsPage({ s }: { s: Services }) {
   if (rec && rec !== 'failed') return <ConsentSettings agreedAt={rec.grantedAt} policyVersion={rec.textVersion} role={role} onDownloadMine={() => navigate('/settings/privacy/download')} onExportFamily={() => navigate('/settings/privacy/export-family')} onDeleteAccount={() => navigate('/settings/privacy/delete')} onBack={() => navigate('/settings')} />;
   return (
     <main className="page">
-      <PageTitle>{t('privacy.title')}</PageTitle>
-      {rec === 'failed' ? <button type="button" className="btn btn-primary" onClick={() => { setRec(null); setAgain((n) => n + 1); }}>{t('common.tryAgain')}</button> : <p role="status">{t('common.loading')}</p>}
+      <PageHead onBack={() => navigate('/settings')}><PageTitle>{t('privacy.title')}</PageTitle></PageHead>
+      {rec === 'failed' ? <LoadFailed calm="filled" onRetry={() => { setRec(null); setAgain((n) => n + 1); }} /> : <p role="status">{t('common.loading')}</p>}
     </main>
   );
 }

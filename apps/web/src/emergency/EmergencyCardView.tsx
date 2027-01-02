@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { LoadFailed, Notice } from '../look/Notice.tsx';
 import { callUrl, contactLine, keepDose, type EmergencyCardInput } from '@fhr/core';
 import { formatDate } from '@fhr/i18n';
 import { DisclaimerFooter } from '../DisclaimerFooter.tsx';
@@ -119,10 +120,10 @@ function StandardCard(p: EmergencyCardViewProps) {
     <>
       <PageTop heading={<PageTitle testId="ec-page-title" docTitle={t('emergency.whoseTitle')} className="look-top__title look-top__title--plain">{title}</PageTitle>} onBack={p.onBack} backTestId="ec-back" actions={edit}>{!card && first !== '' ? <span className="look-top__note">{p.name}</span> : null}</PageTop>
       <main className={laptop ? 'look-page ec-page' : 'look-page ec-page ec-page--phone'} data-testid="ec-card" data-entry={p.entry}>
-        {p.status === 'offline' ? <p className="look-state" data-testid="ec-offline-web" role="status"><Icon name="wifi-off" />{t('emergency.webOffline')}</p> : null}
-        {p.saveProblem ? <p className="look-notice" role="status"><Icon name="circle-alert" /><span data-testid="ec-save-problem">{problem}</span></p> : null}
+        {p.status === 'offline' ? <Notice kind="offline" live="status" testId="ec-offline-web">{t('emergency.webOffline')}</Notice> : null}
+        {p.saveProblem ? <Notice kind="warns" live="status" testId="ec-save-problem">{problem}</Notice> : null}
         {p.status === 'loading' ? <p role="status">{t('common.loading')}</p> : null}
-        {p.status === 'failed' ? <div className="look-center"><p className="look-state look-state--error" role="alert"><Icon name="circle-alert" />{t('common.loadFailed')}</p>{p.onRetry ? <button type="button" className="look-button look-button--line" data-testid="ec-retry" onClick={p.onRetry}>{t('common.tryAgain')}</button> : null}</div> : null}
+        {p.status === 'failed' ? <LoadFailed retryTestId="ec-retry" onRetry={p.onRetry} /> : null}
         {p.status === 'online' && !card ? <div className="look-center"><p className="look-empty" data-testid="ec-empty">{t('emergency.empty')}</p>{p.canEdit ? <button type="button" className="look-button look-button--fill" data-testid="ec-add" onClick={p.onEdit}>{t('emergency.addCard')}</button> : null}</div> : null}
         {card ? (
           <div className="ec-layout">

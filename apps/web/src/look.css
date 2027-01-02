@@ -54,7 +54,7 @@ html[data-mode='dark'] .look-card-sign rect { fill: var(--color-accent); }
 .look-pop { position: absolute; z-index: 6; inset-block-start: calc(100% + var(--space-2)); inset-inline-start: 0; box-sizing: border-box; width: 20rem; max-width: calc(100vw - 2 * var(--space-4)); padding: var(--space-4); border-radius: var(--radius-control); background: var(--color-surface-container); color: var(--color-ink); box-shadow: var(--shadow-float); font-size: var(--look-text-size); line-height: var(--look-text-line); font-weight: 400; }
 
 /* The page beside the sidebar: one line with the title and what can be done, then the page. */
-.look-top { box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); min-height: 2.5rem; padding: var(--space-6) var(--space-7) 0 var(--space-5); }
+.look-top { box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); min-height: calc(2.5rem + var(--space-6)); padding: var(--space-6) var(--space-7) 0 var(--space-5); }
 .look-top__title { margin: 0; font: var(--look-title-weight) var(--look-title-size)/var(--look-title-line) var(--look-title-family); min-width: 0; }
 .look-top__title:focus { outline: none; }
 .look-top__title:has(> .look-title) { display: flex; } /* the name as the title: the line is as high as its button, with and without it */
@@ -176,13 +176,12 @@ a.look-panel__name:hover { text-decoration: underline; text-underline-offset: 3p
 }
 
 /* A page's top line, and what stands on a page that has nothing else to show */
-.look-back { display: inline-grid; flex: none; place-items: center; width: 2.5rem; height: 2.5rem; margin-inline-start: -10px; padding: 0; border: 0; border-radius: var(--radius-control); background: none; color: var(--color-ink); cursor: pointer; }
+.look-back { display: inline-grid; flex: none; place-items: center start; width: 2.5rem; height: 2.5rem; margin-inline-start: -8px; padding: 0 0 0 8px; border: 0; border-radius: var(--radius-control); background: none; color: var(--color-ink); cursor: pointer; }
 .look-back:hover { background: var(--color-hover); }
 .look-top__title--plain { font: 500 var(--look-text-size)/var(--look-text-line) var(--look-text-family); }
 .look-top__note { color: var(--color-ink2); margin-inline-start: var(--space-2); }
 .look-state { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-weight: 500; }
-.look-state--error .look-icon { color: var(--color-error); }
-.look-notice { box-sizing: border-box; display: flex; align-items: center; gap: var(--space-3); min-height: 48px; margin: 0 0 var(--space-4); padding: var(--space-3) var(--space-4); border-radius: var(--radius-control); background: var(--color-surface-container); }
+
 .look-center { display: grid; justify-items: start; gap: var(--space-4); max-width: 30rem; margin-block-start: 6rem; }
 .look-empty { margin: 0; font: var(--look-title-weight) var(--look-title-size)/var(--look-title-line) var(--look-title-family); }
 .look-dock { position: sticky; z-index: 4; inset-block-end: 0; margin-block-start: var(--space-4); padding-block: var(--space-3); background: var(--color-ground); }
@@ -191,7 +190,7 @@ a.look-panel__name:hover { text-decoration: underline; text-underline-offset: 3p
 :is(.look-name, .look-dock .look-button) { flex: 0 1 auto; min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .look-name { text-align: start; }
 :is(.look-name, .look-dock .look-button) > .look-icon { flex: none; }
-@media (pointer: coarse) { .look-back { width: 48px; height: 48px; margin-inline-start: -14px; } }
+@media (pointer: coarse) { .look-back { width: 48px; height: 48px; margin-block: -4px; margin-inline-end: -8px; } }
 
 /* The engraved lines */
 .look-engraved { position: absolute; inset: 0; display: block; overflow: hidden; border-radius: inherit; pointer-events: none; fill: none; stroke-width: 0.7; }
@@ -291,7 +290,7 @@ a.look-panel__name:hover { text-decoration: underline; text-underline-offset: 3p
 .look-acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-4); margin-block-start: 40px; }
 .look-acts .look-button { white-space: normal; }
 .look-fine { display: grid; gap: var(--space-1); margin-block-start: var(--space-5); color: var(--color-ink2); font-size: var(--look-quiet-size); line-height: var(--look-quiet-line); max-width: 38rem; }
-.look-outside .look-notice { margin-block: var(--space-5) 0; text-align: start; }
+.look-outside .notice.notice { margin-block: var(--space-5) 0; text-align: start; }
 .look-outside__form { box-sizing: border-box; width: 100%; max-width: 30rem; margin-block-start: var(--space-5); text-align: start; }
 .look-outside__form .block, .look-outside__main--read .block { margin: 0; background: var(--color-surface-container); }
 .look-outside__main--read { align-items: flex-start; justify-content: flex-start; gap: var(--space-4); width: 100%; max-width: 38rem; margin-inline: auto; padding-block-start: var(--space-9); text-align: start; }
@@ -434,12 +433,19 @@ html:not([data-ui-mode='calm']) :is(.btn-outlined, .btn-text, .report-open--outl
 html:not([data-ui-mode='calm']) .btn-primary:not([aria-disabled='true']):hover { background: var(--color-accent-hover); }
 html:not([data-ui-mode='calm']) .btn-primary:not([aria-disabled='true']):active { background: var(--color-accent-pressed); }
 html:not([data-ui-mode='calm']) .btn.btn-back { width: auto; margin-block-end: var(--space-2); margin-inline-start: calc(-1 * var(--space-3)); padding-inline: var(--space-3); border-color: transparent; color: var(--color-ink2); }
-/* On a laptop "Back" is the arrow before the title, as in the top line of the new pages; its word stays for a screen reader and for the browser's own search. */
-html[data-compact] .btn.btn-back:has(+ h1) { float: inline-start; display: grid; place-items: center; width: 2.25rem; min-height: 2.25rem; margin: 0 var(--space-2) 0 -8px; padding: 0; position: relative; overflow: hidden; color: var(--color-ink); text-indent: -99rem; white-space: nowrap; }
-html[data-compact] .btn.btn-back:has(+ h1)::before { content: '' / ''; position: absolute; inset: 0; margin: auto; width: 20px; height: 20px; background: currentColor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m12 19-7-7 7-7M19 12H5'/%3E%3C/svg%3E") center / contain no-repeat; }
-html[data-compact] .btn-back + h1 { display: flow-root; }
-html[data-compact] .btn-back + h1 + * { clear: inline-start; }
-@media (pointer: coarse) { html[data-compact] .btn.btn-back:has(+ h1) { width: 48px; min-height: 48px; margin: -6px var(--space-1) 0 -14px; } }
+/* The top line inside the page (PageTop.tsx, PageHead): as .look-top, in the page's own side room. Calm keeps its word "Back" above the title, with the arrow as a letter. */
+html[data-ui-mode='calm'] .page-head .btn-back > .look-icon { display: none; }
+html:not([data-ui-mode='calm']) .page-head { display: flex; align-items: flex-start; gap: var(--space-2); min-height: 2.5rem; margin: 0 0 20px; }
+html:not([data-ui-mode='calm']) .page-head > :is(h1, [role='alert']) { flex: 1 1 auto; min-width: 0; margin: 0; padding-block: calc((2.5rem - var(--look-title-line)) / 2); }
+html:not([data-ui-mode='calm']) .page-head .page-title { margin: 0; }
+/* the arrow itself stands at the page's left edge */
+html:not([data-ui-mode='calm']) .page-head > .btn-back:not(.btn-back--words) { box-sizing: border-box; display: inline-grid; flex: none; place-items: center start; width: 2.5rem; min-height: 2.5rem; margin: 0 0 0 -8px; padding: 0 0 0 8px; border: 0; color: var(--color-ink); }
+html:not([data-ui-mode='calm']) .page-head > .btn-back::before { content: none; }
+html:not([data-ui-mode='calm']) .btn-back:not(.btn-back--words) > .btn-back__words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+html:not([data-ui-mode='calm']) .page-head:has(> .btn-back--words) { flex-wrap: wrap; } /* the words have a line of their own above the title */
+html:not([data-ui-mode='calm']) .page-head > .btn-back--words { display: inline-flex; flex: none; align-items: center; gap: var(--space-2); min-height: 2.5rem; margin: 0 0 0 -8px; padding: 0 var(--space-3) 0 8px; border: 0; color: var(--color-ink2); }
+html:not([data-ui-mode='calm']) .page-head > .btn-back--words + h1 { flex-basis: 100%; }
+@media (pointer: coarse) { html:not([data-ui-mode='calm']) .page-head > .btn-back:not(.btn-back--words) { width: 48px; min-height: 48px; margin-block: -4px; margin-inline-end: -8px; } }
 html:not([data-ui-mode='calm']) .rows { margin: var(--space-2) calc(-1 * var(--space-3)); padding: 0; border: 0; border-radius: 0; background: none; }
 html:not([data-ui-mode='calm']) .rows .row { padding-inline: var(--space-3); border: 0; border-radius: var(--radius-control); background: none; }
 html:not([data-ui-mode='calm']) .rows .row:hover { background: var(--color-hover); }
@@ -452,9 +458,26 @@ html:not([data-ui-mode='calm']) .field-label { color: var(--color-ink2); font-si
 html:not([data-ui-mode='calm']) :is(.check-row, .radio-row) { border: 0; background: none; }
 html:not([data-ui-mode='calm']) :is(.check-row, .radio-row):hover { background: var(--color-hover); }
 html:not([data-ui-mode='calm']) .radio-row-on { font-weight: 500; }
-/* as .look-notice: 12 above and below, 16 at the sides, 48 high, sign and words in the middle; where a part of the words is an element of its own they stay one text */
+/* Notice and LoadFailed (look/Notice.tsx). Calm keeps its boxes and letter signs. */
+html[data-ui-mode='calm'] .banner { padding: var(--space-4); }
+html[data-ui-mode='calm'] :is(.notice, .load-failed__line) > .look-icon { display: none; }
+:is(.notice, .load-failed__line) > p { min-width: 0; margin: 0; overflow-wrap: break-word; }
+html:root:not([data-ui-mode='calm']) :is(.notice, .load-failed__line) > p { margin: 0; }
+html[data-ui-mode='calm'] :is(.notice, .load-failed__line) > p { display: inline; } /* the letter sign stands before the first word */
 html:not([data-ui-mode='calm']) .banner { box-sizing: border-box; align-content: center; min-height: 48px; padding: var(--space-3) var(--space-4); border-radius: var(--radius-control); background: var(--color-surface-container); color: var(--color-ink); }
-html:not([data-ui-mode='calm']) .banner:not(:has(> *)) { display: flex; align-items: center; }
+html:not([data-ui-mode='calm']) .banner.notice { display: flex; align-items: center; gap: var(--space-3); margin-block: 0 var(--space-4); }
+html:not([data-ui-mode='calm']) :is(.notice, .load-failed__line)::before { content: none; }
+html:not([data-ui-mode='calm']) :is(.notice, .load-failed__line) > .look-icon { flex: none; color: var(--color-ink2); }
+html:not([data-ui-mode='calm']) [data-kind='failed']:is(.notice, .load-failed) .look-icon { color: var(--color-error); }
+html:not([data-ui-mode='calm']) .load-failed { display: grid; justify-items: start; gap: var(--space-4); max-width: var(--max-line-length); margin-block: var(--space-4); padding: 0; background: none; }
+html:not([data-ui-mode='calm']) .load-failed > .load-failed__line { display: flex; align-items: center; gap: var(--space-2); min-height: 0; margin: 0; padding: 0; background: none; font-size: var(--look-strong-size); line-height: var(--look-strong-line); font-weight: 500; }
+html:not([data-ui-mode='calm']) .load-failed__line strong { font-weight: 500; }
+html:not([data-ui-mode='calm']) .load-failed .whose-cloud { display: none; }
+html:not([data-ui-mode='calm']) .load-failed > .btn { width: auto; margin: 0; border: 1px solid var(--color-track); background: none; color: var(--color-ink); font-weight: 400; }
+html:not([data-ui-mode='calm']) .load-failed > .btn:hover { background: var(--color-hover); }
+html:not([data-ui-mode='calm']) .load-failed > .btn:active { background: var(--color-pressed); }
+/* the notice at the top of the page says it already: there only the way to try again is seen */
+html:not([data-ui-mode='calm']) [data-offline] .load-failed[data-kind='offline'] > .load-failed__line { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* The colour choice: small real cards */
 .look-swatch { position: relative; display: block; overflow: hidden; width: 72px; height: 45px; border-radius: 6px; background: var(--color-card); box-shadow: inset 0 1px 0 var(--color-card-edge), 0 2px 0 var(--color-card-side); }
@@ -554,11 +577,6 @@ html[data-compact] .upload-person:has(:checked) strong { font-weight: 500; }
 html[data-phone] .look-loading { display: block; }
 html[data-phone] .look-loading > .look-surface { display: none; } /* there is no large part on a phone */
 .look-page .home-results-loading, .look-page .summary-note[data-testid='summary-loading'] { margin: 0; color: var(--color-ink2); }
-.look-page .summary-state { max-width: 30rem; margin-block-start: var(--space-8); padding: 0; background: none; gap: var(--space-4); }
-.look-page .summary-state > p:first-child { display: flex; align-items: flex-start; gap: var(--space-2); font-weight: 500; }
-.look-page .summary-state strong { font-weight: 500; }
-.look-page .summary-state .look-icon { flex: none; margin-block-start: calc((var(--look-body-line) - 20px) / 2); }
-.look-page [data-testid='summary-error'] .look-icon { color: var(--color-error); }
 .look-nothing { display: grid; justify-items: start; gap: var(--space-4); margin-block-start: var(--space-8); }
 .look-nothing > .look-empty, .look-nothing [data-testid='summary-empty'] { font: var(--look-title-weight) var(--look-title-size)/var(--look-title-line) var(--look-title-family); }
 .look-nothing .look-button--line:not(.look-space) { border-color: transparent; background: var(--color-accent); color: var(--color-on-accent); font-weight: 500; }

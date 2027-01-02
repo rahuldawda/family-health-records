@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { SummaryRegion } from '../summary/SummaryRegion.tsx';
 import { summaryMayWait } from '@fhr/core';
 import { useSummary } from '../summary/SummaryProvider.tsx';
-import { setWaitingPanel, useCardShowsCount } from '../review/card-shown.ts';
+import { setResultsFailed, setWaitingPanel, useCardShowsCount } from '../review/card-shown.ts';
 import { openTrendFromHome } from '../summary/trend-entry.ts';
 import { useSteady } from './steady.ts';
 
@@ -20,6 +20,8 @@ function SummaryHost({ look, laptop, phone }: { look: 'standard' | 'calm'; lapto
   const cardShowsCount = useCardShowsCount(s?.personId ?? null);
   const panelFor = s?.view.kind === 'waiting' ? s.personId : null;
   useEffect(() => { setWaitingPanel(panelFor); return () => setWaitingPanel(null); }, [panelFor]);
+  const failedFor = look === 'standard' && s?.view.kind === 'error' ? s.personId : null;
+  useEffect(() => { setResultsFailed(failedFor); return () => setResultsFailed(null); }, [failedFor]);
   if (!s || s.personId === null) return null;
   const { personId } = s;
   return (

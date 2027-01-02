@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Notice } from './look/Notice.tsx';
 import type { RoleWord } from '@fhr/core';
 import { formatDate } from '@fhr/i18n';
 import { roleNameKey } from '@fhr/ui';
@@ -60,7 +61,7 @@ export function LaptopFamily(p: Omit<FamilyScreenProps, 'people' | 'onBack'> & {
   );
   const notices = (
     <>
-      {p.leaveDeclined ? <p className="look-notice" role="status" data-testid="leave-declined">{t('family.leave.declined')}</p> : null}
+      {p.leaveDeclined ? <Notice live="status" testId="leave-declined">{t('family.leave.declined')}</Notice> : null}
       {people.length === 1 ? <p className="look-none" data-testid="family-empty">{t('family.list.empty')}</p> : null}
       {!online && canAdd ? <p className="look-note look-note--ink2">{t('family.needsConnection')}</p> : null}
     </>

@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { PageTitle } from '../Heading.tsx';
+import { PageHead } from '../look/PageTop.tsx';
 import { ValueLines } from './ValueLines.tsx';
 import type { UploadResult } from './UploadReview.tsx';
 
@@ -14,7 +15,7 @@ export function UploadSaved({ result, personName, look, onDone, onCheck }: { res
   return (
     <main className="page upload-page">
       {/* a heading that names a person: the tab title stays generic (STORY-096) */}
-      <PageTitle testId="upload-saved" docTitle={t('upload.saved')}>{personName ? t('upload.savedTo', { name: personName }) : t('upload.saved')}</PageTitle>
+      <PageHead><PageTitle testId="upload-saved" docTitle={t('upload.saved')}>{personName ? t('upload.savedTo', { name: personName }) : t('upload.saved')}</PageTitle></PageHead>
       <ValueLines result={result} short={!calm} />
       {result.removedPages > 0 ? <p className="upload-line" data-testid="upload-removed-pages">{t('upload.blankRemoved', { count: result.removedPages })}</p> : null}
       {result.kind === 'not_optimised' ? <p className="upload-line"><span className="chip"><span aria-hidden="true">{t('common.iconInfo')}</span> <span data-testid="upload-chip-not-optimised">{t('upload.notOptimisedChip')}</span></span></p> : null}

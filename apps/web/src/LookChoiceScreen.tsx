@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import type { UiMode } from '@fhr/core';
 import { AppearanceGroups } from './AppearanceChoice.tsx';
 import { PageTitle } from './Heading.tsx';
+import { PageHead } from './look/PageTop.tsx';
 import { useMissing } from './missing.tsx';
 
 export interface LookChoiceScreenProps {
@@ -38,8 +39,7 @@ export function LookChoiceScreen(p: LookChoiceScreenProps) {
   );
   return (
     <main className="page" data-testid="look-screen" data-ui-scale={setup ? 'standard' : undefined}>
-      {!setup && p.onBack ? <button type="button" className="btn btn-text btn-back" data-testid="look-back" onClick={p.onBack}>{t('common.back')}</button> : null}
-      <PageTitle testId="look-title">{title}</PageTitle>
+      <PageHead onBack={setup ? undefined : p.onBack} backTestId="look-back"><PageTitle testId="look-title">{title}</PageTitle></PageHead>
       <fieldset className="look-set">
         <legend className={setup ? 'visually-hidden' : 'appearance-legend'}>{setup ? title : t('appearance.look.heading')}</legend>
         <div className="look-cards">

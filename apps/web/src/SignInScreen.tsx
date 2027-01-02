@@ -1,9 +1,9 @@
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Notice } from './look/Notice.tsx';
 import { PageTitle } from './Heading.tsx';
 import { InviteLinkField } from './InviteLinkField.tsx';
 import { GoogleMark } from './look/GoogleMark.tsx';
-import { Icon } from './look/Icon.tsx';
 import { Outside } from './look/Outside.tsx';
 
 export type SignInStatus = 'idle' | 'busy' | 'offline' | 'cancelled' | 'failed' | 'again';
@@ -23,8 +23,8 @@ export function SignInScreen({ onContinueWithGoogle, onUseInviteLink, status = '
   return (
     <Outside>
       <PageTitle className="look-line" docTitle={t('home.title')}>{t('look.outside.line')}</PageTitle>
-      {status === 'again' ? <p className="look-notice" role="status">{t('signin.status.again')}</p> : null}
-      {problem ? <p className="look-notice look-state--error" role="alert"><Icon name="circle-alert" />{problem}</p> : null}
+      {status === 'again' ? <Notice live="status">{t('signin.status.again')}</Notice> : null}
+      {problem ? <Notice kind={status === 'offline' ? 'offline' : 'failed'} live="alert">{problem}</Notice> : null}
       <div className="look-acts">
         <button type="button" className="look-button look-button--google" data-testid="signin-google" aria-disabled={busy} onClick={() => { if (!busy) onContinueWithGoogle(); }}>
           {busy ? t('signin.status.loading') : t('signin.welcome.cta')}<GoogleMark />

@@ -1,12 +1,13 @@
 import { useTranslation } from 'react-i18next';
 import { PageTitle } from './Heading.tsx';
+import { PageHead } from './look/PageTop.tsx';
 
 /** STORY-110 design contract 2b (web): `redeem-invite` refused because this page shows a replaced consent text. There is no account and the invite was not used. */
 export function JoinOutdatedScreen(p: { online: boolean; onReload: () => void; onBack: () => void }) {
   const { t } = useTranslation();
   return (
     <main className="page">
-      <PageTitle testId="update-needed-title">{t('consent.update.titleWeb')}</PageTitle>
+      <PageHead><PageTitle testId="update-needed-title">{t('consent.update.titleWeb')}</PageTitle></PageHead>
       <p role="status" data-testid="update-needed-not-joined">{t('consent.update.notJoined')}</p>
       <p data-testid="update-needed-body">{t('consent.update.joinBodyWeb')}</p>
       <p data-testid="update-needed-link">{t('consent.update.joinLink')}</p>
