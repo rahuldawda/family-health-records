@@ -29,7 +29,7 @@ test.describe('STORY-085 sign in with Google (web)', () => {
     await installStandIn(page);
     await page.goto('/');
     await page.getByTestId('signin-google').click();
-    await expect(page.getByTestId('home-title')).toHaveText('Family Health Records');
+    await expect(page.getByTestId('home-title')).toHaveText('Home');
     await expect(page.getByTestId('signin-google')).toHaveCount(0);
     await page.reload();
     await expect(page.getByTestId('home-title'), 'the session survives a reload').toBeVisible();

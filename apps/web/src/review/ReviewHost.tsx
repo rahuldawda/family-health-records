@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { choosablePeople, type FamilyApi, type PersonChoiceController, type ReviewState, type ReviewStore } from '@fhr/core';
+import { choosablePeople, reviewStateFor, type FamilyApi, type PersonChoiceController, type ReviewState, type ReviewStore } from '@fhr/core';
 import { navigate, reviewValueIdOf } from '../router.ts';
 import { useOptionalPersonChoice } from '../person/usePersonChoice.ts';
 import { askHomeTitleFocus } from '../home/title-focus.ts';
 import { mayAnswer, reviewTarget, useReviewAccess } from './access.ts';
+import { reviewReportIdOf, reviewReportPath } from './check/address.ts';
+import { CheckHost } from './check/CheckHost.tsx';
 import { CheckValue } from './CheckValue.tsx';
-import { createPictures } from './pictures.ts';
+import { createPictures, type Pictures } from './pictures.ts';
 import { ReportChecked } from './ReportChecked.tsx';
 import { UnreadableRow } from './UnreadableRow.tsx';
 import { useReviewState, useReviewStore } from './useReview.ts';
@@ -49,20 +51,38 @@ function useOpensAtTop(view: ReviewState['view'], valueId: string | null): void 
   useEffect(() => { window.scrollTo?.(0, 0); }, [view, valueId]);
 }
 
-/** The review's route: VR-1 to VR-5 for the chosen person, one value per screen. The address holds `/values-to-check` and a value id only. */
+/**
+ * The review's route. `/values-to-check/report/<id>` is the page that checks a whole report (STORY-127); everything else is VR-1 to VR-5 for the chosen person, one value per screen. The address holds ids only. Both use
+ * the same pictures, so going from one to the other fetches no report again.
+ */
 export function ReviewHost(p: ReviewHostProps) {
+  const pictures = useMemo(() => createPictures(reviewApi, p.token), [p.token]);
+  useEffect(() => () => pictures.dispose(), [pictures]);
+  const reportId = reviewReportIdOf(usePath());
+  const visit = useMemo(() => createVisit(), []);
+  useEffect(() => { if (reportId) visit.arrive(); }, [reportId, visit]);
+  if (reportId) return <CheckHost key={reportId} documentId={reportId} pictures={pictures} token={p.token} online={p.online} family={p.family} look={p.look} footer={p.footer} onClose={() => { if (visit.backToList()) history.back(); else p.onClose(); }} />;
+  return <ReviewPages {...p} pictures={pictures} visit={visit} />;
+}
+
+/** What one visit of the review remembers: whether a page of it was shown (the list may then stay), and whether the report's page was opened from the list (its Back then goes there). */
+function createVisit() {
+  let arrived = false; let fromList = false;
+  return { arrived: () => arrived, arrive: () => { arrived = true; }, leftList: () => { fromList = true; }, backToList: (): boolean => { const was = fromList; fromList = false; return was; } };
+}
+type PagesProps = ReviewHostProps & { pictures: Pictures; visit: ReturnType<typeof createVisit> };
+function ReviewPages(p: PagesProps) {
   return <main className="review-main" tabIndex={-1}><ReviewBody {...p} /></main>;
 }
 
-function ReviewBody(p: ReviewHostProps) {
+function ReviewBody(p: PagesProps) {
   const store = useReviewStore(p.token);
   const state = useReviewState(store);
   return <><LiveStatus state={state} /><ReviewScreens {...p} store={store} state={state} /></>;
 }
 
-function ReviewScreens(p: ReviewHostProps & { store: ReviewStore; state: ReviewState }) {
-  const { store, state } = p;
-  useOpensAtTop(state.view, state.currentId);
+function ReviewScreens(p: PagesProps & { store: ReviewStore; state: ReviewState }) {
+  const { store } = p;
   // the held answer is written before the next screen reads the counts (the Home card)
   // a slow save can end after the review was left another way (Back again, a tab): the close it was waiting to make is then nobody's (OD-046)
   const gone = useRef(false);
@@ -71,13 +91,14 @@ function ReviewScreens(p: ReviewHostProps & { store: ReviewStore; state: ReviewS
   const pc = useOptionalPersonChoice(p.choice);
   const role = useReviewAccess(p.family, p.token);
   const { w: win, h: winHeight } = useWindowSize();
-  const pictures = useMemo(() => createPictures(reviewApi, p.token), [p.token]);
-  useEffect(() => () => pictures.dispose(), [pictures]);
+  const { pictures } = p;
   const path = usePath();
   const addressId = reviewValueIdOf(path);
   const [target] = useState(reviewTarget);
 
   const personId = target.personId ?? (p.choice && pc?.status === 'ready' ? p.choice.resolve('home').personId : null);
+  const state = reviewStateFor(p.state, personId);
+  useOpensAtTop(state.view, state.currentId);
   const people = pc ? choosablePeople(pc.people) : [];
   const person = people.find((x) => x.id === personId);
   const personName = person ? person.name : null;
@@ -99,13 +120,23 @@ function ReviewScreens(p: ReviewHostProps & { store: ReviewStore; state: ReviewS
   const foreign = !!addressId && state.status === 'ready' && state.personId === personId && !store.knows(addressId);
   useEffect(() => { if (!foreign) return; if (p.look === 'standard') askHomeTitleFocus(); navigate('/', true); }, [foreign, p.look]);
 
+  // "Check them" opens the page of the report (STORY-127) for someone who may answer: the one it was pressed on, or the only one that waits. With several, the list comes first.
+  const { visit } = p;
+  const { reports } = state.queue;
+  const only = !addressId && !visit.arrived() && target.personId !== null && state.status === 'ready' && state.personId === personId ? target.documentId ?? (reports.length === 1 ? reports[0]!.documentId : null) : null;
+  const toReport = only !== null && person !== undefined && role !== 'loading' && role !== null && mayAnswer(person.id);
+  useEffect(() => { if (toReport && only) navigate(reviewReportPath(only), true); }, [toReport, only]);
+  const waitForRole = only !== null && (role === 'loading' || person === undefined || toReport);
+
   // an address with a value id opens that value once the queue is read (a Viewer's direct route too)
   const opened = useRef<string | null>(null);
   useEffect(() => {
-    if (state.status !== 'ready' || foreign) return;
+    if (state.status !== 'ready' || foreign || waitForRole) return;
+    const first = !visit.arrived();
+    visit.arrive();
     if (addressId && opened.current !== addressId) { opened.current = addressId; if (state.currentId !== addressId) store.openById(addressId); return; } // the address follows the screen: a value already open is not opened again (that would clear what it says)
-    if (!addressId && target.documentId && opened.current !== `doc:${target.documentId}`) { opened.current = `doc:${target.documentId}`; store.start(target.documentId); }
-  }, [state.status, addressId, store, target.documentId, state.currentId, foreign]);
+    if (!addressId && first && target.documentId && opened.current !== `doc:${target.documentId}`) { opened.current = `doc:${target.documentId}`; store.start(target.documentId); }
+  }, [state.status, addressId, store, target.documentId, state.currentId, foreign, waitForRole, visit]);
 
   // keep the address in step with the screen: ids only; stepping into a value is a new history entry, moving between values replaces it
   useEffect(() => {
@@ -127,11 +158,12 @@ function ReviewScreens(p: ReviewHostProps & { store: ReviewStore; state: ReviewS
   const canAnswer = person !== undefined && role !== 'loading' && role !== null && mayAnswer(person.id);
   const back = useCallback(() => { if (history.length > 1 && addressId) history.back(); else void store.back(); }, [addressId, store]);
 
-  if (!personId || state.status === 'idle' || foreign) return <ValuesToCheck state={{ ...state, status: 'loading' }} store={store} personName={personName} forName={forName} canAnswer={false} online={p.online} calm={calm} onBack={leaveThen(p.onClose)} onDone={leaveThen(p.onClose)} onSeeTrends={leaveThen(p.onSeeTrends)} footer={p.footer} />;
+  if (!personId || state.status === 'idle' || foreign || waitForRole) return <ValuesToCheck state={{ ...state, status: 'loading' }} store={store} personName={personName} forName={forName} canAnswer={false} online={p.online} calm={calm} onBack={leaveThen(p.onClose)} onDone={leaveThen(p.onClose)} onSeeTrends={leaveThen(p.onSeeTrends)} footer={p.footer} />;
   if (state.view === 'rest' && state.rest) return <ReportChecked state={state} store={store} footer={p.footer} />;
   if ((state.view === 'check' || state.view === 'unreadable') && current) {
     const common = { state, store, pictures, value: current, docDate: current.documentId ? state.docDates[current.documentId] ?? null : null, personName, forName, canAnswer, online: p.online, wide, calm, footer: p.footer, onBack: back };
     return state.view === 'unreadable' && canAnswer ? <UnreadableRow key={current.id} {...common} /> : <CheckValue key={current.id} {...common} />;
   }
-  return <ValuesToCheck state={state} store={store} personName={personName} forName={forName} canAnswer={canAnswer} online={p.online} calm={calm} onBack={leaveThen(p.onClose)} onDone={leaveThen(p.onClose)} onSeeTrends={leaveThen(p.onSeeTrends)} footer={p.footer} />;
+  return <ValuesToCheck state={state} store={store} personName={personName} forName={forName} canAnswer={canAnswer} online={p.online} calm={calm} onBack={leaveThen(p.onClose)} onDone={leaveThen(p.onClose)} onSeeTrends={leaveThen(p.onSeeTrends)} footer={p.footer}
+    {...(canAnswer ? { onOpenReport: (id: string) => { visit.leftList(); navigate(reviewReportPath(id)); } } : {})} />;
 }

@@ -16,16 +16,16 @@ const screen = (p: Partial<React.ComponentProps<typeof LookChoiceScreen>> = {}) 
   render(<LookChoiceScreen variant="setup" selected={null} onSelect={noop} onSubmit={noop} {...p} />);
 
 describe('STORY-072 AC1 the setup step (web)', () => {
-  it('STORY-072 AC1 asks "How would you like the app to look?" with one h1, in a radio group whose legend is the same question', () => {
+  it('STORY-072 AC1 asks "Choose a look" with one h1, in a radio group whose legend is the same question', () => {
     const html = screen();
-    expect(all(html, (e) => e.tag === 'h1').map(text)).toEqual(['How would you like the app to look?']);
+    expect(all(html, (e) => e.tag === 'h1').map(text)).toEqual(['Choose a look']);
     const fs = all(html, (e) => e.tag === 'fieldset');
     expect(fs).toHaveLength(1);
-    expect(text(all(fs[0]!, (e) => e.tag === 'legend')[0] ?? null)).toBe('How would you like the app to look?');
+    expect(text(all(fs[0]!, (e) => e.tag === 'legend')[0] ?? null)).toBe('Choose a look');
     expect(all(html, (e) => e.tag === 'input' && e.attrs.type === 'radio')).toHaveLength(2);
   });
 
-  it('STORY-072 AC1 offers exactly two choices, "Calm (simple, large)" and "Standard", each with its sentence and a picture with no alternative text', () => {
+  it('STORY-072 AC1 offers exactly two choices, "Calm", with what it gives, and "Standard", each with a picture with no alternative text', () => {
     const html = screen();
     const calm = byId(html, 'look-choice-calm');
     const std = byId(html, 'look-choice-standard');
@@ -34,10 +34,10 @@ describe('STORY-072 AC1 the setup step (web)', () => {
     expect(calm?.attrs.value).toBe('calm');
     expect(std?.attrs.value).toBe('standard');
     const t = pageText(html);
-    expect(t).toContain('Calm (simple, large)');
-    expect(t).toContain('Three big buttons and large writing.');
+    expect(t).toContain('Calm');
+    expect(t).toContain('Large text, three big buttons');
     expect(t).toContain('Standard');
-    expect(t).toContain('More on each screen, normal-size writing.');
+    expect(t).not.toContain('normal-size');
     for (const id of ['look-picture-calm', 'look-picture-standard']) {
       const pic = byId(html, id);
       expect(pic, id).not.toBeNull();
@@ -46,17 +46,15 @@ describe('STORY-072 AC1 the setup step (web)', () => {
     }
   });
 
-  it('STORY-072 AC1 no choice is pre-selected: neither radio is checked, no card says "Selected", and Continue is disabled with the reason "Choose one to continue"', () => {
+  it('STORY-072 AC1 no choice is pre-selected: neither radio is checked, no card says "Selected", Continue can be pressed, and nothing is asked before that', () => {
     const html = screen();
     expect('checked' in byId(html, 'look-choice-calm')!.attrs).toBe(false);
     expect('checked' in byId(html, 'look-choice-standard')!.attrs).toBe(false);
     expect(pageText(html)).not.toContain('Selected');
     const go = byId(html, 'look-submit');
     expect(text(go)).toBe('Continue');
-    expect(isDisabled(go)).toBe(true);
-    const reason = byId(html, 'look-reason');
-    expect(text(reason)).toBe('Choose one to continue');
-    expect(go!.attrs['aria-describedby']).toContain(reason!.attrs.id!);
+    expect(isDisabled(go)).toBe(false);
+    expect(byId(html, 'look-reason')).toBeNull();
   });
 
   it('STORY-072 AC1 with Calm chosen: that radio is checked, the word "Selected" marks it (not colour alone), and Continue is enabled with no reason line', () => {
@@ -75,7 +73,7 @@ describe('STORY-072 AC1 the setup step (web)', () => {
     expect(all(html, (e) => e.tag === 'a')).toHaveLength(0);
     expect(all(html, (e) => e.tag === 'button').map((b) => b.attrs['data-testid'])).toEqual(['look-submit']);
     expect(pageText(html)).not.toMatch(/skip|not now/i);
-    expect(text(byId(html, 'look-note'))).toBe('You can change this later in Settings.');
+    expect(text(byId(html, 'look-note'))).toBe('Change it any time in Settings.');
   });
 
   it('STORY-072 AC1 the setup step is drawn in the Standard scale, even when the account already says Calm', () => {
@@ -99,13 +97,13 @@ describe('STORY-072 AC3 AC5 the Settings variant and the Settings row (web)', ()
     expect(byId(html, 'look-note')).toBeNull();
   });
 
-  it('STORY-072 AC3 AC5 Settings has a row "How the app looks" that links to /settings/look and says which look is on, in words', () => {
+  it('STORY-072 AC3 AC5 Settings has a row "Appearance" that links to /settings/look and says which look is on, in words', () => {
     for (const [mode, word] of [['calm', 'Calm'], ['standard', 'Standard']] as const) {
       const html = render(<SettingsScreen uiMode={mode} />);
       const row = byId(html, 'settings-look');
       expect(row?.tag).toBe('a');
       expect(row?.attrs.href).toBe('/settings/look');
-      expect(text(row)).toContain('How the app looks');
+      expect(text(row)).toContain('Appearance');
       expect(text(byId(html, 'settings-look-current'))).toBe(word);
     }
   });

@@ -26,20 +26,23 @@ let fam: Family;
 test.beforeEach(async () => { requireEnv(); test.setTimeout(240_000); fam = await seedFamily(db(), []); });
 
 test.describe('STORY-006 AC5 the sizes before and after', () => {
-  test('STORY-006 AC5 a scanned fixture shows either "Made smaller: <size> to <size>." with the second number smaller, or "stays about the same"; never "Not optimised" (nothing failed), never an error', async ({ page }) => {
-    await watchUpload(page); await signInAs(page, 'owner'); expect(await startUpload(page, FX('fx21-scanned-pdf-no-text-layer/report.pdf'), fam.owner.profileId)).toBe('review');
-    const smaller = page.getByTestId('upload-made-smaller'); const same = page.getByTestId('upload-same-size'); await expect(smaller.or(same)).toBeVisible();
+  test('STORY-006 AC5 a scanned fixture shows either "Made smaller: <size> to <size>." with the second number smaller, or no sizes line when it stays about the same; never "Not optimised" (nothing failed), never an error', async ({ page }) => {
+    const w = await watchUpload(page); await signInAs(page, 'owner'); expect(await startUpload(page, FX('fx21-scanned-pdf-no-text-layer/report.pdf'), fam.owner.profileId)).toBe('review');
+    const smaller = page.getByTestId('upload-made-smaller'); await expect(page.getByTestId('upload-kept-pages')).toBeVisible(); // the two lines are drawn together
     await expect(page.getByTestId('upload-not-optimised')).toHaveCount(0);
     if (await smaller.isVisible()) {
       const m = /: ([\d.,]+) (MB|KB) to ([\d.,]+) (MB|KB)\./.exec((await smaller.innerText()).trim()); expect(m, 'the sizes line has two numbers with units').not.toBeNull();
       const bytes = (n: string, u: string) => Number(n.replace(/,/g, '')) * (u === 'MB' ? 1_000_000 : 1000); expect(bytes(m![3]!, m![4]!)).toBeLessThan(bytes(m![1]!, m![2]!));
-    } else { await expect(same).toContainText('stays about the same'); await expect(page.getByTestId('upload-made-smaller')).toHaveCount(0); }
+    } else { await expect(page.getByTestId('upload-same-size')).toHaveCount(0); await expect(page.getByText(/File size|stays about the same/)).toHaveCount(0); }
     await expect(page.getByTestId('upload-refused')).toHaveCount(0);
+    const said = await smaller.isVisible(); await page.getByTestId('upload-save').click(); await expect(page.getByTestId('upload-saved')).toBeVisible({ timeout: 40_000 });
+    const picked = readFileSync(FX('fx21-scanned-pdf-no-text-layer/report.pdf')).length; const stored = w.sent.find((s) => s.kind === 'put')!.body!.length;
+    expect(said, 'the line is there exactly when the stored file is more than a tenth smaller').toBe((picked - stored) * 10 > picked);
   });
-  test('STORY-007 AC7 a fixture with two blank pages: the note "2 pages removed (blank pages)" and the kept pages are on the check screen and again after saving', async ({ page }) => {
+  test('STORY-007 AC7 a fixture with two blank pages: "3 pages kept, 2 blank pages removed." is on the check screen, and the removed pages are said again after saving', async ({ page }) => {
     await signInAs(page, 'owner'); expect(await startUpload(page, FX('../page-removal/pr01-two-blank-pages-digital/report.pdf'), fam.owner.profileId)).toBe('review');
-    const removed = page.getByTestId('upload-removed-pages'); await expect(removed).toContainText('2 pages removed (blank pages).'); await expect(page.getByTestId('upload-kept-pages')).toContainText('3 pages kept.');
-    await page.getByTestId('upload-save').click(); await expect(page.getByTestId('upload-saved')).toBeVisible({ timeout: 40_000 }); await expect(page.getByTestId('upload-removed-pages')).toBeVisible();
+    await expect(page.getByTestId('upload-kept-pages')).toHaveText('3 pages kept, 2 blank pages removed.');
+    await page.getByTestId('upload-save').click(); await expect(page.getByTestId('upload-saved')).toBeVisible({ timeout: 40_000 }); await expect(page.getByTestId('upload-removed-pages')).toHaveText('2 blank pages removed');
     const row = (await db().rows(`select removed_page_count, page_count from public.documents where profile_id = '${fam.owner.profileId}'`))[0]!; expect(Number(row[0])).toBe(2); expect(Number(row[1])).toBe(3);
   });
 });
@@ -54,10 +57,10 @@ test.describe('STORY-006 AC6 and AC9 one stored copy, cleaned first, and the wir
     expect(row).toEqual([sha(body), sha(picked), String(body.length), 'ready']);
     expect((await db().rows(`select page_count, removed_page_count from public.documents where profile_id = '${fam.owner.profileId}'`))[0], 'the blank page really went').toEqual(['2', '1']);
   });
-  test('STORY-006 AC10 a small file the engines handle without failing shows its sizes line: no label, no "Not optimised" line or chip, no error', async ({ page }) => {
+  test('STORY-006 AC10 a small file the engines handle without failing: no label, no "Not optimised" line or chip, no error', async ({ page }) => {
     await watchUpload(page); await signInAs(page, 'owner'); const small = tempFile('tiny.pdf', Buffer.from(readFileSync(FX('fx01-lipid-single-column-digital/report.pdf'))));
     expect(await startUpload(page, small, fam.owner.profileId)).toBe('review');
-    await expect(page.getByTestId('upload-made-smaller').or(page.getByTestId('upload-same-size'))).toBeVisible(); await expect(page.getByTestId('upload-not-optimised')).toHaveCount(0); await page.getByTestId('upload-save').click(); await expect(page.getByTestId('upload-saved')).toBeVisible({ timeout: 40_000 });
+    await expect(page.getByTestId('upload-kept-pages')).toBeVisible(); await expect(page.getByTestId('upload-not-optimised')).toHaveCount(0); await page.getByTestId('upload-save').click(); await expect(page.getByTestId('upload-saved')).toBeVisible({ timeout: 40_000 });
     const labels = (await db().rows(`select labels::text from public.documents where profile_id = '${fam.owner.profileId}'`))[0]![0];
     expect(labels).toBe('{}'); await expect(page.getByTestId('upload-chip-not-optimised')).toHaveCount(0); await expect(page.getByTestId('upload-refused')).toHaveCount(0);
   });
@@ -87,7 +90,7 @@ test.describe('STORY-006 R4 R5 R6 R7 the order, the page text, the URLs and the 
   test('STORY-001 R8.2 a JPEG with a camera block and a GPS tag is stored without it: the PUT body holds no Exif and no GPS marker, and is a JPEG still', async ({ page }) => {
     const w = await watchUpload(page); const jpg = readFileSync(FX('fx20-phone-photo-jpeg/report.jpg')); const app1 = Buffer.concat([Buffer.from('Exif\0\0'), Buffer.from('GPSLatitude GPS-CANARY-LAT GPSLongitude GPS-CANARY-LON')]);
     const marked = Buffer.concat([jpg.subarray(0, 2), Buffer.from([0xff, 0xe1, (app1.length + 2) >> 8, (app1.length + 2) & 255]), app1, jpg.subarray(2)]);
-    await signInAs(page, 'owner'); expect(await startUpload(page, tempFile('photo.jpg', marked), fam.owner.profileId, 'photos')).toBe('review'); await expect(page.getByTestId('upload-photos-as-is')).toBeVisible();
+    await signInAs(page, 'owner'); expect(await startUpload(page, tempFile('photo.jpg', marked), fam.owner.profileId, 'photos')).toBe('review'); await expect(page.getByTestId('upload-no-ocr')).toBeVisible();
     await page.getByTestId('upload-save').click(); await expect(page.getByTestId('upload-saved')).toBeVisible({ timeout: 40_000 });
     const body = w.sent.filter((s) => s.kind === 'put')[0]!.body!; expect([body[0], body[1]]).toEqual([0xff, 0xd8]); const text = body.toString('latin1'); expect(text).not.toMatch(/GPS-CANARY|GPSLatitude|Exif/);
   });

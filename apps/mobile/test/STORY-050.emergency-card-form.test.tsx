@@ -92,7 +92,7 @@ describe('STORY-050 AC7 the form: labels for TalkBack, targets of 48 dp and more
   });
   it('STORY-050 AC7 the labels are the design\'s words', () => {
     const labels = elements(html).map((e) => `${e.props.accessibilityLabel ?? ''} ${e.text}`).join(' | ');
-    for (const l of ['Blood group', 'Allergies', 'Conditions', 'Medicines', 'Emergency contact name', 'Relationship', 'Phone number', 'I have told them', 'Add allergy', 'Add condition', 'Add medicine', 'Save']) expect(labels, l).toContain(l);
+    for (const l of ['Blood group', 'Allergies', 'Conditions', 'Medicines', 'Name', 'Relationship', 'Phone', 'I have told them', 'Add allergy', 'Add condition', 'Add medicine', 'Save']) expect(labels, l).toContain(l);
   });
   it('STORY-050 EC-3 the blood group is a fixed list: nine radio buttons, in order, the chosen one selected, nothing to type', () => {
     const opts = elements(html).filter((e) => (e.id ?? '').startsWith('ec-bg-option-'));

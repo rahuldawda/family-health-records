@@ -11,7 +11,7 @@ vi.mock('react-native-safe-area-context', async () => (await import('./helpers/r
 const { InviteProblemScreen } = await import('../src/InviteScreens.tsx');
 const { ScaleProvider } = await import('../src/kit.tsx');
 
-const SENTENCE = 'If this invite is from your own family, you do not need it. Nothing has changed.';
+const SENTENCE = 'Nothing has changed.';
 type Kind = 'member' | 'unknown' | 'expired' | 'used';
 const draw = (kind: Kind, look: 'standard' | 'calm') => renderToString(
   <I18nextProvider i18n={createI18n({ locale: 'en-IN' }).instance}><ScaleProvider scale={look}><InviteProblemScreen kind={kind} onBack={() => {}} /></ScaleProvider></I18nextProvider>,

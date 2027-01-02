@@ -5,12 +5,14 @@ package dev.fhr.pdf
 internal object Protocol {
   const val OP_INSPECT = 1
   const val OP_RENDER = 2
+  const val OP_PICTURE = 3
   const val REPLY = 100
 
   const val KEY_IN = "in"
   const val KEY_OUT = "out"
   const val KEY_PAGE = "page"
   const val KEY_WIDTH = "width"
+  const val KEY_PICTURE = "picture"
   const val KEY_STATUS = "status"
   const val KEY_ISOLATED = "isolated"
   const val KEY_PID = "pid"

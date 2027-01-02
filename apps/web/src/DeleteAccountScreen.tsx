@@ -106,7 +106,7 @@ export function DeleteAccountScreen(p: DeleteAccountScreenProps) {
       <PageTitle>{t('del.title')}</PageTitle>
       <p>{t('del.body')}</p>
       <ul className="list">
-        <li>{t('del.b1')}</li><li>{t('del.b2')}</li><li>{t('del.b3')}</li><li>{t('del.b4')}</li><li>{t('del.b8')}</li><li>{t('del.b5')}</li><li>{t('del.b6')}</li><li>{t('del.b7')}</li>
+        <li>{t('del.b4')}</li><li>{t('del.b3')}</li><li>{t('del.b1')}</li><li>{t('del.b8')}</li><li>{t('del.b5')}</li><li>{t('del.b6')}</li><li>{t('del.b7')}</li>
       </ul>
       <button type="button" className="btn btn-outlined" data-testid="delete-download-first" onClick={p.onDownloadFirst}>{t('del.downloadFirst')}</button>
       <button type="button" className="btn btn-primary" data-testid="delete-keep" onClick={p.onKeep}>{t('del.keep')}</button>

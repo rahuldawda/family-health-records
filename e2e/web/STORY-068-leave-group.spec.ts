@@ -3,7 +3,7 @@
 //   Family has `family-leave` (not for the owner) -> /family/leave: `leave-title` "Leave the family", `leave-goes` (what goes with you: your page and the number of reports on it),
 //   `leave-stays` ("Reports you added for other people stay with them."), `leave-confirm` "Ask to leave", `leave-cancel`; after asking: `leave-pending` "Waiting for the owner".
 //   The owner's `family-requests` lists `leave-request-<id>` rows with `leave-approve-<id>` "Approve" and `leave-decline-<id>` "Decline"; a declined leaver sees `leave-declined` "Your request was declined".
-//   The owner opening /family/leave sees `leave-owner-note` "Make someone else the owner first" and no confirm button.
+//   The owner opening /family/leave sees `leave-owner-note` "You are the owner. Make someone else the owner first." and no confirm button.
 import { expect, test } from '@playwright/test';
 import { db, expectNoAxeViolations, requireEnv } from './support/app.ts';
 import { addManagedAdult, must, newSessionAs, openFamily, OLD_DOB, seedFamily, signInAs, type Family } from './support/family.ts';
@@ -33,8 +33,8 @@ test.describe('STORY-068 leave the family (web)', () => {
     const goes = page.getByTestId('leave-goes');
     await expect(goes).toContainText('2 reports');
     await expect(goes).toContainText(/your page/i);
-    await expect(page.getByTestId('leave-stays')).toContainText('Reports you added for other people stay with them.');
-    await expect(page.getByTestId('leave-stays')).toContainText('1 report');
+    await expect(page.getByRole('heading', { name: 'What stays', exact: true })).toBeVisible();
+    await expect(page.getByTestId('leave-stays')).toContainText('1 report you added for someone else.');
     // nothing is asked until the button is pressed, and Cancel changes nothing
     expect(await leavers()).toEqual([]);
     await page.getByTestId('leave-cancel').click();
@@ -54,6 +54,7 @@ test.describe('STORY-068 leave the family (web)', () => {
     await expect(member.getByTestId('leave-pending')).toBeVisible();
     await signInAs(page, 'owner');
     await openFamily(page);
+    await expect(page.getByTestId('family-requests')).toHaveText(/^Leave requests\s*1\s*$/);
     await page.getByTestId('family-requests').click();
     const [[id]] = (await db().rows(`select id from public.leave_requests`)) as [[string]];
     const row = page.getByTestId(`leave-request-${id}`);
@@ -114,7 +115,7 @@ test.describe('STORY-068 leave the family (web)', () => {
     await openFamily(page);
     await expect(page.getByTestId('family-leave')).toHaveCount(0);
     await page.goto('/family/leave');
-    await expect(page.getByTestId('leave-owner-note')).toHaveText('Make someone else the owner first');
+    await expect(page.getByTestId('leave-owner-note')).toHaveText('You are the owner. Make someone else the owner first.');
     await expect(page.getByTestId('leave-confirm')).toHaveCount(0);
     expect(await leavers()).toEqual([]);
   });

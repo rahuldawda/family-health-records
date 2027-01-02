@@ -72,8 +72,8 @@ Rules the validator enforces:
   `values`, `summary_with_values` or `graph` (a graph page with a value table under it).
 - `expected_removed_pages` is a subset of the `must_keep: false` pages. A `must_keep: false` page that
   is not listed (the disclaimer page in fx03) may be removed but does not have to be.
-- Rows printed in a report but outside the dictionary v0 (colour, specific gravity, ketones in fx12)
-  are intentionally absent from `values`; a parser should leave them unmapped.
+- Colour and appearance in fx12 are results in words: they are intentionally absent from `values`, and a
+  parser may leave them out. Specific gravity, ketones and epithelial cells are expected since STORY-123.
 - "*" markers are resolved to H or L from the value and range. `flag` is null when nothing is printed
   and the value is inside its range.
 - The summary pages that hold values (fx14 p2, fx15, fx16) list values that appear nowhere else in
@@ -134,7 +134,7 @@ plus VITD2_25OH, VITD3_25OH, NON_HDL_C, GLU_RANDOM and BUN.
 | fx09-lipid-misspellings-tgl-digital | digital_pdf | 1 | 5 | - | misspellings, single-column-table, look-alikes, digital-text-layer |
 | fx10-kidney-screatinine-bun-digital | digital_pdf | 1 | 7 | - | abbreviations, look-alikes, single-column-table, digital-text-layer |
 | fx11-glucose-lookalikes-urine-glucose-digital | digital_pdf | 1 | 6 | - | look-alikes, single-column-table, ordinal-values, digital-text-layer, flags-HL |
-| fx12-urine-ordinal-values-digital | digital_pdf | 1 | 4 | - | ordinal-values, single-column-table, digital-text-layer, non-dictionary-rows |
+| fx12-urine-ordinal-values-digital | digital_pdf | 1 | 7 | - | ordinal-values, single-column-table, digital-text-layer, non-dictionary-rows |
 | fx13-flags-and-inequalities-digital | digital_pdf | 1 | 8 | - | flags-HL, flag-star, inequality-values, single-column-table, digital-text-layer |
 | fx14-summary-of-abnormal-with-values-digital | digital_pdf | 2 | 8 | - | summary-with-values, multi-page, digital-text-layer, flags-HL |
 | fx15-dashboard-boxes-digital | digital_pdf | 1 | 9 | - | summary-with-values, dashboard-boxes, digital-text-layer, flags-HL |

@@ -14,6 +14,8 @@ export interface DisplayInput {
   unit_original: string | null;
   value_normalised: number | null;
   unit_normalised: string | null;
+  /** STORY-125: an own test is shown as printed. */
+  own_test_name?: string | null;
 }
 
 export interface DisplayValue {
@@ -104,6 +106,11 @@ export function displayUnitOf(markerCode: string | null): string | null {
  */
 export function displayValue(row: DisplayInput): DisplayValue {
   const e = row.marker_code ? entryOf(row.marker_code) : undefined;
+  // an own test (STORY-125): as printed, in the printed unit. Nothing is converted, so nothing is missing either
+  if (!row.marker_code && row.own_test_name && row.value_original !== null) {
+    const n = Number(ungrouped(row.value_original.trim()));
+    return { ...asReported(row, false), value: row.value_normalised !== null && row.value_original.trim() !== '' && Number.isFinite(n) ? row.value_normalised : null };
+  }
   if (!e || row.value_original === null) return asReported(row, true);
   // the printed digits without their separators, for arithmetic; the text shown stays as printed
   const printed = ungrouped(row.value_original.trim());

@@ -1,6 +1,6 @@
 // STORY-102 AC1, AC4, AC7, AC19, AC20 (Android): Colours and Mode inside "How the app looks". Choosing and keeping the choice are in e2e/mobile/STORY-102-appearance.yaml.
 import { describe, expect, it, vi } from 'vitest';
-import { all, byId, pageText, text } from './helpers/html.ts';
+import { all, byId, text } from './helpers/html.ts';
 import { css, num, render } from './helpers/layout-c.tsx';
 
 vi.mock('react-native', async () => (await import('./helpers/rn-stub-s4.tsx')).reactNativeStub);
@@ -14,12 +14,12 @@ const radioIds = (html: string) => all(html, (e) => e.attrs['role'] === 'radio')
 const ALL = ['look-choice-calm', 'look-choice-standard', 'appearance-palette-cool', 'appearance-palette-warm', 'appearance-mode-system', 'appearance-mode-light', 'appearance-mode-dark'];
 
 describe('STORY-102 the look screen (Android)', () => {
-  it('STORY-102 AC4 AC19 the groups in order, then the note, then Save', () => {
+  it('STORY-102 AC4 AC19 the groups in order, then Save, with no note', () => {
     const html = look('settings');
     expect(radioIds(html)).toEqual(ALL);
     expect(all(html, (e) => e.attrs['role'] === 'radiogroup').map((e) => e.attrs['aria-label']).slice(1)).toEqual(['Colours', 'Mode']);
-    expect(text(byId(html, 'appearance-note'))).toBe('Saved on this device only. Signing out keeps it.');
-    expect(html.indexOf('appearance-note')).toBeLessThan(html.indexOf('look-submit'));
+    expect(byId(html, 'appearance-note')).toBeNull();
+    expect(html.indexOf('appearance-mode-dark')).toBeLessThan(html.indexOf('look-submit'));
   });
   it('STORY-102 AC1 defaults are Cool and Same as device, shown as "Selected"', () => {
     const html = look('settings');
@@ -46,12 +46,11 @@ describe('STORY-102 the look screen (Android)', () => {
     expect(radioIds(look('setup'))).toEqual(ALL.slice(0, 2));
     expect(radioIds(look('settings'))).toHaveLength(7);
   });
-  it('STORY-102 AC1 AC3 the Settings row gains "Cool, same as device" and says nothing called Appearance', () => {
+  it('STORY-102 AC1 AC3 the Settings row is named "Appearance" and says Calm or Standard, nothing more', () => {
     const P = SettingsScreen as unknown as (p: Record<string, unknown>) => React.ReactElement;
     const html = render(<P onBack={noop} onOpenPrivacy={noop} onOpenLook={noop} enabled={false} explain={null} onOpenSystemSettings={noop} onToggle={noop} />);
     expect(text(byId(html, 'settings-look-current'))).toBe('Standard');
-    expect(text(byId(html, 'settings-look-appearance'))).toBe('Cool, same as device');
-    expect(byId(html, 'settings-look')!.attrs['aria-label']).toContain('Cool, same as device');
-    expect(pageText(html)).not.toMatch(/appearance/i);
+    expect(byId(html, 'settings-look-appearance')).toBeNull();
+    expect(byId(html, 'settings-look')!.attrs['aria-label']).toBe('Appearance: Standard');
   });
 });

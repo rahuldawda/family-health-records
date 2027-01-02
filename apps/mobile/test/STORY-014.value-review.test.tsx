@@ -57,7 +57,7 @@ describe('STORY-014 AC-1 VR-1 states', () => {
     expect(byId(err, 'review-error')).not.toBeNull(); expect(byId(err, 'review-retry')).not.toBeNull(); expect(byId(err, 'review-list')).toBeNull();
     const off = list({ ...state, status: 'offline' }, store);
     expect(text(byId(off, 'review-offline'))).toContain('Needs a connection'); expect(byId(off, 'review-retry')).not.toBeNull();
-    for (const html of [loading, err, off]) expect(byId(html, 'review-title')).not.toBeNull();
+    for (const html of [loading, err, off]) expect(text(byId(html, 'review-title'))).toBe('Values to check');
   });
   it('STORY-014 AC-1 nothing waits: the done state "All done." with See Trends and Done, no list, no Start, and not a word about rejected rows', async () => {
     const { store, state } = await world([val('d1', { status: 'confirmed' }), val('d1', { status: 'rejected' })]);
@@ -76,33 +76,33 @@ describe('STORY-014 AC-1 VR-1 states', () => {
 
 describe('STORY-014 AC-1 VR-1 the list', () => {
   const build = async () => world([...many('d1', 3), ...many('d1', 2, { status: 'confirmed' }), ...many('d1', 10, { status: 'auto_accepted' }), ...many('d2', 2), val('d2', { markerCode: null, valueOriginal: null })]);
-  it('STORY-014 AC-1 O1: the size line counts only the doubtful values ("5 values to check in 2 reports") and the rows show "2 of 5 checked" and "0 of 3 checked", the accepted values in neither number', async () => {
+  it('STORY-014 AC-1 O1: the title counts only the doubtful values ("6 values to check") and the rows show "2 of 5 checked" and "0 of 3 checked", the accepted values in neither number', async () => {
     const { store, state } = await build();
     const html = list(state, store);
-    expect(text(byId(html, 'review-size'))).toBe('6 values to check in 2 reports');
+    expect(text(byId(html, 'review-title'))).toBe('6 values to check'); expect(byId(html, 'review-size')).toBeNull();
     const rows = all(html, (e) => (e.attrs['data-testid'] ?? '').startsWith('review-report-'));
     expect(rows.map((r) => r.attrs['data-testid'])).toEqual(['review-report-d1', 'review-report-d2']);
     expect(pageText(html)).toContain('2 of 5 checked'); expect(pageText(html)).toContain('0 of 3 checked');
     expect(pageText(html)).not.toContain('of 15');
     expect(text(byId(html, 'review-person'))).toBe('For Asha');
   });
-  it('STORY-014 AC-1 the singular: "1 value to check in 1 report"', async () => {
+  it('STORY-014 AC-1 the singular: "1 value to check"', async () => {
     const { store, state } = await world([val('d1'), val('d1', { status: 'confirmed' })]);
-    expect(text(byId(list(state, store), 'review-size'))).toBe('1 value to check in 1 report');
+    expect(text(byId(list(state, store), 'review-title'))).toBe('1 value to check');
   });
-  it('STORY-014 AC-1 review-explain only when 5 or more values wait; review-unreadable only when a row could not be read (singular and plural words); review-skipped only after a skip; review-progress only after something was checked', async () => {
+  it('STORY-014 AC-1 no explaining line, however many values wait; review-unreadable only when a row could not be read (singular and plural words); review-skipped only after a skip; never a line with the same numbers again', async () => {
     const few = await world([val('d1'), val('d1')]);
     const f = list(few.state, few.store);
     for (const id of ['review-explain', 'review-unreadable', 'review-skipped', 'review-progress']) expect(byId(f, id), id).toBeNull();
     const { store, state } = await build();
     const html = list(state, store);
-    expect(byId(html, 'review-explain')).not.toBeNull();
-    expect(text(byId(html, 'review-unreadable'))).toBe('1 row could not be read');
+    expect(byId(html, 'review-explain')).toBeNull();
+    expect(text(byId(html, 'review-unreadable'))).toBe('1 unreadable row');
     expect(byId(html, 'review-skipped')).toBeNull();
-    expect(text(byId(html, 'review-progress'))).toBe('2 checked, 6 left');
+    expect(byId(html, 'review-progress')).toBeNull(); expect(pageText(html)).not.toMatch(/\d+ left/);
     expect(text(byId(html, 'review-start'))).toBe('Carry on checking');
     const skipped = list({ ...state, skipped: [state.visit[0]!.id, state.visit[1]!.id] }, store);
-    expect(text(byId(skipped, 'review-skipped'))).toContain('2 skipped'); expect(text(byId(skipped, 'review-skipped'))).toContain('You skipped these. They are still waiting.');
+    expect(text(byId(skipped, 'review-skipped'))).toContain('2 skipped'); expect(text(byId(skipped, 'review-skipped'))).not.toContain('Still waiting');
   });
   it('STORY-014 AC-1 Start checking when nothing has been checked; Carry on checking once something has', async () => {
     const fresh = await world([val('d1'), val('d1')]);
@@ -181,11 +181,11 @@ describe('STORY-014 AC-1 VR-2 what the person sees', () => {
     expect(html).toContain('data-testid="disclaimer-footer"');
     expect(byId(html, 'review-open-page')).toBeNull();
   });
-  it('STORY-014 AC-1 progress and report line: "Value 1 of 2 in this report. 2 left in all." and "Lab report, 14 Jun 2026, Asha"', async () => {
+  it('STORY-014 AC-1 progress and report line: "1 of 2" (no second count) and "Lab report, 14 Jun 2026, Asha"', async () => {
     const row = val('d1');
     const { store } = await world([row, val('d1')]); store.start();
     const html = check(store.state(), store, row);
-    expect(text(byId(html, 'review-check-progress'))).toBe('Value 1 of 2 in this report. 2 left in all.');
+    expect(text(byId(html, 'review-check-progress'))).toBe('1 of 2');
     expect(text(byId(html, 'review-check-report'))).toBe('Lab report, 14 Jun 2026, Asha');
     expect(byId(html, 'review-check-progress')).not.toBeNull();
   });
@@ -313,13 +313,13 @@ describe('STORY-014 AC-2 VR-3 Change this value', () => {
     const row = val('d1', o.value ?? {}); const { store } = await world([row]); store.start();
     return { html: render(<ChangeValue state={{ ...store.state(), ...(o.state ?? {}) }} store={store} value={row} online={o.online ?? true} onClose={noop} />), row };
   };
-  it('STORY-014 AC-2 a dialog labelled by its title, with the test name, the value prefilled as read, a numeric keyboard, the hint, autofill off, and the unit list of the dictionary only (STORY-014 AC-8)', async () => {
+  it('STORY-014 AC-2 a dialog labelled by its title, with the test name, the value prefilled as read, a numeric keyboard, the label that says where to look, autofill off, and the unit list of the dictionary only (STORY-014 AC-8)', async () => {
     const { html, row } = await sheet();
     expect(byId(html, 'review-change')).not.toBeNull();
     expect(text(byId(html, 'review-change-title'))).toBe('Change this value'); expect(text(byId(html, 'review-change-test'))).toBe('LDL cholesterol');
     const input = byId(html, 'review-change-value')!;
     expect(input.attrs.value).toBe(row.valueOriginal);
-    expect(text(byId(html, 'review-change-hint'))).toBe('Type what is printed on your paper.');
+    expect(byId(html, 'review-change-hint')).toBeNull(); expect(text(byId(html, 'review-change'))).toContain('Value on the paper');
     for (const u of allowedUnits('LDL_C')) expect(byId(html, `review-change-unit-${u}`), `unit row ${u}`).not.toBeNull();
     expect(all(html, (e) => (e.attrs['data-testid'] ?? '').startsWith('review-change-unit-') && e.attrs['data-testid'] !== 'review-change-unit-error').length).toBe(allowedUnits('LDL_C').length);
     expect(text(byId(html, 'review-change-save'))).toBe('Save'); expect(text(byId(html, 'review-change-cancel'))).toBe('Cancel');
@@ -354,7 +354,7 @@ describe('STORY-014 AC-8 VR-4 Unreadable row', () => {
     const row = val('d1', { markerCode: null, valueOriginal: null, unitOriginal: null, unitNormalised: null, valueNormalised: null });
     const { store } = await world([row]); store.start();
     const html = unreadable(store.state(), store, row);
-    expect(text(byId(html, 'unreadable-title'))).toBe('Unreadable row'); expect(text(byId(html, 'unreadable-line'))).toBe('We could not read this row. You can type it in.');
+    expect(text(byId(html, 'unreadable-title'))).toBe('Unreadable row'); expect(text(byId(html, 'unreadable-line'))).toBe('Type it in from the paper.');
     const test = byId(html, 'unreadable-test')!;
     expect(test).not.toBeNull();
     expect(all(html, (e) => (e.attrs['data-testid'] ?? '').startsWith('review-change-unit-') || (e.attrs['data-testid'] ?? '').startsWith('unreadable-unit-option-')).length).toBe(0);
@@ -374,7 +374,7 @@ describe('STORY-014 AC-8 VR-4 Unreadable row', () => {
 });
 
 describe('STORY-014 AC-1 VR-5 Report checked', () => {
-  it('STORY-014 AC-1 the title is the page heading and the focus target, the count, the next report and its waiting values, Carry on and Stop for now', async () => {
+  it('STORY-014 AC-1 the title is the page heading and the focus target, the next report, Carry on and Stop for now; no counts', async () => {
     const { store } = await world([val('d1'), val('d2'), val('d2')]); store.start();
     store.answer('matches');
     const s = store.state();
@@ -382,10 +382,10 @@ describe('STORY-014 AC-1 VR-5 Report checked', () => {
     const html = render(<ReportChecked state={s} store={store} footer={<footer data-testid="disclaimer-footer">footer</footer>} />);
     const title = byId(html, 'review-rest-title')!;
     expect(title.attrs.role).toBe('heading'); expect(text(title)).toContain('Lab report, 14 Jun 2026: done');
-    expect(text(byId(html, 'review-rest-count'))).toBe('1 of 3 values checked.');
-    expect(text(byId(html, 'review-rest-next'))).toBe('Next: Lab report, 3 May 2026. 2 values.');
+    expect(byId(html, 'review-rest-count')).toBeNull();
+    expect(text(byId(html, 'review-rest-next'))).toBe('Next: Lab report, 3 May 2026');
     expect(text(byId(html, 'review-rest-carry-on'))).toBe('Carry on'); expect(text(byId(html, 'review-rest-stop'))).toBe('Stop for now');
-    order(html, ['review-rest-title', 'review-rest-count', 'review-rest-next', 'review-rest-carry-on', 'review-rest-stop', 'disclaimer-footer']);
+    order(html, ['review-rest-title', 'review-rest-next', 'review-rest-carry-on', 'review-rest-stop', 'disclaimer-footer']);
     expect(byId(html, 'review-snackbar')).not.toBeNull(); expect(byId(html, 'review-undo')).not.toBeNull(); // the answer is still held
   });
 });

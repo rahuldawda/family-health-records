@@ -145,12 +145,12 @@ test.describe('STORY-121 the invite page', () => {
     const token = await newInviteFor(db(), fam, { role: 'member' });
     await invite(page, token);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Invite to join family ".+"$/);
-    await expect(T(page, 'invite-from')).toHaveText(/^Olive invited you\. 2 people have joined\.$/);
+    await expect(T(page, 'invite-from')).toHaveText('Olive invited you.'); // and no number of people (compliance row F30)
     await expect(page).toHaveTitle(/^Join a family/); // the family's name is not in the browser's history
     await expectNoAxeViolations(page, 'invite page');
     await db().exec('update public.invites set created_by = null;'); // as the set-up script makes the first invite
     await page.goto('about:blank'); await page.goto(inviteUrl(token));
-    await expect(T(page, 'invite-from')).toHaveText('2 people have joined.');
+    await expect(T(page, 'invite-from')).toHaveCount(0);
   });
 
   test('STORY-121 AC8 a long family name wraps at 320 px and stays in the window', async ({ page }) => {

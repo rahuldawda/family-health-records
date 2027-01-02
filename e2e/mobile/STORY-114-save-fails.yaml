@@ -121,4 +121,4 @@ tags:
     timeout: 60000
 - assertVisible:
     id: reason-failed
-    text: "We could not save. Nothing was changed. Try again."
+    text: "Not saved. Try again."

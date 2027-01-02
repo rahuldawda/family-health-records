@@ -16,13 +16,6 @@ tags:
 - runFlow:
     file: subflows/find-on-home.yaml
     env:
-      ID: review-card-title
-- assertVisible:
-    id: review-card-title
-    text: "Values to check"
-- runFlow:
-    file: subflows/find-on-home.yaml
-    env:
       ID: review-card-count
 - assertVisible:
     id: review-card-count
@@ -79,8 +72,8 @@ tags:
     id: review-card-check
 - extendedWaitUntil:
     visible:
-      id: review-size
+      id: review-start
     timeout: 30000
 - assertVisible:
-    id: review-size
-    text: "${WAITING_COUNT} values to check in 1 report"
+    id: review-title
+    text: "${WAITING_COUNT} values to check"

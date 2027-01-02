@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { REVIEW_CONFIG, dayMonthYear, openingStep, padHighlight, rowHidden, type ReviewState, type ReviewStore, type ReviewValue } from '@fhr/core';
 import { PageImage } from '../pages/PageImage.tsx';
 import { PageTitle } from '../Heading.tsx';
+import { SignButton } from '../SignButton.tsx';
 import { CropPicture, useCrop, useSettled, useStill, useWholePage } from './parts.tsx';
 import type { Pictures } from './pictures.ts';
 import { progressLine, reportTitle } from './words.ts';
@@ -12,7 +13,7 @@ const STEPS = REVIEW_CONFIG.zoomSteps;
 /** What both VR-2 and VR-4 show around their own controls: back, title, progress, report line, the picture (a crop, or at 1280 the whole page with the row framed) and the footer. */
 export function ValueFrame(p: {
   state: ReviewState; store: ReviewStore; pictures: Pictures; value: ReviewValue; docDate: string | null; personName: string | null;
-  titleKey: 'check' | 'unreadable'; title: string; backId: string; titleId: string; wide: boolean; calm: boolean; footer: ReactNode;
+  titleKey: 'check' | 'unreadable'; /** The tab's title too: one fixed line. */ title: string; /** The heading, when it says more than the title. */ heading?: string; backId: string; titleId: string; wide: boolean; calm: boolean; footer: ReactNode;
   /** The chip and the controls, in order. `buttonsAnchor` is where the skip link lands. */
   children: ReactNode; ai?: ReactNode; onBack: () => void;
   /** Tells the parent whether the picture is still loading (the answer buttons then say "Loading"). */
@@ -84,7 +85,7 @@ export function ValueFrame(p: {
   const prog = p.state.progress;
   const progressNode = <p className="review-progress-line" data-testid="review-check-progress" tabIndex={-1} ref={progress}>{prog ? progressLine(t, prog) : ''}</p>;
   const report = <p className="note" data-testid="review-check-report">{p.personName ? t('review.check.report', { report: reportTitle(t, p.docDate), name }) : reportTitle(t, p.docDate)}</p>;
-  const titleNode = <PageTitle testId={p.titleId} docTitle={p.title}>{p.title}</PageTitle>;
+  const titleNode = <PageTitle testId={p.titleId} docTitle={p.title}>{p.heading ?? p.title}</PageTitle>;
   const back = <button type="button" className="btn btn-text btn-back" data-testid={p.backId} onClick={p.onBack}>{t('common.back')}</button>;
 
   if (p.wide) {
@@ -102,10 +103,11 @@ export function ValueFrame(p: {
             {whole.k === 'failed' ? <div><p role="status" data-testid="review-crop-failed">{t('review.crop.failed')}</p><p data-testid="review-crop-paper">{t('review.crop.paper')}</p><button type="button" className="btn btn-outlined review-small" data-testid="review-crop-retry" onClick={() => setRetry((n) => n + 1)}>{t('common.tryAgain')}</button></div> : null}
           </section>
           <div className="review-page-buttons">
-            <button type="button" className="btn btn-outlined review-small" data-testid="review-crop-bigger" aria-disabled={step >= STEPS.length - 1 || undefined} onClick={() => setStep((s) => Math.min(STEPS.length - 1, s + 1))}>{t('review.crop.bigger')}</button>
-            <button type="button" className="btn btn-outlined review-small" data-testid="review-crop-smaller" aria-disabled={step <= 0 || undefined} onClick={() => setStep((s) => Math.max(0, s - 1))}>{t('review.crop.smaller')}</button>
-            <button type="button" className="btn btn-outlined review-small" data-testid="review-page-prev" aria-disabled={(pageNo ?? 1) <= 1 || undefined} onClick={() => setPageNo((n) => Math.max(1, (n ?? 1) - 1))}>{t('review.page.prev')}</button>
-            <button type="button" className="btn btn-outlined review-small" data-testid="review-page-next" aria-disabled={total === null || (pageNo ?? 1) >= total || undefined} onClick={() => setPageNo((n) => (n ?? 1) + 1)}>{t('review.page.next')}</button>
+            <SignButton sign="bigger" name={t('review.crop.bigger')} calm={p.calm} className="btn btn-outlined review-small" testId="review-crop-bigger" off={step >= STEPS.length - 1} onPress={() => setStep((s) => Math.min(STEPS.length - 1, s + 1))} />
+            <SignButton sign="smaller" name={t('review.crop.smaller')} calm={p.calm} className="btn btn-outlined review-small" testId="review-crop-smaller" off={step <= 0} onPress={() => setStep((s) => Math.max(0, s - 1))} />
+            <SignButton sign="back" name={t('review.page.prev')} calm={p.calm} className="btn btn-outlined review-small" testId="review-page-prev" off={(pageNo ?? 1) <= 1} onPress={() => setPageNo((n) => Math.max(1, (n ?? 1) - 1))} />
+            {total ? <span data-testid="review-page-of">{t('reports.page.title', { n: pageNo ?? 1, total })}</span> : null}
+            <SignButton sign="on" name={t('review.page.next')} calm={p.calm} className="btn btn-outlined review-small" testId="review-page-next" off={total === null || (pageNo ?? 1) >= total} onPress={() => setPageNo((n) => (n ?? 1) + 1)} />
             {hidden ? <p className="review-row-hidden" data-testid="review-crop-hidden">{t('review.crop.hidden')}</p> : null}
           </div>
           <div className="review-pane">

@@ -38,6 +38,8 @@ class PdfiumService : Service() {
   override fun onDestroy() {
     worker.quitSafely()
     super.onDestroy()
+    // The app let go (Cancel, a time limit, or the answer was taken): a decoder that is still at work cannot be asked to stop, so its process ends here. This process does nothing else.
+    Process.killProcess(Process.myPid())
   }
 
   private fun answer(msg: Message) {
@@ -53,6 +55,7 @@ class PdfiumService : Service() {
         status = when (msg.what) {
           Protocol.OP_INSPECT -> inspect(input, output)
           Protocol.OP_RENDER -> render(input, output, data.getInt(Protocol.KEY_PAGE), data.getInt(Protocol.KEY_WIDTH), result)
+          Protocol.OP_PICTURE -> picture(input, output, data.getIntArray(Protocol.KEY_PICTURE))
           else -> Protocol.CRASH
         }
       }
@@ -141,6 +144,15 @@ class PdfiumService : Service() {
         }
       }
     }
+    return Protocol.OK
+  }
+
+  /** STORY-126: one picture of a PDF, written again as a smaller JPEG. The decoder is Android's own; it runs here because the picture comes from a file nobody vouches for. */
+  private fun picture(input: ParcelFileDescriptor, output: ParcelFileDescriptor, numbers: IntArray?): String {
+    val spec = PictureSpec.of(numbers) ?: return Protocol.BAD_PDF
+    val bytes = ParcelFileDescriptor.AutoCloseInputStream(input).use { it.readBytes() }
+    val jpeg = PictureWork.shrink(bytes, spec) ?: return Protocol.BAD_PDF
+    ParcelFileDescriptor.AutoCloseOutputStream(output).use { it.write(jpeg) }
     return Protocol.OK
   }
 

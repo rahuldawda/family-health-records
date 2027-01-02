@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { db, requireEnv } from './support/app.ts';
-import { openSheet } from './support/person.ts';
+import { openSheet, pickPerson } from './support/person.ts';
 import { FX, fxFolder, reviewOf, save, seedWorld, word } from './support/suggestions.ts';
 
 const shipped = JSON.parse(readFileSync(resolve(import.meta.dirname, '../../packages/core/src/extraction/thresholds.json'), 'utf8')) as { autoAcceptOn?: boolean };
@@ -23,12 +23,12 @@ test('STORY-108 AC4 with the server switch off every value of a digital report i
   const rows = await db().rows('select document_id, verification_status from public.lab_values');
   expect(rows.length).toBeGreaterThan(0);
   expect(rows.filter((r) => r[1] !== 'pending')).toEqual([]);
-  await expect(page.getByTestId('upload-values-waiting')).toContainText(word('upload.values.waiting_other', { count: rows.length }));
+  await expect(page.getByTestId('upload-values-waiting')).toHaveText(word('upload.values.allWait_other', { count: rows.length }));
   await expect(page.getByTestId('upload-values-trends')).toHaveCount(0);
 
   // the report is for Test Patient A: choose them once, the choice is kept across the screens below
   await page.goto('/');
-  await openSheet(page); await page.getByTestId(`whose-row-${w.patientA}`).click(); await expect(page.getByTestId('whose-sheet')).toBeHidden();
+  await openSheet(page); await pickPerson(page, w.patientA, (await db().rows(`select full_name from public.profiles where id = '${w.patientA}'`))[0]![0]!);
   await page.goto('/values-to-check');
   await expect(page.getByTestId(`review-report-${rows[0]![0]}`)).toContainText(String(rows.length));
 

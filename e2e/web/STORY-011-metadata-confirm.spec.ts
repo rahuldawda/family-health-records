@@ -351,7 +351,7 @@ test.describe('STORY-011 AC-5 AC-6 AC-7 in Calm', () => {
     await expect.poll(rows).toEqual([{ profileId: w.patientA, type: e.type, date: e.date, lab: '', doctor: '', status: 'ready' }]);
   });
 
-  test('STORY-011 AC-6 Calm date: Change opens a dialog titled "Date of report" with the three boxes; a bad date keeps it open with the shared message; Done saves the new date, removes "Suggested" and returns focus; Escape closes with no change', async ({ page }) => {
+  test('STORY-011 AC-6 Calm date: Change opens a dialog titled "Report date" with the three boxes; a bad date keeps it open with the shared message; Done saves the new date, removes "Suggested" and returns focus; Escape closes with no change', async ({ page }) => {
     const w = await seedWorld({ calm: true }); const e = expectedOf('fx01').document;
     await reviewOf(page, fx01(), w.patientA);
     await page.getByTestId('upload-date-change').click();
@@ -376,7 +376,7 @@ test.describe('STORY-011 AC-5 AC-6 AC-7 in Calm', () => {
     await expect.poll(async () => (await rows())[0]?.date).toBe('2026-03-15');
   });
 
-  test('STORY-011 AC-6 Calm with no date found (fx21): "Date of report: not found" and a "Choose date" button; Save is enabled; the type question is shown with Other chosen and suggested; choosing Bill is saved', async ({ page }) => {
+  test('STORY-011 AC-6 Calm with no date found (fx21): "No report date found" and a "Choose date" button; Save is enabled; the type question is shown with Other chosen and suggested; choosing Bill is saved', async ({ page }) => {
     const w = await seedWorld({ calm: true });
     await reviewOf(page, fx21(), w.patientA);
     await expect(page.getByTestId('upload-date-line')).toHaveText(word('upload.date.notFound'));

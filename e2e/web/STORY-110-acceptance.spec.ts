@@ -104,7 +104,7 @@ test('STORY-110 AC4 every screen says "Not now", never "No, do not join", and af
   await expect(page.getByTestId('consent-again-title')).toBeVisible();
 });
 
-test('STORY-110 AC11 after agreeing again, "Your privacy" shows the new version and not the first date (web)', async ({ page }) => {
+test('STORY-110 AC11 after agreeing again, "Your privacy" shows the new date and not the first one (web)', async ({ page }) => {
   const fam = await seedFamily(db(), ['member']);
   await toAgainScreen(page, fam, 'member');
   await toCn3(page);
@@ -112,7 +112,7 @@ test('STORY-110 AC11 after agreeing again, "Your privacy" shows the new version 
   await expect(page.getByTestId('home-title')).toBeVisible();
   await page.evaluate(() => { history.pushState(null, '', '/settings/privacy'); dispatchEvent(new PopStateEvent('popstate')); });
   const line = page.getByTestId('consent-agreed');
-  await expect(line).toContainText(TEXT_VERSIONS.privacy_notice);
+  await expect(line).toHaveText(/^You agreed to the privacy policy on \d{1,2} \w{3} \d{4}\.$/);
   await expect(line).not.toContainText(OLDER_TEXT_VERSIONS.privacy_notice);
   await expect(line).not.toContainText('Jan 2026');
 });

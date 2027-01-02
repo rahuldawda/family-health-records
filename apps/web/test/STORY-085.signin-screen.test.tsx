@@ -29,7 +29,7 @@ describe('STORY-085 web sign-in screen', () => {
     expect(html.match(/<main/g)).toHaveLength(1);
     expect(html.match(/<h1/g)).toHaveLength(1);
     expect(html).toMatch(/<a[^>]*href="\/privacy"/);
-    expect(html).toMatch(/<label[^>]*>[^<]*Invite link/);
+    expect(html).toMatch(/<label[^>]*>[^<]*Paste your invite link/);
   });
 
   it('STORY-085 edge: offline shows "You need internet to sign in" and keeps the Google button', () => {

@@ -1,13 +1,20 @@
 // STORY-016 AC-6 (S5-A1): the dictionary file is valid against its schema: unique codes, every name belongs to one marker, every fact has a citation. Reads
 // packages/core/src/markers/dictionary-v0.json only (no module under test); schema in docs/clinical/DICTIONARY_NOTES.md. Contract: docs/testing/s5/S5-A1.md.
 //
-// "Every synonym belongs to exactly one marker" (the story's words) does not hold for dictionary v0: nine names are printed by two markers (a bare "Glucose" is a blood or a urine test, "Albumin" a
+// "Every synonym belongs to exactly one marker" (the story's words) does not hold for dictionary v0: nine names (57 since STORY-123) are printed by two markers (a bare "Glucose" is a blood or a urine test, "Albumin" a
 // serum or a urine one, "NEUT", "LYM" and "WBC" a count or a percentage, or blood or urine). They are listed below, so a NEW collision fails this test, and each listed one must be decided by a
 // section, a specimen or a unit (STORY-018) and is never matched without one. Clinical-data-specialist to confirm the list.
 import { describe, expect, it } from 'vitest';
 import { collisions, dict, entries, key, namesOf, vocabulary } from './helpers/dictionary.ts';
 
-const KNOWN_COLLISIONS = ['alb', 'albumin', 'albumln', 'glucoes', 'glucose', 'lym', 'neut', 'sugar', 'wbc'];
+// STORY-123: names two tests print in units they do not share ("Monocytes" in % and per uL, "CK-MB" in U/L and ng/mL): the unit decides, and without one the name is not matched
+const BY_UNIT_123 = ['baso', 'basophil', 'basophil count', 'basophils', 'ck mb', 'ckmb', 'creatine kinase mb', 'creatine kinase mb ck mb', 'd dimer', 'd dimer quantitative', 'ddimer', 'eos', 'eosinophil',
+  'eosinophil count', 'eosinophils', 'erythrocytes', 'fibrin d dimer', 'free psa', 'ig', 'immature granulocytes', 'immature granulocytes ig', 'lipoprotein a', 'lipoprotein a lp a', 'lp a', 'mono', 'monocyte',
+  'monocyte count', 'monocytes', 'nrbc', 'nucleated rbc', 'nucleated rbcs', 'nucleated red blood cells', 'nucleated red blood cells nrbc', 'pct', 'pdw', 'plasma d dimer', 'platelet distribution width',
+  'platelet distribution width pdw', 'psa free', 'rdw', 'red blood cells', 'red cell distribution width', 'red cell distribution width rdw', 'red cells', 'retic', 'reticulocyte count', 'reticulocytes'];
+const KNOWN_COLLISIONS = ['alb', 'albumin', 'albumln', 'bilirubin', 'glucoes', 'glucose', 'lym', 'neut', 'sugar', 'wbc', ...BY_UNIT_123].sort();
+// STORY-123: no LOINC code was found in a source that was opened. Exact list: a new one is a decision
+const NO_LOINC_123 = ['ACTIVE_B12', 'CLOTTING_TIME', 'EL_CAESIUM', 'EL_URANIUM', 'FAI', 'GLYC_ALBUMIN', 'GREEN_KING', 'MENTZER', 'NLR', 'RDWI', 'URINE_BILE_SALTS', 'URINE_OTHERS'];
 const sources = new Set(Object.keys(dict.sources));
 const jsRegex = (p: string) => new RegExp(p.replace(/^\(\?i\)/, ''), 'i');
 const unitless = /unitless|ordinal|ratio/i;
@@ -30,19 +37,20 @@ describe('STORY-016 AC-6 the dictionary file', () => {
     }
   });
 
-  it('STORY-016 AC-6 a name belongs to one marker, except the nine listed collisions (no new one may appear)', () => {
+  it('STORY-016 AC-6 a name belongs to one marker, except the listed collisions (no new one may appear)', () => {
     expect(collisions).toEqual(KNOWN_COLLISIONS);
   });
 
   it('STORY-016 AC-6 each listed collision has both of its markers named in a context rule (STORY-018) or decidable by unit, so it is never matched bare', () => {
     const ruleNames = new Set((dict.context_rules ?? []).flatMap((r) => r.names.map(key)));
-    const unitOnly = new Set(['lym', 'neut', 'wbc']);
+    const unitOnly = new Set(['lym', 'neut', 'wbc', ...BY_UNIT_123]);
     for (const name of KNOWN_COLLISIONS) {
       const codes = [...vocabulary.get(name)!];
       if (unitOnly.has(name)) {
         // the two markers must differ in the units they accept, or the unit cannot decide
         const units = codes.map((c) => new Set(entries.find((e) => e.code === c)!.accepted_units.map((u) => u.unit.toLowerCase())));
         expect([...units[0]!].some((u) => !units[1]!.has(u)), `${name}: ${codes.join(', ')} accept the same units`).toBe(true);
+        if (BY_UNIT_123.includes(name)) expect([...units[0]!].filter((u) => units[1]!.has(u)), `${name}: ${codes.join(', ')} share a unit`).toEqual([]);
       } else {
         expect(ruleNames.has(name), `${name} (${codes.join(', ')}) is in no context rule`).toBe(true);
         const targets = new Set((dict.context_rules ?? []).filter((r) => r.names.map(key).includes(name)).map((r) => r.target));
@@ -72,6 +80,7 @@ describe('STORY-016 AC-6 the dictionary file', () => {
   it('STORY-016 AC-6 every LOINC code has the LOINC shape, and no marker lists the same code twice', () => {
     for (const e of entries) {
       const codes = e.loinc.map((l) => l.code);
+      if (NO_LOINC_123.includes(e.code)) { expect(codes, e.code).toEqual([]); expect(e.unverified.some((u) => u.startsWith('loinc:')), `${e.code} gives no reason`).toBe(true); continue; }
       expect(codes.length, `${e.code} has no LOINC code`).toBeGreaterThan(0);
       expect(new Set(codes).size, e.code).toBe(codes.length);
       for (const c of codes) expect(c, e.code).toMatch(/^\d{1,7}-\d$/);

@@ -20,8 +20,6 @@
     "card": {
       "label": "Emergency card, {{name}}",
       "born": "Born {{date}}",
-      "updated": "Updated {{date}}",
-      "contact": "Emergency contact",
       "count": "{{heading}}, {{count}}",
       "positive": "{{group}} positive",
       "negative": "{{group}} negative"
@@ -46,6 +44,7 @@
       "results": "Results"
     },
     "add": {
+      "drop": "Drop a file here",
       "hint": "PDF, or photos. Photos are saved, not read yet.",
       "page": "Page {{n}} of the file"
     },

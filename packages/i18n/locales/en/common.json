@@ -23,7 +23,7 @@
     "ok": "OK",
     "undo": "Undo",
     "offlineBanner": "Offline. This page needs a connection.",
-    "loadFailed": "We could not load this. Try again.",
+    "loadFailed": "This did not load.",
     "offlineBannerPhone": "Offline. Showing what is saved on this phone.",
     "iconAdd": "+",
     "dismiss": "Dismiss",

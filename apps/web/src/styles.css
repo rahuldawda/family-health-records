@@ -57,13 +57,6 @@ body {
   overflow-wrap: break-word;
 }
 
-.home-tagline {
-  margin: 0 0 var(--gap-section);
-  color: var(--color-on-surface-variant);
-}
-/* STORY-120, large text on a narrow screen: the tagline would take four lines above the emergency card. Em in a media query follows the browser's text size. */
-@media (max-width: 14em) { .home-tagline { display: none; } }
-
 /* STORY-120: the wrapper of Home's results takes no box of its own, so the page's layout is that of its children; hidden until they are drawn together. */
 .home-results:not([hidden]) { display: contents; }
 
@@ -575,9 +568,7 @@ h2.ec-label { font-size: inherit; line-height: inherit; }
 .upload-row .note { margin: 0; }
 .upload-dialog { box-sizing: border-box; width: calc(100% - 2 * var(--space-4)); max-width: 32rem; max-height: calc(100% - 2 * var(--space-4)); overflow: auto; padding: var(--space-5); border: 0; border-radius: var(--radius-md); background: var(--color-surface-container-high); color: var(--color-on-surface); }
 .upload-dialog::backdrop { background: var(--color-scrim); }
-.upload-dropzone { display: none; box-sizing: border-box; min-height: 12rem; margin: var(--space-4) 0; padding: var(--space-4); border: 2px dashed var(--color-outline); border-radius: var(--radius-md); text-align: center; }
-.upload-dropzone--over { border-color: var(--color-primary); }
-@media (min-width: 80rem) { .upload-dropzone { display: block; } }
+.upload-drop-over { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; margin: 0; padding: var(--space-5); border: 3px dashed var(--color-primary); background: var(--color-primary-container); color: var(--color-on-primary-container); font-size: var(--type-title-size); line-height: var(--type-title-line); text-align: center; pointer-events: none; }
 .upload-people { margin: var(--space-3) 0; }
 .upload-person { display: flex; align-items: center; gap: var(--space-3); min-height: var(--size-row); padding: var(--space-2) var(--space-3); margin-bottom: var(--space-2); border: 2px solid var(--color-outline-variant); border-radius: var(--radius-md); }
 .upload-person input { width: 1.5rem; height: 1.5rem; flex: none; }
@@ -627,8 +618,8 @@ h2.ec-label { font-size: inherit; line-height: inherit; }
 .range-status--no_range .range-status__icon { color: var(--color-status-no-range); }
 .range-status--unclear { background: var(--color-status-no-range-container); color: var(--color-status-no-range-on-container); }
 .range-status--unclear .range-status__icon { color: var(--color-status-no-range); }
-.range-chip--unverified, .range-chip--corrected { background: var(--color-status-unverified-container); color: var(--color-status-unverified-on-container); }
-.range-chip--unverified .range-status__icon, .range-chip--corrected .range-status__icon { color: var(--color-status-unverified); }
+.range-chip--unverified, .range-chip--corrected, .range-chip--typed { background: var(--color-status-unverified-container); color: var(--color-status-unverified-on-container); }
+.range-chip--unverified .range-status__icon, .range-chip--corrected .range-status__icon, .range-chip--typed .range-status__icon { color: var(--color-status-unverified); }
 .range-chip--sourceDeleted { background: var(--color-status-source-deleted-container); color: var(--color-status-source-deleted-on-container); }
 .range-chip--sourceDeleted .range-status__icon { color: var(--color-status-source-deleted); }
 @media (forced-colors: active) { .range-status, .range-chip { color: CanvasText; background: transparent; border: 1px solid CanvasText; } .range-status .range-status__icon, .range-chip .range-status__icon { color: CanvasText; } }
@@ -638,7 +629,14 @@ h2.ec-label { font-size: inherit; line-height: inherit; }
 .calm-bar { align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
 .calm-person { margin-inline-end: auto; }
 .home-bar { box-sizing: border-box; max-width: var(--max-line-length); margin: 0 auto; padding: var(--space-4) var(--space-4) 0; }
-.whose-button { width: auto; max-width: 100%; min-height: var(--size-target); }
+.whose-button { width: auto; max-width: 100%; min-height: var(--size-target); display: inline-flex; align-items: center; gap: var(--space-2); }
+/* STORY-122: the initials are one line of the button high, so the button and its room (.whose-space) stay the same height. */
+.whose-button .whose-initials { width: auto; min-width: var(--type-label-line); height: var(--type-label-line); padding: 0 var(--space-1); font-size: 0.75em; line-height: 1; }
+html[data-ui-mode='calm'] .whose-button .whose-initials { min-width: var(--type-calm-label-line); height: var(--type-calm-label-line); }
+/* A picture of the name, not a word of it: as text it would be part of what the eye reads on the button and not of its spoken name (WCAG 2.5.3). */
+.whose-button .whose-initials[data-initials]::before { content: attr(data-initials); content: attr(data-initials) / ''; }
+.whose-name { min-width: 0; text-align: start; }
+.whose-arrow::before { content: '\25BE'; content: '\25BE' / ''; }
 html[data-ui-mode='calm'] .whose-button { min-height: 56px; }
 /* The button's room while there is no button (STORY-058): one line of the button, at any text size, with nothing to see or read. */
 .whose-space { visibility: hidden; cursor: default; }
@@ -646,7 +644,7 @@ html[data-ui-mode='calm'] .whose-button { min-height: 56px; }
 /* The room must take the same place as the button will. On a narrow bar (a small phone, or large text) the label runs to two lines, and in Calm the button has a row to itself. */
 .home-bar, .calm-bar { container-type: inline-size; }
 @container (max-width: 25rem) { .calm-person { flex-basis: 100%; } }
-@container (max-width: 12.5rem) { .whose-space::before { content: '\00a0\A\00a0' / ''; white-space: pre; } }
+@container (max-width: 12.5rem) { .whose-space::before { content: '\00a0\A\00a0' / ''; white-space: pre; } .whose-button .whose-initials { display: none; } }
 /* STORY-120: on a narrow bar a name may take two lines. The room and the button are both two lines high, whatever the name and the font, so the emergency card below does not move when the name arrives. */
 @container (max-width: 25rem) {
   .whose-button { min-height: calc(2 * var(--type-label-line) + 2 * var(--space-3) + 4px); }
@@ -844,7 +842,7 @@ html[data-ui-mode='calm'] .range-line-note { font-size: var(--type-calm-body-sma
   .home-bar:has(+ .home > .home-results) { max-width: 80rem; }
   /* the left column holds the way to the results: title, emergency card (before the summary, AC1), summary; "Values to check" beside the summary; the rest spans both */
   .home:has(> .home-results) > *, .home > .home-results > * { grid-column: 1 / -1; }
-  .home:has(> .home-results) > .home-title, .home:has(> .home-results) > .home-tagline, .home > .home-results > .summary { grid-column: 1; }
+  .home:has(> .home-results) > .home-title, .home > .home-results > .summary { grid-column: 1; }
   .home:has(> .home-results) > .ec-home { grid-column: 1; justify-self: start; width: auto; }
   /* OD-046: the card comes before the summary on the page (reading and focus order, one column). Here it stays beside it, level with its top: what leads to the results is placed first, then the card. */
   .home:has(> .home-results) > :has(~ .home-results), .home > .home-results > .summary { order: -2; }
@@ -871,10 +869,13 @@ html[data-ui-mode='calm'] .range-line-note { font-size: var(--type-calm-body-sma
 .review-crop { min-height: 140px; border: 1px solid var(--color-outline-variant); border-radius: var(--radius-md); background: var(--color-surface-container); overflow: hidden; }
 .review-crop-scroll { max-height: 24rem; overflow: auto; }
 .review-crop-loading, .review-crop-failed { padding: var(--space-4); }
-.review-zoom, .review-page-buttons { display: flex; flex-wrap: wrap; gap: var(--space-3); margin: var(--space-2) 0; }
+.review-zoom, .review-page-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin: var(--space-2) 0; }
 .review-row-hidden { flex-basis: 100%; margin: var(--space-2) 0 0; }
 .review-row-hidden--kept { visibility: hidden; }
 .btn.review-small { width: auto; min-height: 48px; margin: 0; }
+/* STORY-122: a sign in place of words (plus, minus, arrows) */
+.btn.btn-sign { min-width: var(--size-target-main); padding-inline: var(--space-3); }
+.btn-sign > span { font-size: 1.5em; line-height: 1; }
 .review-ai { display: inline-flex; align-items: center; gap: var(--space-2); margin: var(--space-2) 0; padding: var(--space-1) var(--space-3); border-radius: var(--radius-full); background: var(--color-primary-container); color: var(--color-on-primary-container); }
 .review-read { margin: var(--space-3) 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--color-surface-container); }
 .review-read p { margin: var(--space-1) 0; }

@@ -113,11 +113,11 @@ These follow the saved appearance; with nothing saved, Cool and the device's mod
 
 | Screen (flow file) | 360 | 768 | 1280 |
 |---|---|---|---|
-| SI-1 Sign-in (sign-in-and-invites) | Large title (app name), body, filled "Continue with Google", "Have an invite?" group (field, outlined "Use this link"), privacy link, public footer | Centred column, button 24rem | Two columns in 72rem: title and body; a group with the button, invite field and links |
+| SI-1 Sign-in (sign-in-and-invites) | Large title (app name), body, filled "Continue with Google", "Have an invite link?" group (field, outlined "Use this link"), privacy link, public footer | Centred column, button 24rem | Two columns in 72rem: title and body; a group with the button, invite field and links |
 | SI-2 invited; SI-3 to SI-6 | Title, body, role line in a group, main button; SI-3 and SI-4 show the error icon with words | Column | SI-2: action group on the right; others column |
 | CN-1 to CN-4 consent; CN-3's four blocks (consent) | "Step n of 4", title, each block a group with heading, icon and word; checkbox as a group row | Column | As consent.md: step list left, in plain text |
 | About you (FS-1), ChildConsent (FS-4), RecordAgreement (FS-6) (family-setup) | Fields in one group; ticks and method radios as group rows | Column | FS-1 "Why we ask" group on the right; others column |
-| CM-1 How the app looks (calm-mode) | Two choice groups stacked; selected = `primaryContainer`, 2 px `primary`, the word "Selected" and a tick | Side by side | Side by side |
+| CM-1 Appearance (calm-mode) | Two choice groups stacked; selected = `primaryContainer`, 2 px `primary`, the word "Selected" and a tick | Side by side | Side by side |
 | Disclaimer step (S5-B5, addendum) | Title "Please read", text on the page, filled "I understand", text "Sign out"; uses the chosen look | Column | Column |
 | Crash screen (`ErrorBoundary`) | Title, words, one button; colours come from the static CSS, so it draws even if the app failed | Column | Column |
 | Public pages (public-pages) | Sections on `surface`; contents and "In short" as groups | as that file | as that file |
@@ -138,14 +138,14 @@ session is Google sign-in: SI-5 "Sign in again" (also the Doctor Mode idle close
 
 ### 5.4 Settings and its sub-screens
 
-Settings is one group (CM-5 order): How the app looks (look, then colours and mode, on two lines), Your privacy, Download
+Settings is one group (CM-5 order): Appearance (look, then colours and mode, on two lines), Your privacy, Download
 my data, Leave the family, Delete my account, About and disclaimer, Trash. Rows not built or not allowed are absent. "Sign
 out" is a text button under the group, not a row. Same in Calm with 72 px rows.
 
 | Screen | 360 | 768 | 1280 |
 |---|---|---|---|
 | Settings | As above | Column | Column, nothing on the right |
-| How the app looks (Calm or Standard, then colours and mode) | `appearance.md` | | |
+| Appearance (Calm or Standard, then colours and mode) | `appearance.md` | | |
 | Your privacy (CN-5); consent settings | Agreed line, group of rows, "How to complain" card | Column | Complaint card on the right |
 | Download my data, family export (`ExportScreen`, `ExportPage`) | Words in a card, filled "Download", progress words and bar in a card; partial failures as group rows | Column | "What is in the file" card on the right |
 | Delete my account, deletion pending | Bullets in a card; "Download my data first" outlined, "Keep my account" filled, then 32 px and outlined `error` "Delete"; pending screen: one card with the date | Column | Bullets card on the right; DOM order unchanged |

@@ -16,8 +16,7 @@ export function ReportChecked(p: { state: ReviewState; store: ReviewStore; foote
   return (
     <div className="page review review-rest">
       <PageTitle testId="review-rest-title" docTitle={t('review.title')}><CheckCircle /> {title}</PageTitle>
-      <p data-testid="review-rest-count">{t('review.rest.count', { checked: rest?.checked ?? 0, total: rest?.total ?? 0 })}</p>
-      {next ? <p data-testid="review-rest-next">{t('review.rest.next', { report: reportTitle(t, next.date), count: next.waiting })}</p> : null}
+      {next ? <p data-testid="review-rest-next">{t('review.rest.next', { report: reportTitle(t, next.date) })}</p> : null}
       <button type="button" className="btn btn-primary" data-testid="review-rest-carry-on" onClick={() => p.store.carryOn()}>{t('review.rest.carryOn')}</button>
       <button type="button" className="btn btn-outlined" data-testid="review-rest-stop" onClick={() => void p.store.back()}>{t('review.rest.stop')}</button>
       {p.footer}

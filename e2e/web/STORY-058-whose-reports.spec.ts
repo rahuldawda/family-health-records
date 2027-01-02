@@ -187,14 +187,14 @@ test('STORY-058 offline: the loaded list stays readable, the current row stays s
   await context.setOffline(false);
 });
 
-test('STORY-058 the people cannot be loaded: no button, "We could not load this. Try again." and one Try again that loads people and choice together (web)', async ({ page }) => {
+test('STORY-058 the people cannot be loaded: no button, "This did not load." and one Try again that loads people and choice together (web)', async ({ page }) => {
   await signInAs(page, 'member');
   let failing = true;
   await page.route('**/rest/v1/profiles*', (route) => (failing && route.request().method() === 'GET' ? route.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"server_error"}' }) : route.fallback()));
   await page.reload();
   await expect(page.getByTestId('whose-load-retry')).toBeVisible();
   await expect(page.getByTestId('whose-button')).toHaveCount(0);
-  await expect(page.getByText('We could not load this. Try again.')).toBeVisible();
+  await expect(page.getByText('This did not load.')).toBeVisible();
   failing = false;
   await page.getByTestId('whose-load-retry').click();
   expect(await buttonText(page)).toBe(`Showing: ${WHO.member.name} (you)`);

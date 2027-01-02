@@ -14,6 +14,8 @@ interface Native {
   stop(): Promise<void>;
   createTemp(base64: string): Promise<string>;
   removeTemp(path: string): Promise<void>;
+  /** STORY-126. The numbers in the order of PictureSpec.of (PictureWork.kt). The answer is the new JPEG in base64. */
+  shrinkPicture(path: string, numbers: number[]): Promise<string>;
   readFile(path: string): Promise<string>;
   deviceInfo(): Promise<{ emulator: boolean; abi: string }>;
   startMemorySampling(): Promise<void>;
@@ -38,6 +40,7 @@ export function nativeDeps(): Omit<EngineDeps, 'timeoutMs'> {
     service: nativeService(),
     readFile: async (path) => decodeBase64Async(await native().readFile(path)),
     writeTemp: async (bytes): Promise<TempFile> => { const path = await native().createTemp(await encodeBase64Async(bytes)); return { path, remove: () => native().removeTemp(path) }; },
+    picture: async (path, j) => decodeBase64Async(await native().shrinkPicture(path, [j.kind === 'jpeg' ? 0 : 1, j.predictor, j.width, j.height, j.channels, j.toWidth, j.toHeight, j.quality])),
     digest: async (bytes) => {
       const out = new Uint8Array(await Crypto.digest(Crypto.CryptoDigestAlgorithm.SHA256, bytes as Uint8Array<ArrayBuffer>));
       let hex = ''; for (const b of out) hex += b.toString(16).padStart(2, '0');

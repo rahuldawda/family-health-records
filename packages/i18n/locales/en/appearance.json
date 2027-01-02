@@ -1,8 +1,5 @@
 {
   "appearance": {
-    "row": {
-      "value": "{{palette}}, {{mode}}"
-    },
     "look": {
       "heading": "Size and layout"
     },
@@ -16,13 +13,10 @@
     "mode": {
       "heading": "Light or dark",
       "system": "Same as device",
-      "systemInline": "same as device",
       "light": "Light",
       "dark": "Dark"
     },
     "selected": "Selected",
-    "note": "Saved on this device only. Signing out keeps it.",
-    "noteWeb": "Saved in this browser only. Signing out keeps it.",
     "saveFailed": "We could not save this choice. It will change back when you close the app."
   }
 }

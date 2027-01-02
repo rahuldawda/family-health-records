@@ -24,7 +24,7 @@ List of people, own first "(you)", rows 72 px with name and age; each row is a l
 | 1280 | Same 38rem column; no preview panel (it would duplicate EC-2) |
 
 ### EC-2 Emergency card (title = the person's name)
-Regions: header (name, age, "Last updated 19 Dec 2026"); Blood group (label and value in `type.value` 36 px, e.g. "O+", "Unknown" or "Not recorded"); Allergies (list, one per line; empty "Not recorded", never "No allergies"); Conditions (same); Medicines (same, typed text); Emergency contact (name, relationship, phone as text, main button "Call <name>"); for editors "Edit card" (outlined; not in Calm); footer `disclaimer.footer`. No card yet: "No emergency card yet" with the main "Add emergency card" for editors (Standard) and nothing for others; Calm: "No emergency card yet. Ask <owner or caregiver> or switch to Standard to add one."
+Regions: header (name, age, "Updated 19 Dec 2026"); Blood group (label and value in `type.value` 36 px, e.g. "O+", "Unknown" or "Not recorded"); Allergies (list, one per line; empty "Not recorded", never "No allergies"); Conditions (same); Medicines (same, typed text); Emergency contact (name, relationship, phone as text, main button "Call <name>"); for editors "Edit card" (outlined; not in Calm); footer `disclaimer.footer`. No card yet: "No emergency card yet" with the main "Add emergency card" for editors (Standard) and nothing for others; Calm: "No emergency card yet. Ask <owner or caregiver> or switch to Standard to add one."
 
 | Width | Layout |
 |---|---|
@@ -36,7 +36,7 @@ Regions: header (name, age, "Last updated 19 Dec 2026"); Blood group (label and 
 Allergies are not drawn in red; the heading words carry the meaning.
 
 ### EC-3 Edit emergency card (Standard, editors only)
-Fields: "Blood group" (a `select` with A+, A-, B+, B-, AB+, AB-, O+, O-, Unknown; no typing), "Allergies" (add one at a time with "Add allergy"; each item has a "Remove" button; removal shows an undo snackbar, W-4), "Conditions" (same), "Medicines" (same, with the hint "Type each medicine on its own line"), "Emergency contact name", "Relationship", "Phone number" (`type="tel"`, `autocomplete="tel"`, message "Enter a phone number"). All fields may be empty. Main "Save". Needs a connection (it always does on web). Save failure keeps typed values: "We could not save. Try again."; nothing half-saved. Leaving with unsaved text: the page keeps the draft in memory for the session and does not show "are you sure?"; if the tab is closed it is lost (nothing is stored; the browser's own leave-page prompt is armed only while there are unsaved edits).
+Fields: "Blood group" (a `select` with A+, A-, B+, B-, AB+, AB-, O+, O-, Unknown; no typing), "Allergies" (add one at a time with "Add allergy"; each item has a "Remove" button; removal shows an undo snackbar, W-4), "Conditions" (same), "Medicines" (same, with the hint "Type each medicine on its own line"), "Name", "Relationship", "Phone" (`type="tel"`, `autocomplete="tel"`, message "Enter a phone number"). All fields may be empty. Main "Save". Needs a connection (it always does on web). Save failure keeps typed values: "We could not save. Try again."; nothing half-saved. Leaving with unsaved text: the page keeps the draft in memory for the session and does not show "are you sure?"; if the tab is closed it is lost (nothing is stored; the browser's own leave-page prompt is armed only while there are unsaved edits).
 
 | Width | Layout |
 |---|---|

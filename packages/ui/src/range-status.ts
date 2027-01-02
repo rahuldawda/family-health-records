@@ -26,6 +26,8 @@ export const STATUS_CHIPS = {
   sourceDeleted: { icon: 'link_off', colorRole: 'statusSourceDeleted', containerRole: 'statusSourceDeletedContainer', onContainerRole: 'statusSourceDeletedOnContainer', wordKey: 'status.sourceDeleted' },
   // STORY-114: the neutral style of "Unverified", with the edit icon (CORRECTIONS.md section 7)
   corrected: { icon: 'edit', colorRole: 'statusUnverified', containerRole: 'statusUnverifiedContainer', onContainerRole: 'statusUnverifiedOnContainer', wordKey: 'changes.corrected' },
+  // STORY-127: a value the app did not read and a person added: the same neutral style
+  typed: { icon: 'edit', colorRole: 'statusUnverified', containerRole: 'statusUnverifiedContainer', onContainerRole: 'statusUnverifiedOnContainer', wordKey: 'checkAll.typed' },
 } as const satisfies Record<string, { icon: string; colorRole: ColorRole; containerRole: ColorRole; onContainerRole: ColorRole; wordKey: string }>;
 
 export interface RangeLabelInput { marker: string; value: string; unit: string; word: string; low?: string | null; high?: string | null }

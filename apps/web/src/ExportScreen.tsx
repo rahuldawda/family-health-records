@@ -94,16 +94,14 @@ export function ExportScreen({ scope, view, online, lastExport, lastFailed, buff
       ) : null}
       {view.k === 'done' ? (
         <div data-testid="export-done">
-          <h2 ref={heading} tabIndex={-1} className="block-title">{t('export.done')}</h2>
+          <h2 ref={heading} tabIndex={-1} className="block-title">{partial ? t('export.partial', { count: view.missing }) : t('export.done')}</h2>
           <p>{view.files === 0 && view.missing === 0 ? (scope === 'family' ? t('export.doneEmptyFamily') : t('export.doneEmpty')) : t('export.doneWhere')}</p>
         </div>
       ) : null}
       {reason ? <p id="export-reason-text" role="status" data-testid="export-reason">{t('family.needsConnection')}</p> : null}
       {partial ? (
         <div className="banner" role="status" data-testid="export-partial">
-          <p>{t('export.partial', { count: view.missing })}</p>
           <ul>{(view.missingIds ?? []).map((id) => <li key={id} data-testid={`export-missing-${id}`}>{missingLine(view.missingInfo?.[id])}</li>)}</ul>
-          <p>{t('export.partialRetry')}</p>
           {main}
         </div>
       ) : main}

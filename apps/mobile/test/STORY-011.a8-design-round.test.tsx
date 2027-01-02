@@ -40,9 +40,9 @@ describe('STORY-008 the Calm type question has a picture and a mark for each typ
 });
 
 describe('STORY-011 the typed date sheet', () => {
-  it('STORY-011 the title is not repeated: "Date of report" is the field label once; the format hint comes before the field and uses a separator the number pad has', () => {
+  it('STORY-011 the title is not repeated: "Report date" is the field label once; the format hint comes before the field and uses a separator the number pad has', () => {
     const h = render(<CalmDateSheet raw="" issueOf={() => null} onDone={() => {}} onClose={() => {}} />);
-    expect((h.match(/>Date of report</g) ?? []).length).toBe(1);
+    expect((h.match(/>Report date</g) ?? []).length).toBe(1);
     expect(h.indexOf('For example 5.3.2019')).toBeGreaterThan(-1); expect(h.indexOf('For example 5.3.2019')).toBeLessThan(h.indexOf('data-testid="upload-date"'));
   });
 });

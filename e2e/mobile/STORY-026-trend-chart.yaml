@@ -62,7 +62,7 @@ tags:
     timeout: 15000
 - assertVisible:
     id: trend-details-title
-    text: "Point details"
+    text: "14 Mar 2026"
 - assertVisible: "108 mg/dL"
 # each card has a "Correct" button (STORY-114): at 320x640 the second card starts below the fold of the sheet
 - scrollUntilVisible:

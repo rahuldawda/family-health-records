@@ -57,7 +57,7 @@ describe('STORY-008 the type shows its choice by more than colour, and Calm has 
 describe('STORY-011 the Calm date dialog', () => {
   it('STORY-011 the dialog title is shown once and the legend is only for screen readers; Done and Cancel are there', () => {
     const h = render(<CalmDateSheet from="upload-date-choose" value={{ day: '', month: '', year: '' }} today={TODAY} onDone={() => {}} onClose={() => {}} />);
-    expect(h).toContain('<h2'); expect(h).toMatch(/<legend class="field-label visually-hidden">Date of report/);
+    expect(h).toContain('<h2'); expect(h).toMatch(/<legend class="field-label visually-hidden">Report date/);
     for (const id of ['upload-date-save', 'upload-date-cancel', 'upload-date-day']) expect(tag(h, id), id).not.toBeNull();
   });
   it('STORY-011 closing the dialog returns focus to the control that opened it (Choose date or Change)', () => {

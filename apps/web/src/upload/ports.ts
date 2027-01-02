@@ -3,7 +3,7 @@
 import { classifyPages, cleanImageBytes, evidenceOf, jpegOrientation, log, onSuggestFailure, pageTextsOfYielding, paintsPicture, parseRemovalThresholds, planRemoval, removalThresholds, type FamilyApi, type RemovalThresholds, type UploadPorts } from '@fhr/core';
 import { DEFAULT_LIMITS } from '@fhr/core/pdf/limits';
 import { sha256Hex } from '../engines/hasher.ts';
-import { analyseFile, optimiseFile, processFile, readBlank, readImages, readTexts } from '../engines/pipeline.ts';
+import { analyseFile, optimiseFile, processFile, readBlank, readImages, readTexts, shrinkFile } from '../engines/pipeline.ts';
 
 /** The cap of the test stacks, read only in the E2E build (VITE_E2E_STANDIN=1): a shell that happens to export it cannot change a production build. The production cap is provisional (TL-7); with none, the engine's own input limit applies, so a file is never read whole before it is known to fit. */
 export function uploadCap(raw: unknown = import.meta.env.VITE_E2E_STANDIN === '1' ? import.meta.env.VITE_E2E_MAX_UPLOAD_BYTES : undefined): number {
@@ -106,6 +106,7 @@ export function browserPorts(o: { api: FamilyApi; token: () => Promise<string | 
         const r = await optimiseFile(cleaned, plan);
         return r.ok ? { ok: true, bytes: r.bytes, pageCount: r.pageCount, removedPages: r.removedPageCount, label: r.label } : { ok: false, reason: r.reason };
       },
+      shrink: (cleaned) => shrinkFile(cleaned), // STORY-126
       async cleanImage(bytes, mime) {
         const lossless = cleanImageBytes(bytes, mime);
         if (!lossless.ok) return { ok: false, reason: 'unreadable' };

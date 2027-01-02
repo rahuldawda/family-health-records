@@ -125,7 +125,6 @@ export function ReportsContent(p: ReportsContentProps) {
     body = (
       <div role="status" data-testid="reports-offline">
         <p><strong>{t('family.needsConnection')}</strong></p>
-        <p>{t('person.offlineHelp')}</p>
         <button type="button" className="btn btn-primary" data-testid="reports-retry" onClick={() => void list.retry()}>{t('common.tryAgain')}</button>
       </div>
     );
@@ -143,7 +142,7 @@ export function ReportsContent(p: ReportsContentProps) {
           </nav>
         ) : null}
         {missing}
-        {leftOut && c?.kind === 'all' ? null : <p className="note reports-count" role="status" aria-live="polite" data-testid="reports-count">{countText}</p>}
+        {leftOut && c?.kind === 'all' ? null : <p className="visually-hidden" role="status" aria-live="polite" data-testid="reports-count">{countText}</p>}
         {wide ? (
           <table className="reports-table" data-testid="reports-list">
             <thead>
@@ -184,7 +183,7 @@ export function ReportsContent(p: ReportsContentProps) {
             <button type="button" className="btn btn-primary" data-testid="reports-older-retry" onClick={() => void list.retry()}>{t('common.tryAgain')}</button>
           </div>
         ) : null}
-        {st.hasMore && st.older === 'idle' ? <button type="button" className="btn btn-outlined reports-older" data-testid="reports-older" onClick={() => void list.showOlder()}>{t('reports.showOlder')}</button> : null}
+        {st.hasMore && st.older === 'idle' ? <button type="button" className="btn btn-outlined reports-older" data-testid="reports-older" onClick={() => void list.showOlder()}>{c && c.kind !== 'all' ? t('reports.showOlderCount', { count: c.older }) : t('reports.showOlder')}</button> : null}
         {sheet ? <YearSheet years={st.years} current={current} onPick={choose} onClose={() => setSheet(false)} /> : null}
       </>
     );

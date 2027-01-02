@@ -145,7 +145,7 @@
   },
   "privacy": {
     "title": "Your privacy",
-    "agreed": "You agreed on {{date}} to policy version {{version}}",
+    "agreed": "You agreed to the privacy policy on {{date}}.",
     "read": "Read the privacy policy",
     "exportMine": "Download my data",
     "exportFamily": "Export the family's records",

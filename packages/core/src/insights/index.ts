@@ -21,6 +21,7 @@ export { displayUnitOf, displayValue, formatDisplay, roundHalfAway, significantF
 export type { DisplayInput, DisplayValue } from './display-unit.ts';
 export { buildSeries, canBeDrawn, CHART_COLUMNS, STATUS_MARKS, isSigned, newestOf, resultsOf, signedOf } from './series.ts';
 export type { ChartRow, LegendEntry, Point, Result, Series, SignedResult, StatusMark } from './series.ts';
+export { findSeries, isOwnKey, ownKeyOf, ownNameKey, ownNameOf, ownUnitKey, seriesName } from './own-tests.ts';
 export { addSeries, bandsToDraw, chartConfig, emptyChart, seriesStyle, xAxis } from './chart.ts';
 export type { AddResult, Chart, SeriesStyle } from './chart.ts';
 export { chartValuesRequest, MAX_MARKERS_PER_READ } from './chart-request.ts';

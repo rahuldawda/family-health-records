@@ -57,7 +57,7 @@ describe('STORY-084 AC1 the details of a value whose source was deleted', () => 
   });
   it('STORY-084 AC1 the value itself is still shown: date, value, status', () => {
     expect(text(byId(html, 'trend-detail-value-x-del'))).toContain('142');
-    expect(text(byId(html, 'trend-detail-date-x-del'))).toBe('14 Jun 2026');
+    expect(text(byId(html, 'trend-details-title'))).toBe('14 Jun 2026');
     expect(text(byId(html, 'trend-detail-status-x-del-word'))).toBe('High');
   });
   it('STORY-084 AC1 a value with a live source has "See on report" and neither the chip nor the note', () => {

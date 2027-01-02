@@ -64,8 +64,7 @@ function CalmCard(p: EmergencyCardViewProps) {
           ) : null}
           {list(t('emergency.conditions'), 'ec-conditions', card.conditions)}
           {list(t('emergency.medicines'), 'ec-medicines', card.medicines)}
-          {p.updatedAt ? <p className="note" data-testid="ec-last-updated">{t('look.card.updated', { date: formatDate(p.updatedAt) })}</p> : null}
-          {card.contact.phone ? <p className="note" data-testid="ec-no-call">{t('emergency.noCall')}</p> : null}
+          {p.updatedAt ? <p className="note" data-testid="ec-last-updated">{t('emergency.lastUpdated', { date: formatDate(p.updatedAt) })}</p> : null}
         </>
       ) : null}
       <DisclaimerFooter mode="calm" />
@@ -93,7 +92,7 @@ function CalmObject({ name, born, card, title }: { name: string; born: string | 
         {card.allergies.length === 0 ? <p data-testid="ec-allergies">{notRecorded}</p> : <ul className="ec-calm-strong" data-testid="ec-allergies">{card.allergies.map((x, n) => <li key={`${n}-${x}`}>{keepDose(x)}</li>)}</ul>}
       </section>
       <section>
-        <h2 className="ec-calm-k" data-testid="ec-contact">{t('look.card.contact')}</h2>
+        <h2 className="ec-calm-k" data-testid="ec-contact">{t('emergency.contactHeading')}</h2>
         <p data-testid="ec-contact-name">{who === '' ? notRecorded : who}</p>
         {who === '' && card.contact.phone === '' ? null : <p className="ec-calm-phone" data-testid="ec-contact-phone">{card.contact.phone === '' ? notRecorded : card.contact.phone}</p>}
       </section>
@@ -113,7 +112,7 @@ function StandardCard(p: EmergencyCardViewProps) {
   const list = (heading: string, id: string, items: string[]) => (
     <section><h2 className="ec-k">{counted(heading, items)}</h2>{items.length === 0 ? <p data-testid={id}>{t('emergency.notRecorded')}</p> : <ul data-testid={id}>{items.map((x, n) => <li key={`${n}-${x}`}>{keepDose(x)}</li>)}</ul>}</section>
   );
-  const edit = showEdit ? <button type="button" className="look-button look-button--text" data-testid="ec-edit" onClick={p.onEdit}><Icon name="pencil" />{t('emergency.edit')}</button> : null;
+  const edit = showEdit ? <button type="button" className="look-button look-button--text" data-testid="ec-edit" aria-label={t('emergency.edit')} onClick={p.onEdit}><Icon name="pencil" />{t('emergency.editShort')}</button> : null;
   const problem = p.saveProblem === 'changed' ? (showEdit ? t('emergency.saveChangedOnCard') : t('emergency.saveChangedNoEdit')) : p.saveProblem === 'failed' ? (showEdit ? t('emergency.saveFailedOnCard') : t('emergency.saveFailedNoEdit')) : (showEdit ? t('emergency.saveUnsureOnCard') : t('emergency.saveUnsureNoEdit'));
   const first = p.name.trim().split(/\s+/)[0] ?? '';
   return (
@@ -131,7 +130,7 @@ function StandardCard(p: EmergencyCardViewProps) {
             <div className="ec-aside">
               {list(t('emergency.conditions'), 'ec-conditions', card.conditions)}
               {list(t('emergency.medicines'), 'ec-medicines', card.medicines)}
-              {p.updatedAt ? <p className="ec-updated" data-testid="ec-last-updated">{t('look.card.updated', { date: formatDate(p.updatedAt) })}</p> : null}
+              {p.updatedAt ? <p className="ec-updated" data-testid="ec-last-updated">{t('emergency.lastUpdated', { date: formatDate(p.updatedAt) })}</p> : null}
             </div>
           </div>
         ) : null}

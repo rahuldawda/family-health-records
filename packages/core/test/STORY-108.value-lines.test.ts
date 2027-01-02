@@ -10,7 +10,7 @@ describe('STORY-108 AC14 the lines of the saved screen', () => {
   it('STORY-108 AC14 dated: all, some and none accepted', () => {
     expect(kinds()).toEqual(['read', 'allInTrends']);
     expect(valueLines({ kind: 'made_smaller', values: v({ toCheck: 1 }) })).toEqual([{ kind: 'read', count: 3 }, { kind: 'someInTrends', count: 2 }, { kind: 'waiting', count: 1, trends: true }]);
-    expect(valueLines({ kind: 'made_smaller', values: v({ toCheck: 3 }) })).toEqual([{ kind: 'read', count: 3 }, { kind: 'waiting', count: 3, trends: true }]);
+    expect(valueLines({ kind: 'made_smaller', values: v({ toCheck: 3 }) })).toEqual([{ kind: 'allWaiting', count: 3 }]);
   });
   it('STORY-108 AC14 a report without a date never says "in Trends"', () => {
     expect(kinds({ dated: false })).toEqual(['read', 'noDate']);

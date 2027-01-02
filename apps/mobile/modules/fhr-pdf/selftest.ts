@@ -4,7 +4,8 @@
 import type { AndroidEngines, PrepareResult } from './index.ts';
 import { bigFile, manyObjects } from './many-objects.ts';
 import { decodeBase64, encodeBase64, encodeBase64Async } from './base64.ts';
-import { createNativeEngines, native, nativeService } from './native.ts';
+import { createNativeEngines, native, nativeDeps, nativeService } from './native.ts';
+import { runPictureCheck, type PicturesReport } from './picture-check.ts';
 import { timedPrepare } from './timed-prepare.ts';
 
 type Fixture = { b64: string; keepPages?: number[] };
@@ -17,6 +18,8 @@ export interface EnginesReport {
   timing: { fivePageMs: number | null; twoHundredPageMs: number | null; capFiresMs: number | null; longestJsBlockMs: number; anr: boolean };
   memory: { capFilePssIncreaseMb: number | null; capFilePssRunsMb: number[]; oom: boolean; lowMemoryKill: boolean };
   caps: { name: string; refused: boolean; ms: number; appAlive: boolean; stored: boolean; longestJsBlockMs: number }[];
+  /** STORY-126. The CI step adds `processes`, what it saw of the service's process from outside (scripts/ci/picture-processes.mjs). */
+  pictures: PicturesReport;
 }
 
 const FORBIDDEN = ['JS', 'JavaScript', 'Launch', 'OpenAction', 'EmbeddedFile', 'EmbeddedFiles', 'FileAttachment', 'Filespec', 'AA', 'RichMedia', 'SubmitForm', 'ImportData', 'GoToR', 'Metadata'];
@@ -97,7 +100,7 @@ export async function runSelfTest(): Promise<EnginesReport> {
   // Test files that are built here are built first and the thread is given a pause, so the gate times only the engines, not the test's own setup (many-objects took 2423 ms with its build inside the timed call).
   const manyObjectsBytes = manyObjects(100_500);
   await settle(300);
-  const names = [...Object.keys(FIXTURES_B64).filter((n) => !n.startsWith('timing-')), 'many-objects'];
+  const names = [...Object.keys(FIXTURES_B64).filter((n) => !n.startsWith('timing-') && !n.startsWith('picture-')), 'many-objects'];
   for (const name of names) {
     await mark(`fixture ${name}`);
     const bytes = name === 'many-objects' ? manyObjectsBytes : bytesOf(name);
@@ -144,6 +147,15 @@ export async function runSelfTest(): Promise<EnginesReport> {
   }
   const median = [...pssRuns].sort((a, b) => a - b)[1]!;
   await native().removeTemp(capPath);
+
+  // STORY-126: a good, a damaged and a cancelled picture. Last, so the figures above are measured as they always were. It marks its own stages.
+  const pictures = await runPictureCheck({
+    native: nativeDeps(), bytesOf, meter, mark,
+    render: (pdf, width) => withFile(pdf, async (path) => {
+      const r = await native().render(path, 0, width);
+      try { return { isolated: r.isolated, png: decodeBase64(await native().readFile(r.path)) }; } finally { await native().removeTemp(r.path); }
+    }),
+  });
   const health = await native().processHealth();
 
   const report: EnginesReport = {
@@ -151,7 +163,7 @@ export async function runSelfTest(): Promise<EnginesReport> {
     smoke: [smoke], h1, fixtures,
     timing: { fivePageMs, twoHundredPageMs, capFiresMs, longestJsBlockMs: (meter.stop(), Math.max(0, ...Object.values(blocksMs))), anr: health.anr },
     memory: { capFilePssIncreaseMb: median, capFilePssRunsMb: pssRuns, oom, lowMemoryKill: health.lowMemory },
-    caps,
+    caps, pictures,
   };
   await native().writeReport(JSON.stringify(report));
   return report;

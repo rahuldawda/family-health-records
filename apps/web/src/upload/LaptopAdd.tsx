@@ -15,9 +15,9 @@ export function LaptopAdd(p: { onFile: (file: File) => void; onClose: () => void
     <div className="no-box" data-testid="upload-dialog" onKeyDown={(e) => { if (e.key === 'Escape') p.onClose(); }}>
       <PageTop heading={<PageTitle testId="upload-dialog-title" className="look-top__title">{t('upload.chooseTitle')}</PageTitle>} />
       <main className="look-page">
-        <section className={p.over ? 'look-drop look-drop--over' : 'look-drop'} data-testid="upload-dropzone" aria-label={t('upload.dropRegion')} {...p.drop}>
+        <section className={p.over ? 'look-drop look-drop--over' : 'look-drop'} data-testid="upload-dropzone" aria-label={t('upload.chooseTitle')} {...p.drop}>
           <Icon name="upload" />
-          <p className="look-drop__say">{t('upload.dropText')}</p>
+          <p className="look-drop__say">{t('look.add.drop')}</p>
           <button type="button" className="look-button look-button--fill" data-testid="upload-choose-file" onClick={() => choose(FILES)}>{t('upload.chooseFile')}</button>
           <button type="button" className="look-button look-button--text" data-testid="upload-choose-photos" onClick={() => choose(PHOTOS)}>{t('upload.choosePhotos')}</button>
           <p className="look-note">{t('look.add.hint')}</p>

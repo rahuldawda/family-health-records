@@ -57,10 +57,7 @@ export function PersonLoadState({ choice, online }: { choice: PersonChoiceContro
       {online ? (
         <p>{t('common.loadFailed')}</p>
       ) : (
-        <>
-          <p className="whose-offline-title"><span className="whose-cloud" aria-hidden="true" /> <strong>{t('family.needsConnection')}</strong></p>
-          <p>{t('person.offlineHelp')}</p>
-        </>
+        <p className="whose-offline-title"><span className="whose-cloud" aria-hidden="true" /> <strong>{t('family.needsConnection')}</strong></p>
       )}
       <button type="button" className="btn btn-primary" data-testid="whose-load-retry" onClick={() => void choice.load()}>{t('common.tryAgain')}</button>
     </div>

@@ -16,16 +16,16 @@ const words = (html: string) => html.replace(/<[^>]+>/g, '|').replace(/\|+/g, '|
 const preview = (html: string) => /data-testid="invite-preview"[^>]*>([^<]*)</.exec(html)?.[1]?.replaceAll('&quot;', '"');
 
 describe('STORY-121 the invite screen (Android)', () => {
-  it('STORY-121 AC8 one title with the family, one line with who invited and how many have joined', () => {
+  it('STORY-121 AC8 one title with the family, one line with who invited, and no number of people (compliance row F30)', () => {
     const html = draw({ familyName: 'Test', inviterFirstName: 'Olive', memberCount: 3 });
     expect(words(html)).toContain('|Invite to join family "Test"|');
-    expect(preview(html)).toBe('Olive invited you. 3 people have joined.');
+    expect(preview(html)).toBe('Olive invited you.');
+    expect(words(html)).not.toMatch(/\b3\b|people|joined/);
+    expect(words(html)).toContain('|Next: a few short pages about your privacy, then sign in with Google.|');
     expect(words(html).match(/Test/g)).toHaveLength(1);
   });
-  it('STORY-121 AC9 no inviter, no count, or neither: that part is left out; the id stays, on the title', () => {
-    expect(preview(draw({ familyName: 'Test', inviterFirstName: '', memberCount: 1 }))).toBe('1 person has joined.');
-    expect(preview(draw({ familyName: 'Test', inviterFirstName: 'Olive', memberCount: 0 }))).toBe('Olive invited you.');
-    const bare = draw({ familyName: 'Test', inviterFirstName: '', memberCount: 0 });
+  it('STORY-121 AC9 no inviter: that line is left out; the id stays, on the title', () => {
+    const bare = draw({ familyName: 'Test', inviterFirstName: '', memberCount: 1 });
     expect(preview(bare)).toBe('Invite to join family "Test"'); expect(bare.match(/data-testid="invite-preview"/g)).toHaveLength(1);
   });
   it('STORY-121 AC10 while the invite is checked, and when that fails, the title is plain', () => {

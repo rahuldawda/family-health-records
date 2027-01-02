@@ -92,7 +92,7 @@ export function LookCard({ name, born, card, laptop }: { name: string; born: str
   );
   const contact = (
     <section>
-      <h3 className="ec-k" data-testid="ec-contact">{t('look.card.contact')}</h3>
+      <h3 className="ec-k" data-testid="ec-contact">{t('emergency.contactHeading')}</h3>
       {who === '' && card.contact.phone === '' ? <p className="ec-display" data-testid="ec-contact-name">{t('emergency.notRecorded')}</p> : (
         <>
           <p data-testid="ec-contact-name" data-line>{who === '' ? t('emergency.notRecorded') : who}</p>

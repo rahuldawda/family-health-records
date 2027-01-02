@@ -27,7 +27,7 @@ const { AboutScreen } = await import('../src/disclaimer/AboutScreen.tsx');
 const { HomeScreen } = await import('../src/HomeScreen.tsx');
 const { CalmTab } = await import('../src/CalmTab.tsx');
 
-const NEXT = 'Your browser downloads a file. Open it to update. If your phone asks, allow your browser to install apps.';
+const NEXT = 'Open the downloaded file. If asked, allow installs.';
 const URL = 'https://github.com/rahuldawda/family-health-records/releases/download/v1.4.0/family-health-records-1.4.0.apk';
 const dismissed: string[] = [];
 type Offer = Awaited<ReturnType<UpdateCheck['check']>>;

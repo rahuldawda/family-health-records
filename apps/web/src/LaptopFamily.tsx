@@ -32,7 +32,7 @@ export function LaptopFamily(p: Omit<FamilyScreenProps, 'people' | 'onBack'> & {
   useEffect(() => { if (last) root.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.scrollIntoView?.({ block: 'nearest' }); }, []);
   const act = (fn: () => void) => () => { if (online) fn(); };
   const rel = (x: LaptopPerson) => (x.relationship ? { parent: t('family.add.rel.parent'), spouse_or_partner: t('family.add.rel.spouse_or_partner'), child: t('family.add.rel.child'), sibling: t('family.add.rel.sibling'), grandparent: t('family.add.rel.grandparent'), other: t('family.add.rel.other') }[x.relationship] ?? '' : '');
-  const state = (x: LaptopPerson) => (x.withdrawn ? t('family.withdraw.chip') : x.waiting ? t('family.list.waiting') : x.role ? t(roleNameKey[x.role]) : x.hasSignIn ? t('family.list.signIn') : t('family.list.noPhone'));
+  const state = (x: LaptopPerson) => (x.withdrawn ? t('family.withdraw.chip') : x.waiting ? t('family.list.waiting') : x.role ? t(roleNameKey[x.role]) : x.hasSignIn ? '' : t('family.list.noPhone'));
   const actions = (
     <>
       {canAdd ? <button type="button" className="look-button look-button--text" data-testid="family-add" aria-disabled={!online || undefined} onClick={act(p.onAdd)}><Icon name="plus" />{t('family.list.add')}</button> : null}

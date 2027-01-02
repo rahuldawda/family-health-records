@@ -40,7 +40,7 @@ html[data-ui-mode='calm'] .trends-row-latest { font-size: var(--type-calm-title-
 .trend-group { box-sizing: border-box; min-width: 0; margin: var(--space-3) 0; padding: var(--space-3); border-radius: var(--radius-md); background: var(--color-surface-container); }
 .trend-group .trend-solid { stroke: var(--color-surface-container); }
 .trend-group .trend-hollow { fill: var(--color-surface-container); }
-.trends-row-count, .trends-row-last { color: var(--color-on-surface-variant); }
+.trends-row-last { color: var(--color-on-surface-variant); }
 .trends-waiting-panel { margin: var(--space-3) 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--color-surface-container); }
 .trends-waiting-panel::before { content: '\23F3\00a0'; content: '\23F3\00a0' / ''; }
 

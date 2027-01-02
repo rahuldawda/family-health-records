@@ -39,7 +39,7 @@ export function UploadSourceSheet(p: UploadSourceSheetProps) {
       <View testID="upload-sheet">
         <Title focus>{t('upload.chooseTitle')}</Title>
         <Row id="upload-choose-file" main title={t('upload.chooseFile')} hint={t('upload.chooseHintPhone')} onPress={p.onChooseFile} />
-        <Row id="upload-choose-photos" title={t('upload.choosePhotos')} hint={t('upload.choosePhotosHintPhone')} onPress={p.onChoosePhotos} />
+        <Row id="upload-choose-photos" title={t('upload.choosePhotos')} hint={t('upload.choosePhotosHint')} onPress={p.onChoosePhotos} />
         <Button kind="text" testID="upload-cancel" label={t('upload.cancel')} onPress={p.onCancel} />
       </View>
     </ScaleProvider>

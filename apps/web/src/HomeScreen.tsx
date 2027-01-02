@@ -21,13 +21,14 @@ export function HomeScreen({ onOpenEmergency, upload, uploadAnswered, choice, on
   const pc = useOptionalPersonChoice(choice);
   // a person with nothing yet: "Add a report" is the one thing to do, so it stands under the words, not in the top line (STORY-133)
   const nothing = useSteady(useNothingYet() && laptop && !!upload, () => true); // "Add a report" leaves the top line only while nothing is pressed (NAVIGATION rule 11)
-  const title = t('home.title');
+  const title = t('nav.home');
+  const app = t('home.title');
   const heading = useRef<HTMLHeadingElement>(null);
   const [countsFor, setCountsFor] = useState<string | null>(null);
   useEffect(() => { if (takeHomeTitleFocus()) heading.current?.focus(); }, []);
   useEffect(() => {
-    document.title = title;
-  }, [title]);
+    document.title = [title, app].join(' - ');
+  }, [title, app]);
   if (phone) {
     return (
       <>
@@ -73,7 +74,6 @@ export function HomeScreen({ onOpenEmergency, upload, uploadAnswered, choice, on
       {choice ? <header className="home-bar" data-loaded-people={pc?.status === 'ready' ? 'true' : undefined}><PersonBar choice={choice} tab="home" online={online} part="button" /></header> : null}
     <main className="home">
       <h1 ref={heading} className="home-title" data-testid="home-title" tabIndex={-1}>{title}</h1>
-      <p className="home-tagline">{t('home.tagline')}</p>
       <ShowDoctorSlot />
       <EmergencySlot look="standard" onOpen={onOpenEmergency} />
       {/* what is said about the person choice stands below the emergency card, never above it (NAVIGATION rule 11) */}

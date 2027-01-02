@@ -46,6 +46,10 @@ export function ReportHost(p: { documentId: string; api: FamilyApi; token: () =>
     rememberValueFocus(`report-page-link-${n}`);
     navigate(`/reports/${p.documentId}/page/${n}`);
   };
+  const add = () => {
+    rememberValueFocus('report-add-value');
+    navigate(`/reports/${p.documentId}/add-value`);
+  };
   // Leaving the report (Back, another report) stops a file at any moment before it is saved, also while its link is still being made; sign-out does the same through `stopDownloads`.
   const fetching = useRef<AbortController | null>(null);
   useEffect(() => () => { fetching.current?.abort(); }, [p.documentId]);
@@ -61,7 +65,7 @@ export function ReportHost(p: { documentId: string; api: FamilyApi; token: () =>
   return (
     <ReportScreen
       report={report} status={status} online={p.online} look={p.look} laptop={p.laptop || p.phone} onBack={goBack} onOpen={download} onRetry={() => void load(p.documentId)} onPage={openPage} onCheck={check}
-      values={(line) => <ReportValuesHost documentId={p.documentId} token={p.token} line={line} date={report.documentDate ? formatDate(report.documentDate) : null} inTrash={!!report.inTrash} mayChange={!!report.mayChange} personName={report.personName} online={p.online} calm={p.look === 'calm'} onSee={see} laptop={p.laptop || p.phone ? { pages: report.pages, onPage: openLarge, phone: p.phone === true } : undefined} />}
+      values={(line) => <ReportValuesHost documentId={p.documentId} token={p.token} line={line} date={report.documentDate ? formatDate(report.documentDate) : null} inTrash={!!report.inTrash} mayChange={!!report.mayChange} personName={report.personName} online={p.online} calm={p.look === 'calm'} onSee={see} onAdd={report.type === 'lab_report' ? add : undefined} laptop={p.laptop || p.phone ? { pages: report.pages, onPage: openLarge, phone: p.phone === true } : undefined} />}
     />
   );
 }

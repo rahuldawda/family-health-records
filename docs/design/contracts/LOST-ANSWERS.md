@@ -42,7 +42,7 @@ Same place and look as "We could not remember your choice." (not the notice of s
 ## 4. Saving a report (UP-7)
 | Id | Key | English |
 |---|---|---|
-| `upload-save-unsure` | `upload.saveUnsure` | This report may not be saved yet. Stay on this screen, check your internet, then press Save report again. |
+| `upload-save-unsure` | `upload.saveUnsure` | This may not be saved. Check your internet, then press Save report again. |
 
 - Directly above "Save report". It is also the description of that button (`aria-describedby`; Android `hint`).
 - While it shows, the offline line (`upload-offline-reason`) is **not** drawn: "you will need to choose the file again" may be untrue now, and would lead to a second copy. The button is still off while offline.
@@ -67,7 +67,7 @@ It needs the Reports tab (#113). Before the save was pressed, the old sentence s
 |---|---|---|
 | `family-change-unsure` | `family.changeUnsure` | Your last change may not be saved. Check your family list before you do it again. |
 
-- On the existing "could not load" screen, as the first line. Under it the existing line stays: "Needs a connection" or "We could not load your family. Try again.", and the button "Try again".
+- On the existing "could not load" screen, as the first line. Under it the existing line stays: "Needs a connection" or "This did not load.", and the button "Try again".
 - It covers: add a person, agreement, undo of a withdrawal, withdraw consent, role, remove, transfer, leave and its answer, approve or decline a child.
 - When the family loads, the sentence goes and the screen shows what is true now.
 - **After "Try again", adding a person opens the Family list, not the filled form.** Otherwise the person presses Save again and the same relative is there twice. The other changes return to their own screen.
@@ -88,7 +88,7 @@ The app opens "Open invites" (SI-9), as built. New at the top, under the title:
 - Focus goes to the title; the notice is read next. Sizes as in case 5.
 
 ## 7. Agree again (after "Keep my account", and STORY-110)
-"You need internet to sign in" is wrong here: the person is signed in. So are "Sign-in did not work. Try again.", "Signing in..." and "Next you sign in with Google." on the same screen. On the way **in** with an invite all four stay.
+"You need internet to sign in" is wrong here: the person is signed in. So are "Could not sign you in. Try again.", "Signing in..." and "Next you sign in with Google." on the same screen. On the way **in** with an invite all four stay.
 
 | State | Id | Key | English |
 |---|---|---|---|
@@ -125,13 +125,13 @@ The file is not opened: the browser saves a copy. The words say that.
 
 | Part | Id | Key | English |
 |---|---|---|---|
-| Main button | `report-open` | `reports.report.openWeb` | Download file |
+| Main button | `report-open` | `reports.report.openWeb` | Download |
 | While it works | `report-opening` | `reports.report.gettingWeb` | Getting the file... |
-| Line under the button | `report-open-copy` | `reports.report.copyNote` | This saves a copy on this device. If other people use it, delete the copy when you are done. |
+| Line under the button | `report-open-copy` | `reports.report.copyNote` | This saves a copy on this device. If others use it, delete the copy afterwards. |
 | After it was handed to the browser | `report-open-started` | `export.doneWhere` (exists) | Look in your browser's downloads. |
 | Failed, also when the browser blocked it | `report-open-error` | `reports.report.getFailedWeb` | We could not get this file. Try again. |
 | Too many | `report-open-limit` | `reports.report.openLimit` | unchanged |
-| Activity line | `report-open-note` | `reports.report.openNoteWeb` | Activity will show that you opened this report. |
+| Activity line | `report-open-note` | `reports.report.openNoteWeb` | Your family sees in Activity that you opened it. |
 
 - "(opens in a new tab)" goes, and with it `target="_blank"`. It is a button. **No tab should open at all**: the file is saved from this page. If a browser needs one, it closes by itself and the person is back on this page.
 - Order: button, "Look in your browser's downloads." or the error, copy line, Activity line. The copy line is the description of the button, so it is heard before the press.
@@ -155,13 +155,13 @@ The words are the same in Standard and Calm.
 
 | When | Id | Key | English |
 |---|---|---|---|
-| Android, no saved reports were removed from the phone (for example in About you) | `signin-signed-out` | `signin.status.signedOut` | You have been signed out. Please sign in again. |
+| Android, no saved reports were removed from the phone (for example in About you) | `signin-signed-out` | `signin.status.signedOut` | You are signed out. |
 | Android, saved reports were removed from the phone | `signin-signed-out` | `signin.again.wiped` (approved with SI-5, new in the catalogue) | Please sign in again. For your safety, the reports saved on this phone were removed. They come back when you sign in. |
 | Web, always, also in About you | `signin-signed-out` | `signin.status.again` (exists) | Please sign in again. Nothing about your records is saved in this browser. |
 
 - One of the three, never two. The web needs no `signedOut` text.
 - **Place:** directly under the title, above the first paragraph. At 200% text it would be off screen under the three paragraphs.
 - **Look:** the plain notice, not the error colour. `role="status"` on the web, a polite live region on Android. Spoken once.
-- It goes when the person presses "Continue with Google". "You need internet to sign in" or "Sign-in did not work. Try again." then takes its place.
+- It goes when the person presses "Continue with Google". "You need internet to sign in" or "Could not sign you in. Try again." then takes its place.
 - **Not shown** after the person pressed "Sign out", after "You are no longer in this family", or after the account was deleted.
 - No connection is not an ended session: the person stays where they are, as SI-5 says.

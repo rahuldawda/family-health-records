@@ -37,6 +37,8 @@ export interface TrendsPageProps {
   reportApi?: FamilyApi;
   /** Leaves Trends for Home; used when the trend was opened from a Home card (S5-B8) and Back is pressed on it. */
   onLeave?: () => void;
+  /** Opens the Reports tab, for values that no chart can show. */
+  onOpenReports?: () => void;
 }
 
 /** `from`: the testID of the element that was pressed to get here, to return to on Back. */
@@ -97,9 +99,11 @@ export function TrendsPage(p: TrendsPageProps) {
   const [query, setQuery] = useState('');
   // "See on report" (S5-B10): the page view lies over the chart and its details; a host that brings its own way (`onSee`) keeps it.
   const reportApi = p.reportApi ?? p.family;
-  const [seeing, setSeeing] = useState<PointInfo | null>(null);
+  const [seen, setSeen] = useState<{ of: string; point: PointInfo } | null>(null);
+  // only over the chart of the person whose paper it is: the person can change without a press
+  const seeing = seen && seen.of === personId ? seen.point : null;
   const [returnTo, setReturnTo] = useState<unknown>(null); // the pressed "See on report"
-  const onSee = p.onSee ?? (reportApi ? (point: PointInfo, node?: unknown) => { setReturnTo(() => node); setSeeing(point); } : undefined);
+  const onSee = p.onSee ?? (reportApi && personId ? (point: PointInfo, node?: unknown) => { setReturnTo(() => node); setSeen({ of: personId, point }); } : undefined);
   // reports and waiting values of the family, counted once per read of a person's values (NAVIGATION 11.4): which of "no reports", "reports saved, nothing read" and "values waiting" an empty tab shows
   const [counts, setCounts] = useState<{ personId: string; reports: number; waiting: number } | 'failed' | null>(null);
   // system Back goes one step up inside Trends before it leaves the tab
@@ -166,7 +170,7 @@ export function TrendsPage(p: TrendsPageProps) {
         read={async (markers) => { const tk = await getToken(); return tk ? chartApi.chartValues(tk, data.personId, markers) : { ok: false as const, status: 401, code: 'forbidden' as const, messageKey: 'chart.forbidden' }; }} loadDocs={async (ids) => { const tk = await getToken(); const r = tk ? await documentApi.documentInfo(tk, ids) : null; return r && r.ok ? r.docs : []; }}
         onOpenOwn={(code) => { scroll.opened(); setStack((s) => [...s.slice(0, -1), { k: 'trend', plan: { kind: 'test', code }, from: nav.from }]); }}
       />
-      {seeing && reportApi && seeing.documentId ? <SeeOnReport documentId={seeing.documentId} pageNo={seeing.pageNo ?? 1} valueId={seeing.id} api={reportApi} token={getToken} online={p.online} onClose={() => setSeeing(null)} returnTo={returnTo} /> : null}
+      {seeing && reportApi && seeing.documentId ? <SeeOnReport documentId={seeing.documentId} pageNo={seeing.pageNo ?? 1} valueId={seeing.id} api={reportApi} token={getToken} online={p.online} onClose={() => setSeen(null)} returnTo={returnTo} /> : null}
       </>,
     );
   }
@@ -185,7 +189,7 @@ export function TrendsPage(p: TrendsPageProps) {
     return (
       <TrendsTab
         calm={calm} series={data.series} rows={data.rows} query={query} onQuery={setQuery} waiting={p.waiting ?? (mine && mine.waiting > 0 ? { count: mine.waiting, by: null, canConfirm: role !== 'loading' && role !== null && mayAnswer(mine.personId), onCheck: () => openValuesToCheck(mine.personId) } : undefined)} emptyKind={p.emptyKind ?? (trendsEmptyKind(data.rows, mine?.reports ?? 0))} addReport={p.addReport}
-        rowRef={scroll.rowRef}
+        rowRef={scroll.rowRef} onOpenReports={p.onOpenReports}
         onOpenTest={(code) => go({ k: 'trend', plan: { kind: 'test', code }, from: `trends-row-${code}` })} onOpenPreset={(key: PresetKey) => go({ k: 'trend', plan: { kind: 'preset', key }, from: `trends-preset-${key}` })} onMore={() => go({ k: 'all', from: 'trends-more' })}
       />
     );

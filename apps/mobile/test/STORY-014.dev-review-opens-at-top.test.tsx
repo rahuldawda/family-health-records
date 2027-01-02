@@ -20,7 +20,7 @@ const { ReviewHost } = await import('../src/review/ReviewHost.tsx');
 const { CheckValue } = await import('../src/review/CheckValue.tsx');
 
 const screenFor = (view: 'check' | 'unreadable', id: string) => {
-  h.state = { status: 'ready', view, currentId: id, visit: [{ id, documentId: 'd1' }], docDates: {}, rest: null };
+  h.state = { status: 'ready', personId: 'p1', view, currentId: id, visit: [{ id, documentId: 'd1' }], docDates: {}, rest: null };
   return ReviewHost({ token: async () => null, online: true, family: {} as never, footer: null, onScreen: () => {}, onSeeTrends: () => {}, onClose: () => {} });
 };
 

@@ -20,6 +20,8 @@ async function calmAs(page: Page, width: number, height: number, rootPercent = 1
 type Mode = 'bar' | 'rail' | 'rows';
 async function modeOf(page: Page): Promise<Mode> {
   return page.getByRole('navigation', { name: 'Main' }).evaluate((nav) => {
+    const side = nav.closest('.sidebar')!; // STORY-121: on a wide page the navigation stands in the sidebar, which is the pinned box; below that the sidebar has no box
+    if (getComputedStyle(side).position === 'sticky' && side.getBoundingClientRect().top === 0 && side.getBoundingClientRect().width < window.innerWidth / 2) return 'rail';
     const cs = getComputedStyle(nav);
     if (cs.position !== 'fixed') return 'rows';
     return nav.getBoundingClientRect().width < window.innerWidth / 2 && nav.getBoundingClientRect().top === 0 ? 'rail' : 'bar';
@@ -42,6 +44,11 @@ test.describe('STORY-073 AC3 large text (web)', () => {
     test(`STORY-073 AC3 ${name}`, async ({ page }) => {
       await calmAs(page, w, h, pct);
       expect(await modeOf(page)).toBe(mode);
+      if (mode === 'rail') { // it stays while a long page scrolls
+        await page.evaluate(() => { document.querySelector('main')!.style.minHeight = '300vh'; window.scrollTo(0, document.body.scrollHeight); });
+        expect(await page.evaluate(() => window.scrollY), 'the page scrolled').toBeGreaterThan(400);
+        expect(await modeOf(page)).toBe('rail');
+      }
     });
   }
 
@@ -53,7 +60,7 @@ test.describe('STORY-073 AC3 large text (web)', () => {
           const link = page.getByTestId(`calm-tab-${t}`);
           await expect(link).toBeVisible();
           const info = await link.evaluate((el) => {
-            const word = el.querySelector('span')!;
+            const word = el.querySelector('span:last-of-type')!; // the word; the first span is the icon
             const r = document.createRange();
             r.selectNodeContents(word);
             return { lines: r.getClientRects().length, clipped: word.scrollWidth > word.clientWidth + 1 };

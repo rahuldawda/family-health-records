@@ -3,13 +3,15 @@
 // Test ids: docs/testing/s5/S5-A6.md (design: docs/design/reviews/s5-a6-web-upload.md, F). Synthetic fixtures of fixtures/reports only.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { db, requireEnv } from './support/app.ts';
-import { seedFamily, signInAs, type Family } from './support/family.ts';
+import { newSessionAs, seedFamily, signInAs, type Family } from './support/family.ts';
 import { startUpload, tempFile, watchUpload } from './support/upload.ts';
 
 const FX = (name: string) => resolve(import.meta.dirname, '../../fixtures/reports', name);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+/** A file is held over the page. The list of types is given by hand: not every browser takes a DataTransfer that a script has made. */
+const hold = (page: Page) => page.evaluate(() => { const e = new Event('dragover', { bubbles: true, cancelable: true }); Object.defineProperty(e, 'dataTransfer', { value: { types: ['Files'], items: [], files: [] } }); window.dispatchEvent(e); });
 let fam: Family;
 test.beforeEach(async () => { requireEnv(); test.setTimeout(240_000); fam = await seedFamily(db(), ['member', 'viewer']); });
 
@@ -31,8 +33,11 @@ test.describe('STORY-001 AC2 a PDF and a JPEG, each its own document', () => {
 });
 
 test.describe('STORY-001 AC8 and STORY-059 who can add', () => {
-  test('STORY-001 AC8 a viewer has no "Add a report" and no drop zone anywhere: they are not in the page, not greyed', async ({ page }) => {
-    await signInAs(page, 'viewer'); await expect(page.getByTestId('add-report')).toHaveCount(0); await expect(page.getByTestId('upload-dropzone')).toHaveCount(0);
+  test('STORY-001 AC8 a viewer has no "Add a report" and nothing that takes a dropped file: they are not in the page, not greyed', async ({ page, browser, baseURL }) => {
+    const member = await newSessionAs(browser, baseURL, 'member'); await expect(member.getByTestId('add-report')).toBeVisible();
+    await hold(member); await expect(member.getByTestId('upload-drop-over')).toBeVisible(); await member.context().close();
+    await signInAs(page, 'viewer'); await expect(page.locator('[data-loaded-people="true"]')).toHaveCount(1); await expect(page.getByTestId('add-report')).toHaveCount(0);
+    await hold(page); await expect(page.getByTestId('upload-drop-over')).toHaveCount(0);
   });
   test('STORY-059 a member can choose only their own person in UP-2: the others are disabled', async ({ page }) => {
     await signInAs(page, 'member'); await page.getByTestId('add-report').click(); await page.getByTestId('upload-choose-file').click(); await page.getByTestId('upload-file-input').setInputFiles(FX('fx22-digital-pdf-text-layer/report.pdf'));

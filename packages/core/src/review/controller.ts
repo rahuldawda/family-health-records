@@ -8,8 +8,10 @@ import { splitSign, type ValueSign } from './sign.ts';
 import { afterRecheck, answerPatch, hasSign, outcomeOf, validateChange, type AnswerBody, type ServerAnswer } from './answer.ts';
 import type { CheckedCounts } from './done.ts';
 import { createAnswerHold, type FlushReason } from './held-answer.ts';
-import { buildQueue, isUnreadable, progressOf, skip as skipId, withSkipped, type Progress, type Queue } from './queue.ts';
+import { buildQueue, isUnreadable, needsForm, progressOf, skip as skipId, withSkipped, type Progress, type Queue } from './queue.ts';
 import type { ReviewApi } from './api.ts';
+import { answerOf, type RowForm } from './answer-many.ts';
+import { validateOwnTest, type OwnTestFields } from './own-test.ts';
 import type { ReviewDoc, ReviewValue } from './types.ts';
 
 export const REVIEW_LOAD_FAILED_CODE = 'review_load_failed';
@@ -66,6 +68,9 @@ const initial = (): ReviewState => ({ status: 'idle', personId: null, queue: EMP
 
 interface Held { accountId: string; profileId: string; valueId: string; body: AnswerBody; kind: 'matches' | 'removed' }
 
+/** What a screen for `personId` may draw: what was read for another person is "loading", because the person can change without a press and the new read starts only after the screen has drawn once (STORY-122). */
+export const reviewStateFor = (state: ReviewState, personId: string | null): ReviewState => (state.personId === null || state.personId === personId ? state : { ...initial(), status: 'loading', personId });
+
 export function createReview(deps: ReviewDeps) {
   let state: ReviewState = initial();
   let values: ReviewValue[] = [];
@@ -96,7 +101,7 @@ export function createReview(deps: ReviewDeps) {
   const apply = (p: Partial<ReviewState>): void => set(derive(p));
   const setStatus = (id: string, status: ReviewValue['status']): void => { values = values.map((v) => (v.id === id ? { ...v, status } : v)); };
   const find = (id: string | null): ReviewValue | undefined => (id ? values.find((v) => v.id === id) : undefined);
-  const viewFor = (v: ReviewValue): ReviewView => (isUnreadable(v) ? 'unreadable' : 'check');
+  const viewFor = (v: ReviewValue): ReviewView => (needsForm(v) ? 'unreadable' : 'check');
 
   // ---------- the held answer
   async function sendHeld(h: Held, reason: FlushReason): Promise<void> {
@@ -141,11 +146,18 @@ export function createReview(deps: ReviewDeps) {
   // ---------- reading
   async function load(personId: string): Promise<void> {
     const mine = ++ticket;
+    const same = state.personId === personId;
+    const startOver = (): void => {
+      me = null;
+      values = []; docs = [];
+      state = { ...initial(), status: 'loading', personId, lastFailed: same && state.lastFailed, answered: same ? state.answered : 0 };
+      emit();
+    };
+    // the save below can take as long as the network does: another person's values are not left on screen for it (STORY-122)
+    if (!same) startOver();
     await hold.flush('leave'); // the server's counts below include what was just answered
-    me = null;
-    values = []; docs = [];
-    state = { ...initial(), status: 'loading', personId, lastFailed: state.lastFailed && state.personId === personId, answered: state.personId === personId ? state.answered : 0 };
-    emit();
+    if (mine !== ticket) return;
+    startOver();
     const token = await deps.token();
     if (mine !== ticket) return;
     if (!token) { set({ status: 'error' }); return; }
@@ -230,7 +242,7 @@ export function createReview(deps: ReviewDeps) {
   async function change(fields: { value: string; unit: string; markerCode?: string | null; sign?: ValueSign }): Promise<boolean> {
     const v = find(state.currentId);
     if (!v || state.saving) return false;
-    const unreadable = isUnreadable(v);
+    const unreadable = needsForm(v);
     const markerCode = fields.markerCode ?? v.markerCode;
     // a result with a sign is never made a plain number by leaving the sign out
     if (hasSign(fields.value) || (fields.sign === undefined && splitSign(v.valueOriginal ?? '').sign)) { set({ problem: 'field' }); return false; }
@@ -239,15 +251,43 @@ export function createReview(deps: ReviewDeps) {
     const typed = { markerCode, value: fields.value, unit: check.unit, sign: fields.sign, printed: v.valueOriginal };
     const body = unreadable ? answerPatch('unreadable', typed) : answerPatch('change', typed);
     if (!body) { set({ problem: 'field' }); return false; }
+    return write(v, (token) => deps.api.answer(token, v.id, body, { timeoutMs: config.saveTimeoutMs }), { markerCode, valueOriginal: body.value_original as string, unitOriginal: check.unit });
+  }
+  /** STORY-125: the open value is a test that is not in the list: saved as checked under the name on the paper. `validateOwnTest` says beforehand what is wrong, field by field. */
+  async function changeOwn(fields: OwnTestFields): Promise<boolean> {
+    const v = find(state.currentId);
+    if (!v || state.saving) return false;
+    const check = validateOwnTest(fields, v);
+    if (!check.ok) { set({ problem: 'field' }); return false; }
+    const b = check.body;
+    return write(v, (token) => deps.api.saveOwnTest(token, v.id, b, { timeoutMs: config.saveTimeoutMs }),
+      { markerCode: null, ownTestName: b.p_own_test_name, valueOriginal: b.p_value_original, unitOriginal: b.p_unit_original, refRangeText: b.p_ref_range_text, refLow: b.p_ref_low, refHigh: b.p_ref_high });
+  }
+  /** STORY-127: the form of the open value, with a listed test or the name on the paper: written at once, as one answer of the call that takes many. `answerOf` says beforehand what is wrong, field by field. */
+  async function saveForm(form: RowForm): Promise<boolean> {
+    const v = find(state.currentId);
+    if (!v || state.saving) return false;
+    const check = answerOf(v, form);
+    if (!check.ok || !v.documentId) { set({ problem: 'field' }); return false; }
+    const a = check.answer; const doc = v.documentId;
+    return write(v, async (token): Promise<ServerAnswer> => {
+      const r = (await deps.api.answerMany(token, doc, [a]))[0];
+      if (!r) return { ok: false, kind: 'server' };
+      if (r.ok) return { ok: true };
+      return { ok: false, kind: r.kind === 'gone' ? 'invalid_transition' : r.kind === 'invalid' ? 'invalid_value' : r.kind === 'no_answer' ? 'network' : r.kind === 'not_allowed' || r.kind === 'rate_limited' ? r.kind : 'server' };
+    }, 'body' in a ? { markerCode: 'p_marker_code' in a.body ? a.body.p_marker_code : null, ownTestName: 'p_own_test_name' in a.body ? a.body.p_own_test_name : null, valueOriginal: a.body.p_value_original, unitOriginal: a.body.p_unit_original } : {});
+  }
+  /** What a person typed, written at once. `saved` is what the value then holds. */
+  function write(v: ReviewValue, send: (token: string) => Promise<ServerAnswer>, saved: Partial<ReviewValue>): Promise<boolean> {
     const run = async (): Promise<boolean> => {
       set({ saving: true, problem: null });
       await hold.flush('next'); // an earlier held answer goes first, in order
       const token = await deps.token();
       if (!token) { set({ saving: false, problem: 'saveError' }); return false; }
-      const r = await deps.api.answer(token, v.id, body, { timeoutMs: config.saveTimeoutMs });
+      const r = await send(token);
       if (r.ok) {
         deps.onAccepted?.(v.profileId, 'confirmed');
-        values = values.map((x) => (x.id === v.id ? { ...x, status: 'confirmed', markerCode, valueOriginal: body.value_original as string, unitOriginal: check.unit } : x));
+        values = values.map((x) => (x.id === v.id ? { ...x, ...saved, status: 'confirmed' } : x));
         const seq = (state.snackbar?.seq ?? 0) + 1;
         apply({ snackbar: { kind: 'changed', valueId: v.id, undo: false, seq }, answered: state.answered + 1, saving: false, lastFailed: false });
         advance(v.documentId);
@@ -299,7 +339,7 @@ export function createReview(deps: ReviewDeps) {
   return {
     state: (): ReviewState => state,
     subscribe(l: () => void): () => void { listeners.add(l); return () => { listeners.delete(l); }; },
-    load, retry, start, openSkipped, openUnreadable, openById, knows, carryOn, back, answer, undo, skip: skipCurrent, change, retrySave, gone,
+    load, retry, start, openSkipped, openUnreadable, openById, knows, carryOn, back, answer, undo, skip: skipCurrent, change, changeOwn, saveForm, retrySave, gone,
     leave, background, signOut, endSession, clear, pauseSnackbar: () => hold.pause(), resumeSnackbar: () => hold.resume(),
     held: (): boolean => hold.pending() !== null,
     /** The answers still on their way, or null when there is none. */

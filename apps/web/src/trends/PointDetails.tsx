@@ -18,6 +18,8 @@ export interface DetailCard {
   rangeText: string | null;
   /** STORY-114: corrected after it was in the chart. */
   corrected?: boolean;
+  /** STORY-127: a person added it; the app did not read it. */
+  typed?: boolean;
   /** "Correct LDL cholesterol, 142 mg/dL, 14 Jun 2026". */
   correctLabel?: string;
 }
@@ -40,7 +42,6 @@ function Card({ c, calm, online, onSee, onCorrect }: { c: DetailCard; calm: bool
   return (
     <section className="trend-card" data-testid={`trend-detail-${p.id}`} aria-label={c.markerName}>
       <p className="trend-card-name"><strong>{wholeUnits(c.markerName)}</strong></p>
-      <p className="note" data-testid={`trend-detail-date-${p.id}`}>{dayMonthYear(p.date)}</p>
       <p className="trend-value" data-testid={`trend-detail-value-${p.id}`}>{c.valueText} {wholeUnits(c.unit)}</p>
       <p><RangeStatus none={!!p.unread} state={p.status} size={size} testId={`trend-detail-status-${p.id}`} sourceDeleted={p.sourceDeleted} deletedIds={{ words: `trend-detail-deleted-${p.id}` }} /></p>
       {c.rangeText ? <p data-testid={`trend-detail-range-${p.id}`}>{wholeUnits(keepSign(c.rangeText))}</p> : null}
@@ -51,9 +52,10 @@ function Card({ c, calm, online, onSee, onCorrect }: { c: DetailCard; calm: bool
           {c.reported.printedRange ? <><br />{wholeUnits(t('trends.details.printed', { range: c.reported.printedRange }))}</> : null}
         </p>
       ) : null}
-      {!p.verified || c.corrected ? (
+      {!p.verified || c.corrected || c.typed ? (
         <p className="trend-chips">
           {!p.verified ? <span data-testid={`trend-detail-unverified-${p.id}`}><StatusChip kind="unverified" size={size} testId={`trend-detail-status-${p.id}`} /></span> : null}
+          {c.typed ? <StatusChip kind="typed" size={size} testId={`trend-detail-status-${p.id}`} /> : null}
           {c.corrected ? <StatusChip kind="corrected" size={size} testId={`trend-detail-status-${p.id}`} /> : null}
         </p>
       ) : null}
@@ -91,7 +93,7 @@ export function PointDetails(p: PointDetailsProps) {
   const body = (
     <>
       <div className="trend-details-head">
-        <h2 id="trend-details-title" ref={titleRef} tabIndex={-1} data-testid="trend-details-title">{t('trends.details.title')}</h2>
+        <h2 id="trend-details-title" ref={titleRef} tabIndex={-1} data-testid="trend-details-title">{p.cards[0] ? dayMonthYear(p.cards[0].point.date) : ''}</h2>
         <button type="button" className="btn btn-outlined trend-close" data-testid="trend-details-close" onClick={p.onClose}>{t('trends.details.close')}</button>
       </div>
       {p.cards.length > 1 ? <p className="note">{t('trends.details.stack', { count: p.cards.length })}</p> : null}
