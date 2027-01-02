@@ -518,7 +518,7 @@ export function FamilyFlow(p: FamilyFlowProps) {
     <>
       <FamilyScreen
         role={f.role} people={f.people} online={online} onBack={p.fromDelete ? () => navigate(pathOf('settingsDelete')) : toMore}
-        leaveRequests={isOwner && leave && leave !== 'failed' && leave.forOwner.length > 0 ? leave.forOwner.length : undefined} leaveDeclined={!isOwner && leave !== null && leave !== 'failed' && leave.mine.status === 'declined'}
+        leaveRequests={!isOwner || !leave ? undefined : leave === 'failed' ? 'unknown' : leave.forOwner.length} leaveDeclined={!isOwner && leave !== null && leave !== 'failed' && leave.mine.status === 'declined'}
         onOpenPerson={(id) => navigate(`/family/person/${id}`)} onApprove={(id) => dispatch({ t: 'open', id })} onAdd={() => navigate(pathOf('familyAdd'))} onInvite={() => navigate(pathOf('familyInvite'))}
         onRoles={() => navigate(pathOf('familyRoles'))} onRequests={() => navigate(pathOf('familyRequests'))} onLeave={() => navigate(pathOf('familyLeave'))}
       />

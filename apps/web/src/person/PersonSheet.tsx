@@ -122,7 +122,6 @@ export function PersonSheet(p: PersonSheetProps) {
                 <span className="whose-initials whose-groups" aria-hidden="true" />
                 <span className="whose-text">
                   <strong>{t('person.everyone')}</strong>
-                  <span className="note">{t('person.everyoneLine')}</span>
                   {disabledOffline(p.everyone === true) ? <span className="note" data-testid="whose-offline-reason-everyone">{t('family.needsConnection')}</span> : null}
                   {p.everyone ? <Selected id="everyone" /> : null}
                 </span>
@@ -161,11 +160,17 @@ export function PersonSheet(p: PersonSheetProps) {
   );
 }
 
-/** The person button of Home, Reports and Trends: "Showing: <name> (you)" or "Showing: Everyone". The accessible name is its text; expanded is set while the sheet is open. Long names wrap. */
+/** The person button of Home, Reports and Trends: the initials, "<name> (you)" or "Everyone", and a down arrow. A screen reader hears "Showing: <name> (you)"; expanded is set while the sheet is open. Long names wrap. */
 export function WhoseButton(p: { name: string; isYou?: boolean; everyone?: boolean; expanded: boolean; onOpen: () => void }) {
   const { t } = useTranslation();
   const label = p.everyone ? t('person.showingEveryone') : p.isYou ? t('person.showingYou', { name: p.name }) : t('person.showing', { name: p.name });
-  return <button type="button" className="btn btn-outlined whose-button" data-testid="whose-button" aria-haspopup="dialog" aria-expanded={p.expanded} onClick={p.onOpen}>{label}</button>;
+  return (
+    <button type="button" className="btn btn-outlined whose-button" data-testid="whose-button" aria-haspopup="dialog" aria-expanded={p.expanded} aria-label={label} onClick={p.onOpen}>
+      {p.everyone ? <span className="whose-initials whose-groups" aria-hidden="true" /> : <span className="whose-initials" aria-hidden="true" data-initials={initialsOf(p.name)} />}
+      <span className="whose-name" data-testid="whose-name">{p.everyone ? t('person.everyone') : p.isYou ? <>{p.name} {t('family.list.you')}</> : p.name}</span>
+      <span className="whose-arrow" aria-hidden="true" />
+    </button>
+  );
 }
 
 /** The "person gone" message: one nameless string, announced, dismissible with a labelled text button, hidden by itself (8 s here; paused while the pointer or focus is on it). */

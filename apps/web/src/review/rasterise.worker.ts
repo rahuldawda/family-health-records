@@ -32,7 +32,8 @@ async function render(m: Extract<RasteriseRequest, { type: 'render' }>): Promise
   let entry = open.get(m.key);
   if (!entry) {
     if (!m.bytes) throw new Error('no file');
-    const task = pdfjs.getDocument({ data: new Uint8Array(m.bytes), ...PDFJS_DOCUMENT_OPTIONS, CanvasFactory: OffscreenCanvasFactory });
+    // a worker has no `document.fonts`: without this the letters of a font that is in the file are left out, and the page comes back with its lines but not its text
+    const task = pdfjs.getDocument({ data: new Uint8Array(m.bytes), ...PDFJS_DOCUMENT_OPTIONS, disableFontFace: true, CanvasFactory: OffscreenCanvasFactory });
     entry = { doc: await task.promise, destroy: () => task.destroy() };
     open.set(m.key, entry);
   }

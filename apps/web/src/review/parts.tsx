@@ -4,6 +4,7 @@ import { REVIEW_CONFIG, log, openingStep, padHighlight, rowHidden, rowScrollLeft
 import { useWidth } from '../trends/useSize.ts';
 import { PageImage } from '../pages/PageImage.tsx';
 import { RangeLine } from '../RangeLine.tsx';
+import { SignButton } from '../SignButton.tsx';
 import { RangeStatus, StatusChip } from '../RangeStatus.tsx';
 import { type Crop, type Pictures, type WholePage } from './pictures.ts';
 import { readLabel, readModel } from './words.ts';
@@ -171,8 +172,8 @@ export function CropPicture({ state, alt, onRetry, extra, plain = false, onHidde
       {/* there from the start, off until there is a picture, so that nothing below moves when it arrives; none when there will be no picture */}
       {state.k !== 'failed' ? (
         <div className="review-zoom">
-          <button type="button" className="btn btn-outlined review-small" data-testid="review-crop-bigger" aria-disabled={off || step >= STEPS.length - 1 || undefined} onClick={() => { if (!off) setStep((s) => Math.min(STEPS.length - 1, s + 1)); }}>{t('review.crop.bigger')}</button>
-          <button type="button" className="btn btn-outlined review-small" data-testid="review-crop-smaller" aria-disabled={off || step <= 0 || undefined} onClick={() => { if (!off) setStep((s) => Math.max(0, s - 1)); }}>{t('review.crop.smaller')}</button>
+          <SignButton sign="bigger" name={t('review.crop.bigger')} calm={plain === true} className="btn btn-outlined review-small" testId="review-crop-bigger" off={off || step >= STEPS.length - 1} onPress={() => { if (!off) setStep((s) => Math.min(STEPS.length - 1, s + 1)); }} />
+          <SignButton sign="smaller" name={t('review.crop.smaller')} calm={plain === true} className="btn btn-outlined review-small" testId="review-crop-smaller" off={off || step <= 0} onPress={() => { if (!off) setStep((s) => Math.max(0, s - 1)); }} />
           {off ? null : extra}
         </div>
       ) : null}

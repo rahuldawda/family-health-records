@@ -76,10 +76,9 @@ export function InviteCreateScreen(p: InviteCreateScreenProps) {
       {person ? (
         <>
           <label className="field-label" htmlFor="invite-email-input">{t('signin.new.email.label')}</label>
-          <p id="invite-email-help" className="note">{t('signin.new.email.help', { name: person.name })}</p>
           <input
             id="invite-email-input" data-testid="invite-email" className="field" type="email" inputMode="email" autoComplete="off" required value={p.email ?? ''}
-            aria-invalid={touched && emailProblem ? true : undefined} aria-describedby={touched && emailProblem ? 'invite-email-help invite-email-error' : 'invite-email-help'}
+            aria-invalid={touched && emailProblem ? true : undefined} aria-describedby={touched && emailProblem ? 'invite-email-error' : undefined}
             onChange={(e) => p.onEmail?.(e.target.value)} onBlur={() => setTouched(true)}
           />
           {touched && emailProblem ? <p id="invite-email-error" className="error-text" role="alert" data-testid="invite-email-error">{emailProblem === 'empty' ? t('signin.new.email.error.empty') : t('signin.new.email.error.invalid')}</p> : null}

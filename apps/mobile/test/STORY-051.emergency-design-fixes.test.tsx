@@ -6,7 +6,7 @@ import { createI18n } from '@fhr/i18n';
 
 vi.mock('react-native', async () => (await import('./helpers/recording-rn.tsx')).recordingReactNative);
 vi.mock('react-native-safe-area-context', async () => (await import('./helpers/recording-rn.tsx')).safeAreaStub);
-const { by, elements } = await import('./helpers/recording-rn.tsx');
+const { by, elements, pageText } = await import('./helpers/recording-rn.tsx');
 const { EmergencyCardView } = await import('../src/emergency/EmergencyCardView.tsx');
 const { WhoseCard } = await import('../src/emergency/WhoseCard.tsx');
 
@@ -20,9 +20,10 @@ describe('STORY-051 design review fixes (Android)', () => {
     const t = by(view({ card: null, look: 'calm' }), 'ec-empty')!.text; expect(t).toContain('Ask your family or switch'); expect(t).not.toMatch(/Ask\s+or/);
     expect(by(view({ card: null, look: 'calm', ownerName: 'Olive Owner' }), 'ec-empty')!.text).toContain('Ask Olive Owner or switch');
   });
-  it('STORY-051 the contact sub-labels are not headings', () => {
+  it('STORY-051 the contact has one heading and no labels', () => {
     const html = view(); const headers = elements(html).filter((e) => e.props.accessibilityRole === 'header').map((e) => e.text);
-    expect(headers).toContain('Emergency contact (not a user of this app)'); expect(headers).not.toContain('Phone number'); expect(headers).not.toContain('Relationship');
+    expect(headers).toContain('Emergency contact'); expect(elements(html).map((e) => e.text)).not.toContain('Phone'); expect(elements(html).map((e) => e.text)).not.toContain('Relationship');
+    expect(pageText(html)).toMatch(/Asha Synthetic\W+Daughter/);
   });
   it('STORY-051 a person with no age has no "Age" text in the row or its TalkBack label; the other-cards row reads as disabled', () => {
     const html = render(<WhoseCard rows={[{ profileId: 'p1', name: 'Kid', age: null, isYou: false, available: true }] as never} look="standard" onOpen={noop} onBack={noop} othersOnline />);

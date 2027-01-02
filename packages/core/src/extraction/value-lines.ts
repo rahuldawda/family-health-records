@@ -7,6 +7,8 @@ export type ValueLine =
   | { kind: 'read' | 'allInTrends' | 'someInTrends' | 'pagesUnread'; count: number }
   /** `trends`: the report has a date, so the second sentence (they show in Trends only after they are checked) belongs in the same paragraph. */
   | { kind: 'waiting'; count: number; trends: boolean; /** At least one of them cannot be drawn as read: the second sentence says only "if the app can put them on a chart". */ maybe?: true }
+  /** Every value the app read waits and the report has a date: one sentence in place of "read" and "waiting", which would say the same number twice (STORY-122). `maybe` as above. */
+  | { kind: 'allWaiting'; count: number; maybe?: true }
   | { kind: 'noDate' | 'none' | 'unreadable' | 'notSaved' | 'notRead' | 'rowsUnread' | 'ownCopy' };
 
 export function valueLines(r: { kind: string; hasText?: boolean; values?: ValuesOutcome }): ValueLine[] {
@@ -20,11 +22,14 @@ export function valueLines(r: { kind: string; hasText?: boolean; values?: Values
     ...(v.unreadRows > 0 ? [{ kind: 'rowsUnread' as const }] : []),
   ];
   if (v.state === 'none') return [{ kind: 'none' }, ...unread];
-  const lines: ValueLine[] = [{ kind: 'read', count: v.count }];
   const accepted = v.count - v.toCheck;
+  const own: ValueLine[] = unread.length > 0 ? [{ kind: 'ownCopy' }] : [];
+  const maybe = v.dated && v.undrawable ? { maybe: true as const } : {};
+  if (v.dated && accepted === 0 && v.toCheck > 0) return [{ kind: 'allWaiting', count: v.count, ...maybe }, ...unread, ...own];
+  const lines: ValueLine[] = [{ kind: 'read', count: v.count }];
   // "in Trends" is said only of values Trends can draw: a report without a date draws none
   if (!v.dated) lines.push({ kind: 'noDate' });
   else if (accepted > 0) lines.push({ kind: v.toCheck === 0 ? 'allInTrends' : 'someInTrends', count: accepted });
-  if (v.toCheck > 0) lines.push({ kind: 'waiting', count: v.toCheck, trends: v.dated, ...(v.dated && v.undrawable ? { maybe: true as const } : {}) });
-  return [...lines, ...unread, ...(unread.length > 0 ? [{ kind: 'ownCopy' as const }] : [])];
+  if (v.toCheck > 0) lines.push({ kind: 'waiting', count: v.toCheck, trends: v.dated, ...maybe });
+  return [...lines, ...unread, ...own];
 }

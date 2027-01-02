@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { checkDateOfBirth, parseTypedDate, type DateOfBirthInput } from '@fhr/core';
 import { Banner, Body, Button, Field, Screen, Title } from './kit.tsx';
+import { useMissing } from './missing.ts';
 
 export interface AboutYouScreenProps {
   initialName: string;
@@ -27,6 +28,9 @@ export function AboutYouScreen(p: AboutYouScreenProps) {
   const [tried, setTried] = useState(false);
   const online = p.online ?? true;
   const status = p.status ?? 'idle';
+  const parts = parseTypedDate(dob);
+  const filled = dob.trim() !== '' && parts.day !== '' && parts.month !== '' && parts.year !== '';
+  const missing = useMissing(name.trim() === '' ? { field: 'name', words: t('family.nameNeeded') } : !filled ? { field: 'dob', words: t('family.about.reasonDate') } : null);
 
   if (status === 'under_18') {
     return (
@@ -36,11 +40,9 @@ export function AboutYouScreen(p: AboutYouScreenProps) {
     );
   }
 
-  const parts = parseTypedDate(dob);
-  const filled = dob.trim() !== '' && parts.day !== '' && parts.month !== '' && parts.year !== '';
   const busy = status === 'saving';
-  const reason = !online ? t('family.needsConnection') : name.trim() === '' ? t('family.nameNeeded') : !filled ? t('family.about.reasonDate') : null;
-  const disabled = reason !== null || busy;
+  const disabled = !online || busy;
+  const reason = online ? missing.words : t('family.needsConnection');
   const check = filled ? checkDateOfBirth(parts, p.today) : null;
   const bad = check && !check.ok ? check : null;
   const errorText = bad
@@ -49,7 +51,7 @@ export function AboutYouScreen(p: AboutYouScreenProps) {
   const showError = (p.showErrors || tried) && errorText !== null;
 
   const press = () => {
-    if (disabled) return;
+    if (disabled || missing.ask()) return;
     setTried(true);
     if (check && check.ok) p.onContinue({ full_name: name.trim(), date_of_birth: check.iso });
   };
@@ -67,8 +69,8 @@ export function AboutYouScreen(p: AboutYouScreenProps) {
       {p.handover ? <Body testID="about-handover-hint" muted>{t('family.about.handover')}</Body> : null}
       {status === 'unsure' ? <Banner testID="about-unsure">{t('family.about.unsure')}</Banner> : null}
       {status === 'failed' ? <Banner testID="about-banner" error>{t('family.about.failed')}</Banner> : null}
-      <Field testID="about-name" label={t('family.about.name')} value={name} onChangeText={setName} autoComplete="name" />
-      <Field testID="about-dob" label={t('family.about.dob')} value={dob} onChangeText={setDob} keyboardType="numeric" autoComplete="off" invalid={showError} />
+      <Field testID="about-name" label={t('family.about.name')} value={name} onChangeText={setName} autoComplete="name" focusKey={missing.key('name')} />
+      <Field testID="about-dob" label={t('family.about.dob')} value={dob} onChangeText={setDob} keyboardType="numeric" autoComplete="off" invalid={showError} focusKey={missing.key('dob')} />
       <Body muted>{t('family.about.hint')}</Body>
       {showError ? <Banner testID="about-error" error>{errorText}</Banner> : null}
     </Screen>

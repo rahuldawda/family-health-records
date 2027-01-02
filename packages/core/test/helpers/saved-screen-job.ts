@@ -50,6 +50,7 @@ export const drawnOnceChecked = (r: ValueRow): boolean => buildSeries([{ ...r, i
 export const SAYS = {
   read2: 'The app read 2 values from this report.',
   allInTrends2: 'They are in Trends, marked "Unverified". Compare them with your own copy.',
+  allWait2: 'The app read 2 values. Check them to see them in Trends.',
   waiting2: '2 values are waiting to be checked. They show in Trends only after they are checked.',
   none: 'The app found no test values in this report. If it has test results, check them on your own copy.',
   unreadable: 'The report is saved, but the app could not read its values. Check them on your own copy.',

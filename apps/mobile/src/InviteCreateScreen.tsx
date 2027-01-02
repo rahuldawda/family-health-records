@@ -69,7 +69,6 @@ export function InviteCreateScreen(p: InviteCreateScreenProps) {
       {person ? (
         <>
           <Field testID="invite-email" label={t('signin.new.email.label')} value={p.email ?? ''} onChangeText={(v) => p.onEmail?.(v)} keyboardType="email-address" autoComplete="off" invalid={touched && emailProblem !== null} onBlur={() => setTouched(true)} />
-          <Body muted>{t('signin.new.email.help', { name: person.name })}</Body>
           {touched && emailProblem ? <Banner testID="invite-email-error" error>{emailProblem === 'empty' ? t('signin.new.email.error.empty') : t('signin.new.email.error.invalid')}</Banner> : null}
         </>
       ) : null}

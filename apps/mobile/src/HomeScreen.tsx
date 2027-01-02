@@ -31,7 +31,7 @@ export function HomeScreen({ onOpenEmergency, choice, online = true, addReport, 
   // targetSdk 36 draws edge to edge: keep content clear of the status and navigation bars.
   const insets = useSafeAreaInsets();
   // the pinned button never covers any control: the scroll area ends above it (its height at this font scale, its margin and the bottom inset), scrolled or not (NAVIGATION 11.3, rule 5)
-  const { width, fontScale } = useWindowDimensions();
+  const { fontScale } = useWindowDimensions();
   const cap = useTitleCap(type.headline.size, type.headline.lineHeight);
   useReleaseOnLeave();
   const reserve = addReport?.canAdd === true || addReport?.unavailable === true ? fabReserve(fontScale, addReport?.canAdd !== true) : 0;
@@ -48,10 +48,8 @@ export function HomeScreen({ onOpenEmergency, choice, online = true, addReport, 
       <UpdateSlot />
       {choice ? <><WhoseLoaded choice={choice} /><PersonBar choice={choice} tab="home" online={online} part="button" /></> : null}
       <Text accessibilityRole="header" testID="home-title" maxFontSizeMultiplier={cap.maxFontSizeMultiplier} style={[styles.title, cap.style, { color: c.onSurface }]}>
-        {t('home.title')}
+        {t('nav.home')}
       </Text>
-      {/* large text on a narrow window: it would take four lines before the emergency card (STORY-120; the web's rule, a window of 14 em, the em following the text size) */}
-      {width > 14 * 16 * fontScale ? <Text style={[styles.body, styles.tagline, { color: c.onSurfaceVariant }]}>{t('home.tagline')}</Text> : null}
       <ShowDoctorSlot />
       <EmergencySlot onOpen={onOpenEmergency} />
       {/* what is said about the person choice stands below the emergency card, never above it (NAVIGATION rule 11) */}
@@ -84,7 +82,7 @@ export function HomeScreen({ onOpenEmergency, choice, online = true, addReport, 
 
 const weight = (w: number) => String(w) as TextStyle['fontWeight'];
 
-// Same rhythm as the web screen: title to tagline space[4], tagline to card space[5].
+// Same rhythm as the web screen: title to card space[4].
 const styles = StyleSheet.create({
   title: {
     fontSize: type.headline.size,
@@ -93,6 +91,5 @@ const styles = StyleSheet.create({
     marginBottom: space[4],
   },
   body: { fontSize: type.body.size, lineHeight: type.body.lineHeight, fontWeight: weight(type.body.weight) },
-  tagline: { marginBottom: space[5] },
   card: { padding: space[4], borderRadius: radius.md },
 });

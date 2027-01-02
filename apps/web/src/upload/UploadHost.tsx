@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { loadUploadFamily, uploadPool, DOCUMENT_TYPES, prepareUpload, suggestionsFor, todayInIndia, validateFile, type FamilyApi, type UploadFamily, type ReviewValues, type SuggestionInput, type UploadInput, type UploadOutcome, type UploadPreview, type DuplicateCheck, contentAskOf, initialForm, type ContentAsk, type ContentCheck } from '@fhr/core';
 import { AddReportFab } from '../home/AddReportFab.tsx';
@@ -27,7 +27,7 @@ export interface UploadHostProps {
   look?: 'standard' | 'calm';
   /** Told whether an "Add a report" flow is open, so that nothing is put over it (STORY-110 AC1). */
   onBusy?: (busy: boolean) => void;
-  /** The page the flow started from: given the way in (the "Add a report" button and, on a wide screen, the drop zone). While UP-2 to UP-9 are open it is not drawn. */
+  /** The page the flow started from: given the way in (the "Add a report" button). While UP-2 to UP-9 are open it is not drawn. */
   /** `answered`: "who may add" has answered or failed (STORY-120: Home waits for it before it draws its results). */
   children: (entry: ReactNode, answered: boolean) => ReactNode;
 }
@@ -37,14 +37,13 @@ const e2eSuggesterFails = (): boolean => import.meta.env.VITE_E2E_STANDIN === '1
 
 const REFUSAL_OF: Record<string, string> = { too_large: 'too_large', unsupported_type: 'unsupported_type', page_too_long: 'unreadable' };
 
-/** The room of the entry (button and, on a wide window, the drop area) with nothing to see, read or press. */
+/** The room of the entry with nothing to see, read or press. */
 export function UploadSpace({ look }: { look?: 'standard' | 'calm' }) {
   const { t } = useTranslation();
   const calm = look === 'calm';
   return (
     <div className="upload-space" data-testid="upload-space" aria-hidden="true">
       <span className={calm ? 'btn btn-outlined upload-open upload-open--calm' : 'btn btn-primary upload-open'}>{t('upload.open')}</span>
-      {!calm ? <div className="upload-dropzone"><p>{t('upload.dropText')}</p></div> : null}
     </div>
   );
 }
@@ -195,8 +194,9 @@ export function UploadHost(p: UploadHostProps) {
   const allowed = people.filter((x) => pool.allowedIds.includes(x.id)).map((x) => ({ id: x.id, name: x.name }));
   const typeKeys = DOCUMENT_TYPES.map((x) => x.key);
 
-  const onDrop = (e: DragEvent<HTMLElement>) => {
-    e.preventDefault(); setOver(false); setMayBeSaved(false); setNotSaved(false);
+  const onDrop = (e: DragEvent) => {
+    setMayBeSaved(false); setNotSaved(false);
+    if (!e.dataTransfer) return;
     const items = [...e.dataTransfer.items];
     const entries = items.map((i) => ({ kind: (i as DataTransferItem & { webkitGetAsEntry?: () => { isDirectory: boolean } | null }).webkitGetAsEntry?.()?.isDirectory ? 'directory' : 'file' }));
     if (entries.some((x) => x.kind === 'directory')) { setPhase({ k: 'refused', reason: 'folder' }); return; }
@@ -206,6 +206,20 @@ export function UploadHost(p: UploadHostProps) {
     if (files[0]) picked(files[0]);
   };
 
+  // a file dropped anywhere on the page is added (Standard). Nothing says so until a file is held over the page: then one line does.
+  const takesDrop = canAdd && !calm && phase.k === 'closed';
+  const dropped = useRef(onDrop);
+  useEffect(() => { dropped.current = onDrop; });
+  useEffect(() => {
+    if (!takesDrop) return;
+    const files = (e: DragEvent): boolean => [...(e.dataTransfer?.types ?? [])].includes('Files');
+    const held = (e: DragEvent): void => { if (files(e)) { e.preventDefault(); setOver(true); } };
+    const left = (e: DragEvent): void => { if (e.relatedTarget === null) setOver(false); };
+    const drop = (e: DragEvent): void => { if (!files(e)) return; e.preventDefault(); setOver(false); dropped.current(e); };
+    window.addEventListener('dragover', held); window.addEventListener('dragleave', left); window.addEventListener('drop', drop);
+    return () => { window.removeEventListener('dragover', held); window.removeEventListener('dragleave', left); window.removeEventListener('drop', drop); setOver(false); };
+  }, [takesDrop]);
+
   // STORY-058: until the first answer the entry's room is kept, empty, so what stands below it (Settings) does not move under a press when it arrives
   const fab = !asked ? <UploadSpace look={p.look} /> : canAdd ? (
     <div ref={entry}>
@@ -213,12 +227,8 @@ export function UploadHost(p: UploadHostProps) {
       {mayBeSaved ? <p role="status" className="note" data-testid="upload-dropped-unsure">{t('upload.droppedUnsure')}</p> : null}
       <AddReportFab canAdd onOpen={() => { setMayBeSaved(false); setNotSaved(false); cancelled.current = false; setPhase({ k: 'dialog' }); }} look={p.look} />
       {notSaved ? <NotSavedNote onDismiss={() => setNotSaved(false)} /> : null}
-      {!calm ? (
-        <section className={over ? 'upload-dropzone upload-dropzone--over' : 'upload-dropzone'} data-testid="upload-dropzone" aria-label={t('upload.dropRegion')} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={onDrop}>
-          <p>{t('upload.dropText')}</p>
-          {notice ? <p role="status" className="note">{notice}</p> : null}
-        </section>
-      ) : null}
+      {notice ? <p role="status" className="note">{notice}</p> : null}
+      {over ? <p role="status" className="upload-drop-over" data-testid="upload-drop-over">{t('upload.dropOver')}</p> : null}
       {phase.k === 'dialog' ? <UploadDialog look={p.look} onFile={picked} onClose={back} /> : null}
     </div>
   ) : null;

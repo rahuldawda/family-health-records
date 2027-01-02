@@ -16,19 +16,19 @@ import { ValuesToCheckSlot } from './home/ValuesToCheckSlot.tsx';
 export function HomeScreen({ onOpenEmergency, upload, uploadAnswered, choice, online = true, footer, token, family }: { /** Not drawn here (STORY-120 AC2): Settings is under More and "Sign out" is in Settings. The slot tests of STORY-093 still hand them over. */ onSignOut?: () => void; onOpenSettings?: () => void; upload?: ReactNode; /** False until "who may add" has answered. */ uploadAnswered?: boolean; /** "Whose reports?" (S5-B4): the session's person choice; the button is drawn once it has loaded and two people can be chosen. */ choice?: PersonChoiceController; online?: boolean; onOpenEmergency?: () => void; /** The disclaimer footer (STORY-090), passed in by the app like `upload`, so Home itself draws only its own parts. */ footer?: ReactNode; /** The reads of the Values to check card (S5-A11). */ token?: () => Promise<string | null>; family?: FamilyApi } = {}) {
   const { t } = useTranslation();
   const pc = useOptionalPersonChoice(choice);
-  const title = t('home.title');
+  const title = t('nav.home');
+  const app = t('home.title');
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { if (takeHomeTitleFocus()) heading.current?.focus(); }, []);
   useEffect(() => {
-    document.title = title;
-  }, [title]);
+    document.title = [title, app].join(' - ');
+  }, [title, app]);
   return (
     <>
       {/* The person button is outside <main>, as in Calm: a name is the person's own data, not a catalogue string (STORY-093 en-XA reads <main>). */}
       {choice ? <header className="home-bar" data-loaded-people={pc?.status === 'ready' ? 'true' : undefined}><PersonBar choice={choice} tab="home" online={online} part="button" /></header> : null}
     <main className="home">
       <h1 ref={heading} className="home-title" data-testid="home-title" tabIndex={-1}>{title}</h1>
-      <p className="home-tagline">{t('home.tagline')}</p>
       <ShowDoctorSlot />
       <EmergencySlot look="standard" onOpen={onOpenEmergency} />
       {/* what is said about the person choice stands below the emergency card, never above it (NAVIGATION rule 11) */}

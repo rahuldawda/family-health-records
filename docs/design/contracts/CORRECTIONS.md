@@ -38,7 +38,7 @@ Words follow NAVIGATION: "value" (never "reading" or "result"), "report", "Trash
 | TR-3, each card, under its chips | `trend-change-<pointId>` | may change | Correct |
 | v1.1: TR-3, same place | `trend-changes-<pointId>` | may not change, and the value was changed before | See changes |
 | TR-2 "Show as list", each row | `trend-row-change-<pointId>` (v1.1: `trend-row-changes-<pointId>`) | as above | as above |
-| DF-3, each row of "Values in this report" | `report-value-change-<valueId>` (v1.1: `report-value-changes-<valueId>`) | as above | as above |
+| DF-3, each row of "Values" | `report-value-change-<valueId>` (v1.1: `report-value-changes-<valueId>`) | as above | as above |
 | TR-3, each card; TR-2 "Show as list", each row; DF-3, each value row | `trend-see-<pointId>`, `trend-row-see-<pointId>`, `report-value-see-<valueId>` | everyone who can see the person, while the report exists and is not in Trash | See on report |
 | DF-3, foot of the page, above the footer | `report-remove-ask` | may change | a line, not a button (below) |
 | v1.1: DF-3, above `report-trash` | `report-changes` | everyone, when this report or a value of it was changed | Changes to this report |
@@ -99,9 +99,9 @@ One question: is this value right?
 | 1 | `correct-title` | Correct this value |
 | 2 | `correct-about` | LDL cholesterol. Lab report, 14 Jun 2026. For Asha |
 | 3 | `correct-crop` | the same picture of the row, so the person types while looking at the paper. Not drawn when there is none |
-| 4 | `correct-now` | The app has: 142 mg/dL. Next line: Report range 0 to 130 mg/dL / No range on report |
+| 4 | `correct-now` | Now: 142 mg/dL. Next line: Report range 0 to 130 mg/dL / No range on report |
 | 5 | `correct-field`, label "Value on the paper" | number keyboard; starts with the present value |
-| 6 | `correct-field-error` | Enter a number / Nothing was changed. Change something, or press Cancel. |
+| 6 | `correct-field-error` | Enter a number / Change something, or press Cancel. |
 | 7 | `correct-unit`, label "Unit" | only units this test allows, as VR-3 |
 | 8 | `correct-test`, label "Test" | the present test; opens VR-4's list of tests in place, as a step of the sheet. Changing it checks the unit again |
 | 9 | `correct-range-note` | The report range can't be changed here. |
@@ -135,7 +135,7 @@ Test cases (made-up values): 412 marked High, range up to 200, corrected to 142:
 **A result with a sign ("< 5"; OD-037; design-manager, 23 Dec 2026).** It is corrected like any value. Web and Android, Standard and Calm. "Change this value" and the unreadable row in Values to check have the same control and words (ids `review-change-sign`, `unreadable-sign` and their choices; design-manager, 23 Dec 2026).
 1. `correct-sign`, label "Sign before the number", stands after `correct-field` and its error and before `correct-unit`. It is the same control as Unit on each platform (web `select`, Android choice rows). The number keyboard stays.
 2. Choices, ids `correct-sign-none`, `-lt`, `-lte`, `-gt`, `-gte`, in this order: "No sign", "Less than (<)", "Less than or equal to (≤)", "More than (>)", "More than or equal to (≥)". A plain value starts on "No sign". "Or equal" is offered only when the stored value has it ("<=" and "≤" are one choice), and stays offered while the sheet is open. Android speaks a choice without the bracket.
-3. `correct-field` holds the number only. A sign typed or pasted there: `correct-field-error` "Enter only the number. Choose the sign below." The sign is not moved by the app.
+3. `correct-field` holds the number only. A sign typed or pasted there: `correct-field-error` "Only the number here. Choose the sign below." The sign is not moved by the app.
 4. Shown as printed. A changed value is written without a space ("<5"); an untouched sign keeps its printed form; sign and number never break over two lines. A screen reader hears "under 5" and so on (SIGNED-VALUES section 6), also in "from ... to ...", in what, conflict and earlier, and in the name of "Correct".
 5. "< 5" and "<5" are the same: "Nothing was changed". Another sign is a change of the number (STORY-014), so the old High or Low mark is dropped. The status comes from the printed rule, "Can't tell if High or Low" included. A signed value is never drawn or computed with.
 6. In VC-1 a signed value has "Not on the chart" under it (`value-nochart`). After closing, focus goes to the list row, or to the chart title when the point is gone.
@@ -188,7 +188,7 @@ Short lines, each on its own, in this order. The "Back" row depends on who is as
 - No value on the charts from this report: the "Stays" lines and `reason-see-values` are not drawn; the "Not checked yet" line still is.
 - When "It belongs to someone else" is picked, "Kept" adds: "To remove it from Changes too, ask the app administrator."
 
-**`reason-see-values`** closes the step without a change and puts focus on "Values in this report" (`report-values-title`), where each row has "Correct or delete". It is 48 dp (Calm 64) and never the filled button.
+**`reason-see-values`** closes the step without a change and puts focus on "Values" (`report-values-title`), where each row has "Correct or delete". It is 48 dp (Calm 64) and never the filled button.
 
 **`reason-values-warning`** (icon and words, announced politely) appears above "Move to Trash" when one of these reasons is picked and the report has values on the charts. It informs; the button still works. While it shows, it replaces "To take a value off the charts, delete it as well."
 
@@ -284,7 +284,7 @@ Standard: body 18, value 36, buttons 56. Calm: body 22, value 44, buttons 64, on
 |---|---|---|---|
 | Loading | "Loading value..." (`value-loading`); Back works | "Saving..." on the button; Cancel and Back are off while it saves, on the web also the browser's Back and Escape; a second press does nothing | "Loading changes..." / as SC-1 |
 | Empty | not applicable (v1.1: no "Changes to this value") | not applicable | "Nothing was changed." / as SC-1 |
-| Error | `common.loadFailed`, "Try again" | `reason-failed`: "We could not save. Nothing was changed. Try again." What was picked and typed stays. Only when the server refused or a read-back shows no change | as VC-1 |
+| Error | `common.loadFailed`, "Try again" | `reason-failed`: "Not saved. Try again." What was picked and typed stays. Only when the server refused or a read-back shows no change | as VC-1 |
 | No answer | | the app reads the value again and shows what is there; a second try makes no second entry. If that fails too: `reason-unsure`, "This change may not be saved. Check your internet, then look at the value again." (rules of `LOST-ANSWERS.md` section 0) | |
 | Saved, the new values are being read | the sheet stays and shows the saved value; nothing moves behind it, except after a failed read, when the loading words already stand there. Once it is closed, the chart, the Trends list and the report's list show their loading words (`trend-loading`, `trends-loading`, `report-values-loading`) in place of the old number until the new one is there. "Corrected" comes with the new number, never before it, and does not depend on a second read. Focus: the button that opened the sheet if it is on the screen, else the title of the chart or list | | |
 | Saved, but the new values cannot be read (three tries, 1 s and 3 s apart) | the sheet stays. Behind it, in place of the old number: `common.loadFailed` and "Try again"; the chart and the Trends list say `trends.offline` when there is no connection, the report's list always says `common.loadFailed`. Read again by "Try again" and, on the chart and the Trends list, when the connection is back. Focus, chart and report's list: Android goes to these words once no sheet covers them; web goes to the title when the sheet closes, and announces the words (`alert`) when they appear with no sheet open. After "Try again" both go to the title or heading. The Trends list behaves as after any failed load | | |
@@ -328,7 +328,7 @@ Standard: body 18, value 36, buttons 56. Calm: body 22, value 44, buttons 64, on
 ## 15. WAITS FOR THE OWNER: delete all values of one report (STORY-118)
 **Not in v1 unless the owner says yes. Not to be built. Sketch only; the full design follows the answer.**
 Why: a report added for the wrong person, or twice, leaves its values on the charts (OD-038). One by one that is about four presses each, 80 for 20 values. A 70-year-old will not finish it, and until then another person's values are on Asha's charts.
-Shape, if yes: one outlined button "Delete all 12 values" under "Values in this report" and in `reason-values-warning`; the reason step of section 4 with the choices of "Value to Trash", saying how many values go and whose they are; Undo brings all of them back, and is offered only to people who may restore them; in Trash one row per value. It is always the person's choice, never a part of deleting the report.
+Shape, if yes: one outlined button "Delete all 12 values" under "Values" and in `reason-values-warning`; the reason step of section 4 with the choices of "Value to Trash", saying how many values go and whose they are; Undo brings all of them back, and is offered only to people who may restore them; in Trash one row per value. It is always the person's choice, never a part of deleting the report.
 If no: sections 4 and 5 stay as they are.
 
 ## 16. WAITS FOR THE OWNER: correct the date of a report (STORY-119)

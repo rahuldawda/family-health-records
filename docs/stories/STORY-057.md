@@ -13,7 +13,7 @@
 3. **Given** an update of `uploaded_by` or `profile_id` by any client role, **then** it is refused (an error, or 0 rows) and the row is unchanged; the tests accept either form. Only the leave/handover admin flows (service role) may move a document. *(pgTAP: same file)*
 4. **Given** an insert without `encryption_version`, **then** the stored value is 0; the column is NOT NULL integer and a negative value is rejected. *(pgTAP: same file)*
 5. **Given** the shared `Document` type in `packages/core`, **then** `encryptionVersion` is a required number and the document reader refuses a version it does not know (anything other than 0 in the MVP) with a clear "update the app" message instead of showing garbage. *(unit: `packages/core/test/STORY-057.encryption-version.test.ts`)*
-6. **Given** every document query used by the apps, **then** it returns `uploaded_by` and `profile_id`, and the document details screen shows "Added by <name> for <person> on <date>". *(UI-mobile: `apps/mobile/test/STORY-057.document-uploader.test.tsx`; UI-web: `apps/web/test/STORY-057.document-uploader.test.tsx`)*
+6. **Given** every document query used by the apps, **then** it returns `uploaded_by` and `profile_id`, and the document details screen names the person under the title and shows "Added by <name> on <date>" (until STORY-122 the line said the person too). *(UI-mobile: `apps/mobile/test/STORY-057.document-uploader.test.tsx`; UI-web: `apps/web/test/STORY-057.document-uploader.test.tsx`)*
 
 ## Edge cases
 - Empty: not applicable.

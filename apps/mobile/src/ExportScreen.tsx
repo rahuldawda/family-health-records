@@ -71,7 +71,7 @@ export function ExportScreen({ scope, view, lastExport, lastFailed, online = tru
         </Banner>
       ) : null}
       {view.k === 'failed' && view.code !== 'offline' && !leftover ? (
-        <Banner error testID="export-error">
+        <Banner error testID="export-error" title={view.code === 'failed' || view.code === 'log_failed' ? t('export.failedTitle') : undefined}>
           {view.code === 'owner_only' ? t('export.ownerOnly') : view.code === 'archive_too_large' ? t('export.tooLarge') : view.code === 'unavailable' ? t('export.unavailable') : t('export.error')}
         </Banner>
       ) : null}
@@ -81,17 +81,16 @@ export function ExportScreen({ scope, view, lastExport, lastFailed, online = tru
           <Body>{t('export.keepOpenPhone')}</Body>
         </>
       ) : null}
-      {view.k === 'done' ? (
+      {view.k === 'done' && !partial ? (
         <>
           <Body testID="export-done" live>{t('export.done')}</Body>
-          <Body>{view.files === 0 && view.missing === 0 ? (scope === 'family' ? t('export.doneEmptyFamily') : t('export.doneEmpty')) : t('export.doneWherePhone')}</Body>
+          <Body>{view.files === 0 ? (scope === 'family' ? t('export.doneEmptyFamily') : t('export.doneEmpty')) : t('export.doneWherePhone')}</Body>
         </>
       ) : null}
       {partial ? (
         <>
-          <Banner testID="export-partial">{t('export.partial', { count: view.missing })}</Banner>
+          <Banner testID="export-partial" title={t('export.partial', { count: view.missing })}>{t('export.doneWherePhone')}</Banner>
           {(view.missingIds ?? []).map((id) => <Body key={id} testID={`export-missing-${id}`}>{missingLine(view.missingInfo?.[id])}</Body>)}
-          <Body>{t('export.partialRetry')}</Body>
         </>
       ) : null}
       <Body>{scope === 'family' ? t('export.bodyFamilyPhone') : t('export.bodyMinePhone')}</Body>

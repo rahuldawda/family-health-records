@@ -84,13 +84,13 @@ describe('STORY-114 correcting a signed result (web)', () => {
   it('STORY-114 "or equal" is there only when it is one of the signs to choose from', () => {
     expect(step(EditStep, value({ valueOriginal: '≤ 5' }), { signs: ['', '<', '<=', '>'] })).toContain('Less than or equal to (≤)');
   });
-  it('STORY-114 "The app has" shows it as printed and a screen reader hears it in words', () => {
+  it('STORY-114 "Now" shows it as printed and a screen reader hears it in words', () => {
     const out = step(EditStep);
-    expect(out).toMatch(/aria-hidden="true">The app has: <5 mg\/dL</);
-    expect(out).toContain('The app has: under 5 mg/dL');
+    expect(out).toMatch(/aria-hidden="true">Now: <5 mg\/dL</);
+    expect(out).toContain('Now: under 5 mg/dL');
   });
   it('STORY-114 a sign typed in the number field is named, not moved', () => {
-    expect(step(EditStep, value(), { fieldIssue: 'numberOnly' })).toContain('Enter only the number. Choose the sign below.');
+    expect(step(EditStep, value(), { fieldIssue: 'numberOnly' })).toContain('Only the number here. Choose the sign below.');
   });
   it('STORY-114 the value page says "Not on the chart"', () => {
     expect(step(ValueStep)).toMatch(/data-testid="value-nochart"[^>]*>Not on the chart</);
@@ -155,7 +155,7 @@ describe('STORY-114 between a word and a number (web)', () => {
   it('STORY-114 a stored number opens the number pad, with the button under the error and above the sign', () => {
     const out = step(EditStep, nil({ valueOriginal: '12', unitOriginal: 'mg/dL' }), { fieldIssue: 'number' });
     expect(out).toMatch(/inputmode="decimal"/i);
-    expect(out).toContain('Type a word instead, such as Nil');
+    expect(out).toContain('Type a word instead');
     expect(out.indexOf('correct-field-error"')).toBeLessThan(out.indexOf('correct-word"'));
     expect(out.indexOf('correct-word"')).toBeLessThan(out.indexOf('correct-sign"'));
   });
