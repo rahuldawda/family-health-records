@@ -1,0 +1,23 @@
+# STORY-134: the page that checks a whole report is open (or on its way); "Check one at a time" on it leads to the screens of STORY-014. Ends on the first value that waits, or on the row that could not be read.
+# The page reads the report first, so it waits for the heading to lose "loading", never for time. At 320x640 with large text the button is below the fold.
+appId: dev.fhr.app
+---
+- extendedWaitUntil:
+    visible:
+      id: check-title
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible:
+      id: check-loading
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: check-one-by-one
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: check-one-by-one
+- extendedWaitUntil:
+    visible:
+      id: review-check-title|unreadable-title
+    timeout: 30000
