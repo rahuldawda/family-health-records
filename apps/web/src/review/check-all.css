@@ -43,6 +43,7 @@ button.check-strip { cursor: zoom-in; }
 .check-strip--loading, .check-strip--failed { background: none; color: var(--color-on-surface-variant); }
 .check-strip--failed p { margin: 0 0 var(--space-2); }
 .check-strip-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.75rem; }
+.check-start, .check-head { display: block; }
 .check-strip-line + .check-strip-line { margin-top: 2px; }
 .check-strip + .check-btn { margin-top: var(--space-2); }
 .picture-cut { display: inline-block; overflow: hidden; flex: none; max-width: 100%; }

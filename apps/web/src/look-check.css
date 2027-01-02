@@ -7,21 +7,27 @@ html:not([data-ui-mode='calm']) .check :is(.check-sub, .check-columns, .check-ra
 html:not([data-ui-mode='calm']) .check :is(.check-sub, .check-range, .check-mark) { color: var(--color-ink2); }
 html:not([data-ui-mode='calm']) .check .look-top { padding-inline: 0; }
 html:not([data-ui-mode='calm']) .check .check-about { margin-block: 0; font-size: inherit; }
-html:not([data-ui-mode='calm']) .check-intro { margin: var(--space-2) 0 0; max-width: 60rem; color: var(--color-ink2); font-size: inherit; line-height: inherit; }
+html:not([data-ui-mode='calm']) .check-start { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-5); margin-top: var(--space-2); }
+html:not([data-ui-mode='calm']) .check-intro { margin: 0; color: var(--color-ink2); font-size: inherit; line-height: inherit; }
 html:not([data-ui-mode='calm']) .check-jumps { gap: 0 var(--space-5); }
 html:not([data-ui-mode='calm']) .check .check-jump { min-height: max(2.5rem, var(--c-control)); padding: 0; border: 0; border-radius: var(--radius-mark); background: none; color: var(--color-ink); font-weight: 400; }
 .check-jump:hover { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 html:not([data-ui-mode='calm']) .check .check-one { margin: 0; padding: 0; font-weight: 400; color: var(--color-ink2); text-decoration: underline; text-decoration-color: var(--color-edge); text-underline-offset: 3px; }
-html:not([data-ui-mode='calm']) .check-heading { margin: var(--space-6) 0 0; font-size: var(--look-strong-size); line-height: var(--look-strong-line); font-weight: 500; }
-html:not([data-ui-mode='calm']) .check-heading + .check-sub { margin-block: 2px var(--space-3); }
+html:not([data-ui-mode='calm']) .check-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); margin: var(--space-4) 0 var(--space-2); }
+html:not([data-ui-mode='calm']) .check-heading { margin: 0; font-size: var(--look-strong-size); line-height: var(--look-strong-line); font-weight: 500; }
+html:not([data-ui-mode='calm']) .check-sub { margin: 0; }
+html:not([data-ui-mode='calm']) .check-group > .check-sub { margin-block-end: var(--space-2); }
 html:not([data-ui-mode='calm']) .check-card { border: 0; border-radius: 0; background: none; overflow: visible; }
 html:not([data-ui-mode='calm']) .check-columns { padding: 0 0 var(--space-2); }
 html:not([data-ui-mode='calm']) .check-rows { display: grid; gap: var(--space-4); }
+html:not([data-ui-mode='calm']) .check .check-read p { margin: 0; }
 html:not([data-ui-mode='calm']) :is(.check-item + .check-item, .check-group-foot, .check-columns + .check-rows) { border-top: 0; }
 html:not([data-ui-mode='calm']) .check-item { padding: 0; border-radius: var(--radius-mark); background: none; }
-html:not([data-ui-mode='calm']) .check-doubt { align-items: center; padding: 0; border-radius: 0; background: none; color: var(--color-ink2); font-size: var(--look-text-size); line-height: var(--look-text-line); font-weight: 400; }
-html:not([data-ui-mode='calm']) .check-strip { padding: var(--space-2) var(--space-3); border: 1px solid var(--color-line); border-radius: var(--radius-mark); background: var(--color-surface-container); }
-html[data-phone] .check-strip { border-color: var(--color-edge); }
+html:not([data-ui-mode='calm']) .check-doubt { align-items: center; padding: 0; border-radius: 0; background: none; color: var(--color-ink2); font-size: var(--look-quiet-size); line-height: var(--look-quiet-line); font-weight: 400; }
+html:not([data-ui-mode='calm']) .check-item--apart { margin-top: var(--space-4); }
+html:not([data-ui-mode='calm']) .check-strip { padding: 6px var(--space-3); border: 1px solid var(--color-line); border-radius: var(--radius-mark); background: var(--color-surface-container); }
+html[data-phone] .check-strip { display: flex; flex-direction: column; justify-content: center; min-height: 48px; border-color: var(--color-edge); }
+html:not([data-ui-mode='calm']) .check-strip-line { gap: 0 8px; }
 html:not([data-ui-mode='calm']) .check-name { font-weight: 500; }
 html:not([data-ui-mode='calm']) .check-value b { font-weight: 400; }
 html:not([data-ui-mode='calm']) .check-number { font-size: 1em; }
@@ -37,6 +43,7 @@ html:not([data-ui-mode='calm']) .check .check-add:hover { background: var(--colo
 html:not([data-ui-mode='calm']) .check-group-foot { padding: var(--space-4) 0 0; }
 html[data-phone] .check .check-group-foot .btn { border-color: transparent; background: var(--color-pressed); font-weight: 500; }
 html:not([data-ui-mode='calm']) .check-group + .check-group { margin-top: var(--space-6); }
+html:not([data-ui-mode='calm']) .check-section > .check-heading { margin: var(--space-6) 0 var(--space-1); }
 /* the save bar: a line over it, its words and its button at the end */
 html:not([data-ui-mode='calm']) .check-bar { justify-content: flex-end; margin: var(--space-6) calc(-1 * var(--space-7)) 0 calc(-1 * var(--space-5)); padding: var(--space-3) var(--space-7) var(--space-3) var(--space-5); border-top: 1px solid var(--color-line); background: var(--color-ground); }
 html[data-phone] .check .check-bar { margin-inline: calc(-1 * var(--phone-side)); padding-inline: var(--phone-side); }
@@ -45,9 +52,11 @@ html[data-phone] .check .check-bar .check-count { text-align: start; }
 html:not([data-ui-mode='calm']) .check-count strong { color: var(--color-ink); font-weight: 500; }
 html:not([data-ui-mode='calm']) .check .check-bar .btn { flex: 0 0 auto; min-width: 5.5rem; max-width: 100%; padding-inline: var(--space-4); }
 /* side by side: the paper, what the app read, the answer */
-html:not([data-ui-mode='calm']) .check--columns :is(.check-columns, .check-item) { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) 19rem; gap: var(--space-1) var(--space-6); }
+html:not([data-ui-mode='calm']) .check--columns :is(.check-columns, .check-item) { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr) 17rem; gap: var(--space-1) var(--space-5); }
 html:not([data-ui-mode='calm']) .check--columns .check-group-foot .btn { min-width: 0; }
 html[data-compact] .check--columns .check-group-foot { padding-inline-end: 0; }
+html:not([data-ui-mode='calm']) .check--columns .check-read { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); }
+html:not([data-ui-mode='calm']) .check--columns .check-name { flex: 1 0 100%; }
 /* under each other (a phone, large text): name and number in one line, the range under the name */
 html:not([data-ui-mode='calm']) .check--stacked .check-rows { gap: var(--space-7); }
 html[data-phone] .check .check-jumps { flex-basis: 100%; }
@@ -57,6 +66,8 @@ html[data-phone] .check--stacked :is(.check-label, .check-range, .check-mark) { 
 html[data-phone] .check--stacked .check-value { margin-inline-start: auto; }
 html[data-phone] .check--stacked .check-name { flex: 1 1 9rem; min-width: 0; font-weight: 400; }
 html[data-phone] .check--stacked .check-number { font: var(--look-value-weight) var(--look-value-size)/var(--look-value-line) var(--look-value-family); }
+html[data-phone] .check .check-label { margin-bottom: var(--space-1); }
+html[data-phone] .check .check-answer > .check-btn { min-width: 3.5rem; margin-inline-end: calc(-1 * var(--space-3)); text-align: end; }
 /* the form of one row, and the page beside it */
 html:not([data-ui-mode='calm']) .check-step { padding-block-start: var(--space-6); }
 html[data-phone] .check-step { padding-block-start: var(--space-3); }

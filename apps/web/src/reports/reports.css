@@ -86,10 +86,10 @@ html[data-ui-mode='calm'] .report-chip--handwritten { flex-wrap: wrap; }
 /* S5-B10: the values of a report (DF-3), the page view (DF-4) and "See on report" over a chart. */
 .report-values-section { max-width: 56rem; }
 .report-page-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
-.report-page-entry { display: flex; box-sizing: border-box; align-items: center; justify-content: center; width: 100%; min-height: var(--size-target-main); margin: 0; text-decoration: none; }
+.btn.report-page-entry { display: flex; box-sizing: border-box; align-items: center; justify-content: center; width: 100%; min-height: var(--size-target-main); margin: 0; text-decoration: none; }
 html[data-ui-mode='calm'] .report-page-entry { min-height: 64px; }
-.report-page-entry[aria-disabled='true'] { border-color: var(--color-outline-variant); color: var(--color-on-surface-variant); cursor: default; }
-@media (min-width: 48rem) { .report-page-entry { width: 24rem; max-width: 100%; } }
+.btn.report-page-entry[aria-disabled='true'] { border-color: var(--color-outline-variant); color: var(--color-on-surface-variant); cursor: default; }
+@media (min-width: 48rem) { .btn.report-page-entry { width: 24rem; max-width: 100%; } }
 .report-value-list { list-style: none; margin: 0; padding: 0; }
 .report-value-card { border: 1px solid var(--color-outline-variant); border-radius: var(--radius-md); padding: var(--space-3) var(--space-4); margin-bottom: var(--space-3); }
 .report-value-card p { margin: var(--space-2) 0 0; }

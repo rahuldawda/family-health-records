@@ -148,6 +148,11 @@ export function inGroups<T extends { heading?: string; value?: ReviewValue }>(ro
   for (const r of rows) { const last = out.at(-1); if (last && last.length < Math.max(1, size) && same(last[0]!, r)) last.push(r); else out.push([r]); }
   return out;
 }
+/** Where the words above a row stand when neighbours say the same ones: once above the run (`first`), and not again in it (`again`); `one`: this row alone says them. Null: the row has none. */
+export type HintAt = 'one' | 'first' | 'again';
+export function hintRuns(hints: readonly (string | null)[]): (HintAt | null)[] {
+  return hints.map((h, i) => (h === null ? null : h === hints[i - 1] ? 'again' : h === hints[i + 1] ? 'first' : 'one'));
+}
 export type GroupButton =
   /** Not every row was on the screen yet. */
   | { k: 'look'; n: number }

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
-import { groupButton, inGroups, type CheckAllState, type CheckAllStore } from '@fhr/core';
+import { asksSample, groupButton, hintRuns, inGroups, paperForm, type CheckAllState, type CheckAllStore } from '@fhr/core';
 import { PageTitle } from '../../Heading.tsx';
 import { Icon } from '../../look/Icon.tsx';
 import { PageTop } from '../../look/PageTop.tsx';
@@ -10,6 +10,7 @@ import { CheckRow, type CheckRowProps, type RowActions } from './CheckRow.tsx';
 import { useSaveBar, type CheckLayout } from './layout.ts';
 import { stripFit } from './StripPicture.tsx';
 import { useStrips } from './useStrips.ts';
+import { doubtWords } from './words.ts';
 
 export interface CheckPageProps {
   /** False while a form or a page stands in the list's place; the tab gets its title back when the list returns. */
@@ -105,44 +106,64 @@ export function CheckPage(p: CheckPageProps) {
   const common = (v: CheckRowProps['value']) => ({ value: v, form: s.forms.get(v.id), ticked: s.ticked.has(v.id), gone: s.gone.has(v.id), locked, strip: strips.get(v.id), width, layout, foot: foot.bar, act });
   const columns = layout.columns ? <div className="check-columns" aria-hidden="true"><span>{t('checkAll.onPaper')}</span><span>{t('checkAll.appRead')}</span><span>{t('checkAll.areSame')}</span></div> : null;
   const groups = inGroups(clear, layout.group);
-  const pictureOf = (id: string): 'loading' | 'ready' | 'failed' => { const x = strips.get(id); return x === undefined ? 'loading' : x === 'failed' || stripFit(x.cut, width, layout.rem, layout.calm).k === 'small' ? 'failed' : 'ready'; };
+  // the rows of the first two parts: what to check is said once above neighbours that share it
+  const rowsOf = (group: 'closely' | 'newTests', rows: typeof closely | typeof newTests) => {
+    const asked = rows.map((r) => { const form = s.forms.get(r.value.id); return r.askSample === true && form?.kind !== 'notResult' && asksSample(r.value, paperForm(r.value, form)); });
+    const doubts = hintRuns(rows.map((r) => (r.doubt ? doubtWords(t, r.doubt, r.value) : null)));
+    const asks = hintRuns(asked.map((a) => (a ? 'sample' : null)));
+    return <ul className="check-rows">{rows.map((r, i) => <CheckRow key={r.value.id} {...common(r.value)} group={group} doubt={r.doubt} doubtAt={doubts[i]} askAt={asks[i]} apart={i > 0 && !doubts[i] && !asks[i] && Boolean(doubts[i - 1] ?? asks[i - 1])} tick={r.tick} labels={i === 0} />)}</ul>;
+  };
+  const pictureOf = (id: string): 'loading' | 'ready' | 'failed' => { const x = strips.get(id); return x === undefined ? 'loading' : x === 'failed' || stripFit(x.cut, width, layout.rem, layout.calm, layout.columns).k === 'small' ? 'failed' : 'ready'; };
   const problem = s.note?.k === 'partly' ? t('checkAll.partly', { saved: t('checkAll.savedCount', { count: s.note.saved }), kept: t('checkAll.keptCount', { count: s.note.kept }) })
     : s.note?.k === 'failed' ? t('review.saveFailed') : s.note?.k === 'limit' ? t('checkAll.tooMany') : s.note?.k === 'refused' ? t('review.refused') : null;
+  const rowsLine = (gi: number) => {
+    const from = groups.slice(0, gi).reduce((n, x) => n + x.length, 0) + 1; const count = groups[gi]!.length;
+    return <p className="check-sub" data-testid={`check-group-rows-${gi + 1}`}>{count === 1 ? t('checkAll.rowOf', { n: from }) : t('checkAll.rowsOf', { from, to: from + count - 1 })}</p>;
+  };
+  const one = <button type="button" className="btn btn-text check-one" data-testid="check-one-by-one" onClick={p.onOneByOne}>{t('checkAll.oneByOne')}</button>;
   return (
     <div className="check-list-page" style={{ '--check-foot': `${foot.bar}px` } as React.CSSProperties}>
       {head}
-      <p className="check-intro" data-testid="check-intro">{t('checkAll.intro')}</p>
+      <div className="check-start">
+        <p className="check-intro" data-testid="check-intro">{t('checkAll.intro')}</p>
+        {layout.calm ? null : one}
+      </div>
       {s.note?.k === 'saved' ? <p ref={note} tabIndex={-1} role="status" className="check-note" data-testid="check-saved">{t('checkAll.checkedCount', { count: s.note.saved })}</p> : null}
-      {layout.calm ? jumps : null}
-      <button type="button" className="btn btn-text check-one" data-testid="check-one-by-one" onClick={p.onOneByOne}>{t('checkAll.oneByOne')}</button>
+      {layout.calm ? <>{jumps}{one}</> : null}
       <div className="check-card check-measure" aria-hidden="true"><div className="check-item"><div className="check-paper" ref={measure} /></div></div>
       {closely.length > 0 ? (
         <section className="check-section" aria-labelledby="check-closely">
-          <h2 id="check-closely" tabIndex={-1} className="check-heading">{t('checkAll.closely')}</h2>
-          <p className="check-sub">{t('checkAll.closelyLine')}</p>
-          <div className="check-card">{columns}<ul className="check-rows">{closely.map((r, i) => <CheckRow key={r.value.id} {...common(r.value)} group="closely" doubt={r.doubt} askSample={r.askSample} tick={r.tick} labels={i === 0} />)}</ul></div>
+          <div className="check-head">
+            <h2 id="check-closely" tabIndex={-1} className="check-heading">{t('checkAll.closely')}</h2>
+            <p className="check-sub">{t('checkAll.closelyLine')}</p>
+          </div>
+          <div className="check-card">{columns}{rowsOf('closely', closely)}</div>
         </section>
       ) : null}
       {newTests.length > 0 ? (
         <section className="check-section" aria-labelledby="check-newTests">
-          <h2 id="check-newTests" tabIndex={-1} className="check-heading">{t('checkAll.newTests')}</h2>
-          <p className="check-sub">{t('checkAll.newTestsLine')}</p>
-          <div className="check-card">{columns}<ul className="check-rows">{newTests.map((r, i) => <CheckRow key={r.value.id} {...common(r.value)} group="newTests" doubt={r.doubt} askSample={r.askSample} tick={r.tick} labels={i === 0} />)}</ul></div>
+          <div className="check-head">
+            <h2 id="check-newTests" tabIndex={-1} className="check-heading">{t('checkAll.newTests')}</h2>
+            <p className="check-sub">{t('checkAll.newTestsLine')}</p>
+          </div>
+          <div className="check-card">{columns}{rowsOf('newTests', newTests)}</div>
         </section>
       ) : null}
       {groups.length > 0 ? (
         <section className="check-section" aria-labelledby="check-clear">
-          <h2 id="check-clear" tabIndex={-1} className="check-heading">{t('checkAll.clear')}</h2>
+          <div className="check-head">
+            <h2 id="check-clear" tabIndex={-1} className="check-heading">{t('checkAll.clear')}</h2>
+            {rowsLine(0)}
+          </div>
           {groups.map((g, gi) => {
-            const from = groups.slice(0, gi).reduce((n, x) => n + x.length, 0) + 1;
             const b = groupButton(g.map((r) => r.value.id), { ticked: s.ticked, forms: s.forms, gone: s.gone, picture: pictureOf, seen: (id) => seen.has(id) });
             return (
               <div key={g[0]!.value.id} className="check-group" data-testid={`check-group-${gi + 1}`}>
                 {gi > 0 && !layout.columns ? <p className="check-heading" aria-hidden="true">{t('checkAll.clear')}</p> : null}
-                <p className="check-sub" data-testid={`check-group-rows-${gi + 1}`}>{g.length === 1 ? t('checkAll.rowOf', { n: from }) : t('checkAll.rowsOf', { from, to: from + g.length - 1 })}</p>
+                {gi > 0 ? rowsLine(gi) : null}
                 {g[0]!.heading === undefined ? null : <p className="check-doubt" data-testid={`check-group-heading-${gi + 1}`}>{layout.calm ? <span aria-hidden="true">{t('common.iconInfo')}</span> : <Icon name="circle-alert" />}<span>{t('checkAll.underHeading', { heading: g[0]!.heading })}</span></p>}
                 <div className="check-card">
-                  {columns}
+                  {gi === 0 ? columns : null}
                   <ul className="check-rows">{g.map((r, i) => <CheckRow key={r.value.id} {...common(r.value)} group="clear" tick labels={i === 0} />)}</ul>
                   {b ? (
                     <div className="check-group-foot">
