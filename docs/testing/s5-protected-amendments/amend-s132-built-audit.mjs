@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // Amendment for the audit of the built Android app in the new look (design-manager and clinical-data-specialist, 2 January 2027; docs/design/look/components.md section 13). Left unapplied; the team lead applies it with the code,
 // AFTER amend-s129-regular-sizes, amend-s130-range-bar, amend-s132-new-look, amend-s132-flows and amend-s134-check-page.
-// CHANGED ASSERTIONS, so the qa-lead has to agree. What changes, and where Standard is checked now (all files below are in apps/mobile/test):
+// CHANGED ASSERTIONS. The qa-lead agreed on 2 January 2027 with the lines asked for in points 2, 4 and 6, which are in. What changes, and where Standard is checked now (all files below are in apps/mobile/test):
 //   1. The page after saving: the sentences "The app read ..." and "... waiting to be checked" are not in Standard; the button says "Check 3 values" and is the filled one, and who may not check reads "3 values to check".
 //      "In Trends" is one shorter sentence in both looks. Calm keeps its lines and buttons. STORY-132.fewer-words.test.tsx. SAYS in packages/core/test/helpers/saved-screen-job.ts is also read by the web test.
 //   2. A report: "in Trends", "waiting to be checked" and "were read" are not in Standard; what nothing else says stays (cannot show in Trends, no date, nothing read). The old sentences are now checked in Calm. STORY-132.fewer-words.
-//   3. The paragraph about the bars on a report is behind the "?" in Standard, as on Home; the old check runs in Calm. STORY-132.fewer-words.
+//   3. The paragraph about the bars on a report is behind the "?" in Standard, as on Home; the old check runs in Calm. STORY-132.fewer-words. No protected file changes for it: the old check is in unprotected tests (STORY-130.range-bar).
 //   4. A second button is a thin line without a fill; grey is only a button that is switched off. STORY-132.built-numbers.
 //   5. Back shows only the arrow where it names no page; TalkBack still says "Back". STORY-132.built-numbers.
 //   6. The chosen person has a tick; the word "Selected" is heard, not seen. A person who cannot be chosen has no frame in Standard: pale words, and the reason in words. STORY-132.states.
@@ -57,14 +57,14 @@ const PLAN = [
     ["const { ReportScreen } = await import('../src/reports/ReportScreen.tsx');\n", `const { ReportScreen } = await import('../src/reports/ReportScreen.tsx');\n${CALM_IMPORT}`, 1],
     ["const at = (html: string, id: string) =>", "const calmScreen = (report: Partial<Props['report']> = {}) => render(<LookSizes calm><ReportScreen report={{ ...base, ...report } as Props['report']} onBack={noop} onRetry={noop} /></LookSizes>);\nconst at = (html: string, id: string) =>", 1],
     ["handwritten: true, removedPages: 2 }), (e) =>", "handwritten: true, removedPages: 2, values: { read: 3, checked: 3, waiting: 0, notDrawn: 1 } as never }), (e) =>", 1],
-    ["  it('STORY-057 AC-6 the values line, five cases', () => {\n", "  it('STORY-057 AC-6 the values line, five cases (the first three in Calm; in Standard the page shows them by itself, STORY-132)', () => {\n    for (const values of [{ read: 5, checked: 3, waiting: 2 }, { read: 4, checked: 4, waiting: 0 }]) expect(byId(screen({ values }), 'report-values-line')).toBeNull();\n", 1],
+    ["  it('STORY-057 AC-6 the values line, five cases', () => {\n", "  it('STORY-057 AC-6 the values line, five cases (the first three in Calm; in Standard the page shows them by itself, STORY-132)', () => {\n    for (const values of [{ read: 5, checked: 0, waiting: 5 }, { read: 5, checked: 3, waiting: 2 }, { read: 4, checked: 4, waiting: 0 }]) {\n      const html = screen({ values });\n      expect(byId(html, 'report-values-line')).toBeNull();\n      if (values.waiting > 0) expect(text(byId(html, 'report-values-waiting'))).toBe(`${values.waiting} values to check`); else expect(byId(html, 'report-values-waiting')).toBeNull();\n    }\n", 1],
     ["at(screen({ values: { read: 5, checked: 0, waiting: 5 } }), 'report-values-line')", "at(calmScreen({ values: { read: 5, checked: 0, waiting: 5 } }), 'report-values-line')", 1],
     ["at(screen({ values: { read: 5, checked: 3, waiting: 2 } }), 'report-values-line')", "at(calmScreen({ values: { read: 5, checked: 3, waiting: 2 } }), 'report-values-line')", 1],
     ["at(screen({ values: { read: 4, checked: 4, waiting: 0 } }), 'report-values-line')", "at(calmScreen({ values: { read: 4, checked: 4, waiting: 0 } }), 'report-values-line')", 1],
   ]],
   ['apps/mobile/test/STORY-104.controls.test.tsx', [
     ["a second button is grey with no border, and its words are in full ink", "a second button is a thin line without a fill, and its words are in full ink", 1],
-    ["toEqual([0, color.light.hover]);", "toEqual([1, 'transparent']);", 1],
+    ["expect([num(css(b)['border-width'] ?? '0'), css(b)['background-color']]).toEqual([0, color.light.hover]);", "expect([num(css(b)['border-width'] ?? '0'), css(b)['border-color'], css(b)['background-color']]).toEqual([1, color.light.track, 'transparent']);", 1],
   ]],
   ['apps/mobile/test/STORY-062.admin-menu.test.tsx', [
     ["    expect(text(byId(html, 'owner-only-back'))).toContain('Back');\n", "    // Standard draws the arrow; TalkBack says the word (STORY-132)\n    expect(byId(html, 'owner-only-back')!.attrs['aria-label']).toBe('Back');\n", 1],
@@ -76,6 +76,9 @@ const PLAN = [
     ["exactly one row is selected: a check and the word \"Selected\"', () => {", "exactly one row is selected: a check, and the word \"Selected\" for TalkBack', () => {", 1],
     ["    expect(text(marks[0]!)).toContain('Selected');\n", "    expect(all(marks[0]!, (e) => e.tag === 'svg')).toHaveLength(1);\n    expect(byId(html, 'whose-row-p-x')!.attrs['aria-label']).toMatch(/, Selected$/);\n", 1],
     ["  it('STORY-058 the selected word is text, not only an icon or a colour', () => {\n    expect(pageText(sheet())).toContain('Selected');\n", "  it('STORY-058 STORY-132 who is selected is a sign and not a colour; the word is heard with its row, and only there', () => {\n    const html = sheet();\n    expect(pageText(html)).not.toContain('Selected');\n    expect(all(html, (e) => /, Selected$/.test(e.attrs['aria-label'] ?? ''))).toHaveLength(1);\n", 1],
+    ["const { PersonSheet, WhoseButton, WhoseGone, WhoseNotSaved } = await import('../src/person/PersonSheet.tsx');\n", `const { PersonSheet, WhoseButton, WhoseGone, WhoseNotSaved } = await import('../src/person/PersonSheet.tsx');\n${CALM_IMPORT}`, 1],
+    ["toEqual(['whose-selected-everyone']);\n", "toEqual(['whose-selected-everyone']);\n    expect(all(html, (e) => e.attrs['aria-selected'] === 'true').map((e) => e.attrs['data-testid'])).toEqual(['whose-row-everyone']);\n", 1],
+    ["describe('STORY-058 Everyone belongs to Reports only', () => {\n", "describe('STORY-058 the chosen row in Calm', () => {\n  it('STORY-058 Calm keeps the word \"Selected\" on the chosen row', () => {\n    const html = render(<LookSizes calm><PersonSheet people={visibleSet} selectedId=\"p-x\" everyone={false} showEveryone={false} status=\"ready\" offline={false} onPick={noop} onClose={noop} onRetry={noop} /></LookSizes>);\n    expect(text(byId(html, 'whose-selected-p-x'))).toContain('Selected');\n  });\n});\n\ndescribe('STORY-058 Everyone belongs to Reports only', () => {\n", 1],
   ]],
   ['apps/mobile/test/STORY-051.emergency-card-screen.test.tsx', [
     ["import { size, typeLook } from '@fhr/ui';", "import { color, size, typeLook } from '@fhr/ui';", 1],
