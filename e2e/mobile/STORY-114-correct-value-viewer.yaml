@@ -90,12 +90,7 @@ tags:
     notVisible:
       id: trend-details
     timeout: 30000
-- runFlow:
-    file: subflows/find-on-home.yaml
-    env:
-      ID: trend-list-toggle-1
-- tapOn:
-    id: trend-list-toggle-1
+# one test alone: its list stands under the chart (STORY-132)
 - runFlow:
     file: subflows/find-on-home.yaml
     env:

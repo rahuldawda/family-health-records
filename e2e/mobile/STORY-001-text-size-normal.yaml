@@ -1,4 +1,4 @@
-# STORY-001 and STORY-073 AC3, back at the normal text size with Home open all the time: the tabs are in one row again, so a screen that is already drawn follows the change too. No launch. UNRUN.
+# STORY-001 and STORY-073 AC3, back at the normal text size with Home open all the time: the emergency card is beside the name again, so a screen that is already drawn follows the change too. No launch. UNRUN.
 appId: dev.fhr.app
 name: STORY-001 the layout follows the normal text size again (Android)
 tags:
@@ -6,11 +6,11 @@ tags:
 ---
 - extendedWaitUntil:
     notVisible:
-      id: tab-more
+      id: home-emergency
       below:
-        id: tab-home
+        id: home-title
     timeout: 10000
 - assertVisible:
-    id: tab-more
+    id: home-emergency
 - assertVisible:
     id: tab-home

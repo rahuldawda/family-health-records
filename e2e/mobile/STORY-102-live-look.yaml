@@ -12,12 +12,7 @@ appId: dev.fhr.app
 - assertVisible:
     id: home-title
 - runFlow: subflows/open-settings.yaml
-- runFlow:
-    file: subflows/find-on-home.yaml
-    env:
-      ID: settings-look
-- tapOn:
-    id: settings-look
+# Standard has light and dark in Settings itself (STORY-132 AC4)
 - runFlow:
     file: subflows/find-on-home.yaml
     env:

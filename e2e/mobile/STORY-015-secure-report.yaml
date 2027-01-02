@@ -29,7 +29,13 @@ tags:
 - runFlow:
     file: subflows/find-on-home.yaml
     env:
-      ID: report-value-see-${HDL_ID}
+      ID: report-value-${HDL_ID}
+- tapOn:
+    id: report-value-${HDL_ID}
+- extendedWaitUntil:
+    visible:
+      id: report-value-see-${HDL_ID}
+    timeout: 10000
 - tapOn:
     id: report-value-see-${HDL_ID}
 - extendedWaitUntil:

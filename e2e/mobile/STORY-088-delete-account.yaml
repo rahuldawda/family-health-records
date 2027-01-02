@@ -173,7 +173,7 @@ tags:
 - assertNotVisible:
     id: home-title
 - assertNotVisible:
-    id: tab-more
+    id: tab-family
 - scrollUntilVisible:
     element:
       id: pending-until
