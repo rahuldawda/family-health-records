@@ -411,7 +411,7 @@ test('STORY-133 AC1 AC25 an older High says under its row that a newer result co
     expect(n.y, `${size.width}: under the number`).toBeGreaterThanOrEqual(v.y + v.height - 6); expect(n.x - r.x).toBeLessThan(40); expect(n.y + n.height).toBeLessThanOrEqual(r.y + r.height + 1); expect(Math.abs(v.x + v.width - other.x - other.width), `${size.width}: one right edge`).toBeLessThanOrEqual(1);
     // a listener hears both once
     const said = await ldl.evaluate((e) => { if (e.hasAttribute('aria-label')) return e.getAttribute('aria-label')!; const c = e.cloneNode(true) as HTMLElement; c.querySelectorAll('[aria-hidden="true"]').forEach((x) => x.remove()); return c.textContent ?? ''; });
-    expect(said.match(/Newer result/g), `${size.width}: ${said}`).toHaveLength(1);
+    expect(said.match(/newer result/gi), `${size.width}: ${said}`).toHaveLength(1);
     await expectNoHorizontalOverflow(page, `Home with a newer result at ${size.width}`); await expectNoAxeViolations(page, `Home with a newer result at ${size.width}`);
   }
 });
