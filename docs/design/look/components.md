@@ -96,6 +96,7 @@ Space: 4 8 12 16 24 32 48 64 96. Between groups at least twice the space inside.
 6. Short names on Home, full names on the test's page, in Calm, print and for screen readers: Glucose, fasting; Glucose, after meal; Hematocrit (PCV); Vitamin D (25-OH); Red blood cell count; WBC (TLC); Platelet count; Neutrophils %; Bilirubin, total. The rest as drawn. A long name takes two lines, never "…".
 7. Ranges: "12 to 15", "under 200", "over 40"; "up to 200" if the report prints that. On check and correct pages: "Report range 12 to 15 g/dL".
 8. Units as on the report ("uL", "mcg"). The font has no µ, ² or ≤: Android and browsers take those from the system font.
+9. A number on Home that is converted says the paper's: "Report: 5.8 mmol/L", in the small line under the name, in all three groups, and spoken with the row (`reportNote` in `packages/core`). Not where only the spelling of the unit differs ("gm%" and "g/dL").
 
 **Last line of every page with values or the card, also when empty or offline:** "Not a medical device. Numbers can be wrong. Always consult a doctor." and "Read more" (approved words).
 **Sign-in:** "We ask only for your name, email and profile picture link." stands directly at the Google button; then "You sign in with Google." is not needed. "To use it you need an invitation from someone in your family." stays.
