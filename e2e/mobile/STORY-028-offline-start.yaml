@@ -1,0 +1,186 @@
+# STORY-028, STORY-051 (contract S5-B8, "Offline, Android": a summary that is not loaded at a cold start): the app starts without a connection. Home says so, offers the emergency card and names nobody; when the connection is back,
+# Home loads by itself. Seed: `seed-emergency-offline`; scripts/ci/run-maestro.sh, group emergency, runs it in Standard and in Calm (the harness sets the look of the account). The cards themselves: STORY-051-emergency-card-offline.
+# Env: WHO (sister), NAME (her name), MANAGED_ID (a person she looks after, whose card the phone may keep), LOOK (standard or calm).
+appId: dev.fhr.app
+name: STORY-028 the app starts without a connection
+tags:
+  - slice5
+  - nightly
+---
+- runFlow:
+    file: subflows/sign-in-as.yaml
+    env:
+      WHO: ${WHO}
+# online first: Home has loaded (the phone then knows the look of this account), and a card was opened once, which saves the copy
+- extendedWaitUntil:
+    visible:
+      id: whose-button
+    timeout: 60000
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: home-emergency
+- tapOn:
+    id: home-emergency
+- extendedWaitUntil:
+    visible:
+      id: ec-person-${MANAGED_ID}
+    timeout: 15000
+- tapOn:
+    id: ec-person-${MANAGED_ID}
+- extendedWaitUntil:
+    visible:
+      id: ec-card
+    timeout: 15000
+- back
+- back
+- extendedWaitUntil:
+    visible:
+      id: home-title
+    timeout: 15000
+- extendedWaitUntil:
+    notVisible:
+      id: home-results-loading
+    timeout: 30000
+# the start without a connection
+- setAirplaneMode: enabled
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: home-title
+      text: "Home"
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: offline-banner
+    timeout: 20000
+- assertVisible: "Offline. This page needs a connection."
+# nobody is named before the account was checked
+- assertNotVisible:
+    id: whose-button
+- assertNotVisible: ".*${NAME}.*"
+# Standard says it once, at the top, and offers "Try again"; a press without a connection leaves the page as it is
+- runFlow:
+    when:
+      true: ${LOOK == 'standard'}
+    commands:
+      - assertVisible:
+          id: tab-home
+      - assertVisible:
+          id: tab-reports
+      - assertVisible:
+          id: tab-trends
+      - assertVisible:
+          id: tab-family
+      - runFlow:
+          file: subflows/find-on-home.yaml
+          env:
+            ID: summary-retry
+      - assertVisible:
+          id: summary-retry
+          text: "Try again"
+      - assertNotVisible: "Needs a connection"
+      - tapOn:
+          id: summary-retry
+      - runFlow:
+          file: subflows/find-on-home.yaml
+          env:
+            ID: summary-retry
+      - assertVisible:
+          id: offline-banner
+# Calm says it on the page too, without a button while the phone is offline (contract S5-B8)
+- runFlow:
+    when:
+      true: ${LOOK == 'calm'}
+    commands:
+      - assertVisible:
+          id: calm-tab-home
+      - assertVisible:
+          id: calm-tab-reports
+      - assertVisible:
+          id: calm-tab-trends
+      - runFlow:
+          file: subflows/find-on-home.yaml
+          env:
+            ID: summary-offline
+      - assertVisible: "Needs a connection"
+      - assertNotVisible:
+          id: summary-retry
+# the emergency card is still the way to the saved cards
+- runFlow:
+    file: subflows/find-on-home.yaml
+    env:
+      ID: home-emergency
+- tapOn:
+    id: home-emergency
+- extendedWaitUntil:
+    visible:
+      id: ec-person-${MANAGED_ID}
+    timeout: 15000
+- back
+- extendedWaitUntil:
+    visible:
+      id: home-title
+      text: "Home"
+    timeout: 15000
+# TABS, a part of its own: a tab opens a page that reads nothing and names nobody (to be confirmed by security; cold-start.ts, conditions a and b)
+- runFlow:
+    when:
+      true: ${LOOK == 'standard'}
+    commands:
+      - tapOn:
+          id: tab-reports
+      - extendedWaitUntil:
+          visible:
+            id: tab-offline
+          timeout: 15000
+      - assertVisible:
+          id: reports-title
+      - assertVisible:
+          id: tab-retry
+      - assertVisible:
+          id: offline-banner
+- runFlow:
+    when:
+      true: ${LOOK == 'calm'}
+    commands:
+      - tapOn:
+          id: calm-tab-reports
+      - extendedWaitUntil:
+          visible:
+            id: reports-title
+          timeout: 15000
+      - assertVisible: "Nothing saved on this phone yet"
+- assertNotVisible:
+    id: whose-button
+- assertNotVisible: ".*${NAME}.*"
+- assertNotVisible:
+    id: "reports-row-.*"
+- back
+- extendedWaitUntil:
+    visible:
+      id: home-title
+      text: "Home"
+    timeout: 15000
+# END OF TABS
+# the connection is back: nothing is pressed, and Home is the person's again
+- setAirplaneMode: disabled
+- extendedWaitUntil:
+    visible:
+      id: whose-button
+      text: "Showing: ${NAME}.*"
+    timeout: 60000
+- extendedWaitUntil:
+    notVisible:
+      id: offline-banner
+    timeout: 30000
+- assertNotVisible:
+    id: summary-offline
+- runFlow:
+    when:
+      true: ${LOOK == 'standard'}
+    commands:
+      - assertVisible:
+          id: home-title
+          text: ${NAME}
