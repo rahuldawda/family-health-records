@@ -7,6 +7,7 @@ import { db, requireEnv } from './support/app.ts';
 import { signInAs } from './support/family.ts';
 import { chooseLookSql } from './support/look.ts';
 import { seedTrendsWorld } from './support/trends.ts';
+import { pageAnswered, resize } from './support/viewport.ts';
 
 const dictionary = JSON.parse(readFileSync(new URL('../../packages/core/src/markers/dictionary-v0.json', import.meta.url), 'utf8')) as { entries: { name: string }[] };
 const names = dictionary.entries.map((e) => e.name);
@@ -22,8 +23,8 @@ for (const look of ['calm'] as const) { // STORY-133: the cards are Calm's; the 
     await expect(page.locator('.summary-name').first()).toBeVisible();
     // back to 100% with the page open: an answer kept from 200% would leave the name light
     for (const width of [320, 360, 640]) for (const text of [100, 200, 100]) {
-      await page.setViewportSize({ width, height: 740 });
-      await page.evaluate((t) => { document.documentElement.style.fontSize = `${t}%`; }, text);
+      await resize(page, { width, height: 740 });
+      await page.evaluate((t) => { document.documentElement.style.fontSize = `${t}%`; }, text); await pageAnswered(page);
       const out = await page.evaluate(({ list, mustFit }) => {
         const el = document.querySelector<HTMLElement>('.summary-name')!;
         const card = el.closest<HTMLElement>('.summary-card')!;

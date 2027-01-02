@@ -7,6 +7,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { db, expectNoAxeViolations, inviteUrl, requireEnv } from './support/app.ts';
 import { newInviteFor, seedFamily, signInAs } from './support/family.ts';
 import { docOf, idOf, seedReviewWorld } from './support/review.ts';
+import { resize } from './support/viewport.ts';
 
 test.beforeEach(() => { requireEnv(); });
 test.setTimeout(360_000);
@@ -98,7 +99,7 @@ async function walk(page: Page, paths: readonly string[], widths: readonly numbe
     await page.setViewportSize({ width: widths[0]!, height: 900 });
     await go(page, path);
     for (const width of widths) {
-      await page.setViewportSize({ width, height: width < 768 ? 800 : 900 });
+      await resize(page, { width, height: width < 768 ? 800 : 900 });
       await page.evaluate(() => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); }));
       await expect(page.locator('[data-testid$="-loading"]:visible')).toHaveCount(0, { timeout: 45_000 });
       for (const f of await faults(page)) found.push(`${named(path)} at ${width}: ${f}`);
@@ -154,13 +155,13 @@ test('STORY-133 OD-069 a family of one with no reports: every page says somethin
   for (const path of ['/', '/reports', '/trends', '/values-to-check', '/family', '/family/invites', '/family/requests', '/activity', '/emergency', '/settings']) {
     await go(page, path);
     for (const width of [1280, 768, 390]) {
-      await page.setViewportSize({ width, height: 800 });
+      await resize(page, { width, height: 800 });
       // under the title, and before the disclaimer that ends every page
       const words = await page.evaluate(() => { const main = (document.querySelector('main') ?? document.body).cloneNode(true) as HTMLElement; main.querySelectorAll('h1, [data-testid="disclaimer-footer"], .visually-hidden').forEach((e) => e.remove()); return main.textContent!.trim().length; });
       if (words < 5) found.push(`${named(path)} at ${width}: nothing under the title`);
       for (const f of await faults(page)) found.push(`${named(path)} at ${width}: ${f}`);
     }
-    await page.setViewportSize({ width: 1280, height: 800 });
+    await resize(page, { width: 1280, height: 800 });
     found.push(...trouble().map((x) => `${named(path)}: ${x}`));
   }
   expect(found).toEqual([]);

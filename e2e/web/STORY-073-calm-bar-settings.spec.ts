@@ -6,6 +6,7 @@ import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { db, requireEnv } from './support/app.ts';
 import { expectNoHorizontalOverflow, must, seedFamily, signInAs, WHO, type Family } from './support/family.ts';
 import { chooseLookSql } from './support/look.ts';
+import { pageAnswered } from './support/viewport.ts';
 
 let fam: Family;
 test.beforeEach(async () => { requireEnv(); fam = await seedFamily(db(), ['member']); });
@@ -21,7 +22,7 @@ async function calmBar(page: Page, width: number, pct: number, name?: string) {
   await signInAs(page, 'member');
   await expect(page.getByTestId('calm-tab-home')).toBeVisible();
   await expect(page.getByTestId('whose-name')).toHaveText(`${name ?? WHO.member.name} (you)`);
-  await page.evaluate((p) => { document.documentElement.style.fontSize = `${p}%`; }, pct);
+  await page.evaluate((p) => { document.documentElement.style.fontSize = `${p}%`; }, pct); await pageAnswered(page);
 }
 
 /** Where the Settings word breaks: every line break must fall next to white space, never inside a word. */

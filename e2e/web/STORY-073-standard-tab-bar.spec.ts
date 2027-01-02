@@ -3,6 +3,7 @@ import { LAPTOP, least } from './support/new-look.ts';
 import { expect, test } from '@playwright/test';
 import { db, requireEnv } from './support/app.ts';
 import { seedFamily, signInAs } from './support/family.ts';
+import { pageAnswered, resize } from './support/viewport.ts';
 
 test.beforeEach(async () => { requireEnv(); await seedFamily(db(), ['member']); });
 
@@ -20,8 +21,8 @@ test('STORY-073 the tab words are whole and nothing hides behind the bar, at 320
   for (const width of WIDTHS) {
     for (const size of SIZES) {
       const at = `${width} px at ${size} percent`;
-      await page.setViewportSize({ width, height: 700 });
-      await page.evaluate((s) => { document.documentElement.style.fontSize = `${s}%`; window.scrollTo(0, document.documentElement.scrollHeight); }, size);
+      await resize(page, { width, height: 700 });
+      await page.evaluate((s) => { document.documentElement.style.fontSize = `${s}%`; window.scrollTo(0, document.documentElement.scrollHeight); }, size); await pageAnswered(page);
       await expect(page.getByTestId('nav-activity')).toHaveCount(width < LAPTOP ? 0 : 1); // the bar has become the sidebar
       const items = await page.locator('.appnav-item').evaluateAll((els) => els.map((el) => {
         const range = document.createRange(); range.selectNodeContents(el.lastElementChild!); // the word, under the icon

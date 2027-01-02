@@ -4,6 +4,7 @@ import { db, requireEnv } from './support/app.ts';
 import { signInAs } from './support/family.ts';
 import { chooseLookSql } from './support/look.ts';
 import { expectTabState, openTest, seedTrendsWorld } from './support/trends.ts';
+import { pageAnswered } from './support/viewport.ts';
 
 test.beforeEach(async () => { requireEnv(); });
 const SIZES = [{ width: 320, text: 100 }, { width: 320, text: 200 }, { width: 360, text: 100 }, { width: 360, text: 200 }, { width: 1280, text: 100 }, { width: 1280, text: 200 }] as const;
@@ -22,7 +23,7 @@ for (const look of ['standard', 'calm'] as const) {
       if (look === 'calm') await page.getByTestId('trends-more').click();
       await openTest(page, 'LDL_C');
       // CSSOM, not a style tag: the app's CSP blocks injected style elements
-      await page.evaluate((t) => { document.documentElement.style.fontSize = t === 100 ? '' : `${t}%`; }, s.text);
+      await page.evaluate((t) => { document.documentElement.style.fontSize = t === 100 ? '' : `${t}%`; }, s.text); await pageAnswered(page);
       const pill = page.getByTestId('trend-latest-status');
       await expect(pill, at).toBeVisible();
       const [p, v, back, title] = await Promise.all(['trend-latest-status', 'trend-latest', 'trend-back', 'trend-title'].map(async (id) => (await page.getByTestId(id).boundingBox())!));

@@ -7,10 +7,11 @@ import { chooseLookSql } from './support/look.ts';
 import { openTest, pointLocs, seedTrendsWorld } from './support/trends.ts';
 import { seedReviewWorld } from './support/review.ts';
 import { ROWS } from '../support/seed-review-data.ts';
+import { pageAnswered, resize } from './support/viewport.ts';
 
 test.beforeEach(async () => { requireEnv(); });
 
-const text = (page: Page, pct: number) => page.evaluate((t) => { document.documentElement.style.fontSize = `${t}%`; }, pct);
+const text = (page: Page, pct: number) => page.evaluate((t) => { document.documentElement.style.fontSize = `${t}%`; }, pct).then(() => pageAnswered(page));
 const weight = (page: Page, sel: string) => page.locator(sel).first().evaluate((e) => getComputedStyle(e).fontWeight);
 /** Words under `sel` drawn on two lines. */
 const split = (page: Page, sel: string) => page.locator(sel).evaluateAll((tops) => tops.flatMap((top) => {
@@ -57,7 +58,7 @@ for (const calm of [false, true]) {
 
   test(`STORY-026 STORY-073 ${look} 1280 px: the chart legend stays inside its column at 100% text (web)`, async ({ page }) => {
     await open(page);
-    await page.setViewportSize({ width: 1280, height: 800 });
+    await resize(page, { width: 1280, height: 800 });
     await expect.poll(() => page.locator('.trend-legend-entry').first().evaluate((e) => { const a = e.getBoundingClientRect(); const b = e.parentElement!.getBoundingClientRect(); return Math.round(Math.max(b.left - a.left, a.right - b.right)); })).toBeLessThanOrEqual(0);
   });
 
@@ -79,7 +80,7 @@ for (const calm of [false, true]) {
     if (calm) await db().exec(chooseLookSql(w.mainUserId, 'calm'));
     await page.setViewportSize({ width: calm ? 1024 : 768, height: 800 });
     await signInAs(page, 'owner');
-    if (!calm) { await expect(page.locator('[data-testid^="summary-name-"]').first()).toBeVisible(); for (const width of [768, 360, 320]) for (const t of [100, 200, 100]) { await page.setViewportSize({ width, height: 800 }); await text(page, t); await expect.poll(() => split(page, '[data-testid^="summary-name-"]'), { message: `${width} ${t}%` }).toEqual([]); } return; }
+    if (!calm) { await expect(page.locator('[data-testid^="summary-name-"]').first()).toBeVisible(); for (const width of [768, 360, 320]) for (const t of [100, 200, 100]) { await resize(page, { width, height: 800 }); await text(page, t); await expect.poll(() => split(page, '[data-testid^="summary-name-"]'), { message: `${width} ${t}%` }).toEqual([]); } return; }
     await expect(page.locator('.summary-name').first()).toBeVisible();
     for (const t of [100, 200, 100]) {
       await text(page, t);

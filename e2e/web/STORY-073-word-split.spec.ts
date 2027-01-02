@@ -5,6 +5,7 @@ import { db, requireEnv } from './support/app.ts';
 import { signInAs } from './support/family.ts';
 import { chooseLookSql } from './support/look.ts';
 import { seedTrendsWorld, type World } from './support/trends.ts';
+import { pageAnswered } from './support/viewport.ts';
 
 let w: World;
 test.beforeEach(async () => { requireEnv(); w = await seedTrendsWorld(db()); });
@@ -39,7 +40,7 @@ for (const look of ['standard', 'calm'] as const) for (const width of [360, 320]
     await page.setViewportSize({ width, height: 740 });
     await signInAs(page, 'owner');
     await expect(page.getByTestId('whose-button')).toBeVisible();
-    await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+    await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; }); await pageAnswered(page);
     for (const path of PATHS) {
       await go(page, path);
       await expect(page.locator('h1').first()).toBeVisible();
@@ -58,7 +59,7 @@ test('STORY-073 AC3 at 320 px and 200% text the bottom bar keeps at least 8 px b
   await page.setViewportSize({ width: 320, height: 740 });
   await signInAs(page, 'owner');
   await expect(page.getByTestId('nav-home')).toBeVisible();
-  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; }); await pageAnswered(page);
   const words = await page.locator('.appnav-item').evaluateAll((els) => els.map((e) => { const r = document.createRange(); r.selectNodeContents(e); const b = r.getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, bottom: b.bottom }; }));
   for (const [i, a] of words.entries()) for (const b of words.slice(i + 1)) {
     const sameRow = a.top < b.bottom && b.top < a.bottom;

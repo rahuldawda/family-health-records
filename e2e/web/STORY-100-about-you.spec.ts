@@ -8,6 +8,7 @@ import {
   ADULT_DOB, CHILD_DOB, VIEWPORTS, WHO, acceptConsent, beginSignIn, dobYearsAgo, expectNoHorizontalOverflow, failWrites, indiaToday, iso, must, newInviteFor,
   secondsToIndiaMidnight, seedFamily, tabTo, traceCount, typeDate, typed, unconfirmSql, type Family,
 } from './support/family.ts';
+import { pageAnswered } from './support/viewport.ts';
 
 let fam: Family;
 test.beforeEach(async () => { requireEnv(); fam = await seedFamily(db(), ['viewer']); });
@@ -245,7 +246,7 @@ test.describe('STORY-100 FS-1 accessibility (web)', () => {
   test('STORY-100 AC14 at 200% text size on a phone (360 px) the form scrolls, nothing overlaps Continue and nothing is cut off', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await toAboutYou(page);
-    await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+    await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; }); await pageAnswered(page);
     await expectNoHorizontalOverflow(page, 'FS-1 at 200% text');
     const go = page.getByTestId('about-continue');
     await go.scrollIntoViewIfNeeded();

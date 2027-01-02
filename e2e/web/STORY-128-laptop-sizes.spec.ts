@@ -4,6 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { db, expectNoAxeViolations, requireEnv } from './support/app.ts';
 import { expectNoHorizontalOverflow, signInAs } from './support/family.ts';
 import { seedSummaryWorld } from './support/summary.ts';
+import { pageAnswered, resize } from './support/viewport.ts';
 
 let w: Awaited<ReturnType<typeof seedSummaryWorld>>;
 test.beforeEach(async () => { requireEnv(); w = await seedSummaryWorld(db()); });
@@ -44,7 +45,7 @@ test.describe('with a finger', () => {
     await open(page, 1180, 820);
     for (const id of ['add-report', 'home-emergency', 'nav-home']) expect(await height(page, `[data-testid=${id}]`), id).toBe(48);
     expect(await height(page, '.look-out')).toBeGreaterThanOrEqual(48); expect(await height(page, '.look-small')).toBeGreaterThanOrEqual(48);
-    await page.setViewportSize({ width: 915, height: 412 });
+    await resize(page, { width: 915, height: 412 });
     await expect(page.locator('.appnav-item')).toHaveText(['Home', 'Reports', 'Add', 'Trends', 'Family']); await expect(T(page, 'account-open')).toHaveCount(0);
     expect(await compactOn(page)).toBe(false);
     const bar = (await page.locator('.appnav').boundingBox())!; expect(Math.round(bar.y + bar.height)).toBe(412); expect(Math.round(bar.width)).toBe(915);
@@ -56,7 +57,7 @@ test('STORY-128 AC2 AC7 every page starts 24 px beside the sidebar and none scro
   for (const path of PAGES) {
     await go(page, path);
     for (const width of [768, 1024, 1025, 1280, 1366, 1440, 1920]) {
-      await page.setViewportSize({ width, height: 900 });
+      await resize(page, { width, height: 900 });
       await expectNoHorizontalOverflow(page, `${path} at ${width}`);
       const left = await page.evaluate(() => {
         const arrow = document.querySelector('.look-top > .look-back, .btn-back:has(+ h1)'); // its picture stands 8 px inside its button
@@ -68,7 +69,7 @@ test('STORY-128 AC2 AC7 every page starts 24 px beside the sidebar and none scro
       expect(long, `${path} at ${width}: lines longer than 38rem`).toBe(0);
     }
   }
-  await page.setViewportSize({ width: 1440, height: 900 });
+  await resize(page, { width: 1440, height: 900 });
   for (const [path, css] of [['/', '.look-results'], ['/reports', '.reports-table'], ['/trends', '.look-trends']] as const) {
     await go(page, path); await expect(page.locator(css).first()).toBeVisible();
     const b = (await page.locator(css).first().boundingBox())!;
@@ -80,12 +81,12 @@ test('STORY-128 AC7 large text: nothing of a result is left out and no page scro
   await open(page, 1280);
   for (const path of ['/', '/reports', '/trends', '/family', '/settings']) {
     await go(page, path);
-    for (const size of [130, 200]) { await page.evaluate((s) => { document.documentElement.style.fontSize = `${s}%`; }, size); await expectNoHorizontalOverflow(page, `${path} at ${size}% text`); }
+    for (const size of [130, 200]) { await page.evaluate((s) => { document.documentElement.style.fontSize = `${s}%`; }, size); await pageAnswered(page); await expectNoHorizontalOverflow(page, `${path} at ${size}% text`); }
     await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
   }
-  await go(page, '/'); await page.setViewportSize({ width: 768, height: 900 });
+  await go(page, '/'); await resize(page, { width: 768, height: 900 });
   for (const size of ['100%', '200%']) {
-    await page.evaluate((s) => { document.documentElement.style.fontSize = s; }, size);
+    await page.evaluate((s) => { document.documentElement.style.fontSize = s; }, size); await pageAnswered(page);
     for (const part of ['name', 'value', 'bar', 'range', 'status']) await expect(page.locator(`.look-out__${part}`).first(), `${part} at ${size}`).toBeVisible();
   }
 });
@@ -128,7 +129,7 @@ test('STORY-128 AC5 AC6 a phone and Calm have sizes of their own: no laptop size
   expect(await page.evaluate(() => getComputedStyle(document.body).fontSize)).toBe('15px');
   for (const id of ['add-report', 'home-emergency', 'nav-home', 'whose-button']) expect(await height(page, `[data-testid=${id}]`), id).toBeGreaterThanOrEqual(48);
   await expect(page.locator('.appnav-item')).toHaveText(['Home', 'Reports', 'Add', 'Trends', 'Family']);
-  await page.setViewportSize({ width: 768, height: 800 }); await expect(T(page, 'nav-activity')).toBeVisible(); expect(await compactOn(page)).toBe(true);
+  await resize(page, { width: 768, height: 800 }); await expect(T(page, 'nav-activity')).toBeVisible(); expect(await compactOn(page)).toBe(true);
   await db().exec(`update public.accounts set ui_mode = 'calm', ui_mode_chosen_at = now() where id = '${w.fam.owner.userId}';`);
   await page.setViewportSize({ width: 1440, height: 900 }); await page.goto('/');
   await expect(T(page, 'calm-tab-home')).toBeVisible();
