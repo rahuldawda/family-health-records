@@ -17,6 +17,11 @@ const watch = (page: Page) => page.addInitScript(() => {
   window.addEventListener('scroll', () => look('scroll'), { passive: true });
   window.addEventListener('popstate', () => w.__mark(`popstate place ${String((history.state as { fhrPlace?: number } | null)?.fhrPlace)}`), true);
   for (const e of ['pointerdown', 'mousedown', 'click', 'touchstart', 'keydown', 'wheel']) window.addEventListener(e, (x) => w.__mark(`${e} ${(x.target as Element | null)?.closest?.('[data-testid]')?.getAttribute('data-testid') ?? ''} at ${(x as MouseEvent).clientX},${(x as MouseEvent).clientY}`), true);
+  // the order of what goes and comes, without measuring anything
+  const cls = (n: unknown) => { const e = n as Element; return `${e.nodeName}.${typeof e.className === 'string' ? e.className : ''}`; };
+  const at = () => Math.round((performance.now() - t0) * 10) / 10;
+  for (const way of ['removeChild', 'insertBefore', 'appendChild'] as const) { const plain = Node.prototype[way] as (...a: unknown[]) => unknown; (Node.prototype as unknown as Record<string, unknown>)[way] = function (this: Node, ...a: unknown[]) { const r = plain.apply(this, a); if (location.pathname === '/trends' && document.contains(this) && w.__log.length < 400) w.__log.push(`${at()}   ${way} ${cls(a[0])}`); return r; }; }
+  const focus = HTMLElement.prototype.focus; HTMLElement.prototype.focus = function (o) { if (location.pathname === '/trends') w.__log.push(`${at()}   focus ${cls(this)} ${JSON.stringify(o)}`); focus.call(this, o); };
   const to = window.scrollTo.bind(window); window.scrollTo = ((...a: [number, number]) => { to(...a); w.__mark(`scrollTo ${a.join(',')}`); }) as typeof window.scrollTo;
   const into = Element.prototype.scrollIntoView; Element.prototype.scrollIntoView = function (a) { into.call(this, a); w.__mark(`scrollIntoView ${JSON.stringify(a)}`); };
   const rep = history.replaceState.bind(history); history.replaceState = (s, t, u) => { rep(s, t, u); w.__mark(`replaceState ${JSON.stringify(s)}`); };
