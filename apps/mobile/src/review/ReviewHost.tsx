@@ -95,7 +95,8 @@ export function ReviewHost(p: ReviewHostProps) {
   }, [backRef, state.view, store, onClose, page]);
 
   const canAnswer = allowed;
-  const reload = () => { if (personId) void store.load(personId); };
+  // what was answered on the page shows in the list; the same visit goes on, so "skipped" stays (STORY-014 AC-3)
+  const reload = () => { if (personId) void store.load(personId, { keepSkipped: true }); };
   if (page) {
     return (
       <CheckHost
