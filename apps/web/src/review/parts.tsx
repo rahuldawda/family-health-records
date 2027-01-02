@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { REVIEW_CONFIG, log, openingStep, padHighlight, rowHidden, rowScrollLeft, answersAfter, settleWhen, type ReviewValue } from '@fhr/core';
+import { REVIEW_CONFIG, log, cropView, openingStep, padHighlight, pictureRoom, rowHidden, rowScrollLeft, answersAfter, settleWhen, type ReviewValue } from '@fhr/core';
 import { useWidth } from '../trends/useSize.ts';
 import { PageImage } from '../pages/PageImage.tsx';
 import { SignButton } from '../SignButton.tsx';
@@ -122,7 +122,7 @@ export function useStill(place: string): boolean {
   return at.place === place && at.still;
 }
 /** The picture with "Bigger" and "Smaller" (the same steps as DF-4: 100, 150, 200, 300 percent). The picture scrolls inside its own region when it is bigger. */
-export function CropPicture({ state, alt, onRetry, extra, plain = false, onHidden, onSettled, onPlace }: { state: CropState; alt: string; onRetry: () => void; extra?: ReactNode; /** Says whether the picture, its buttons and the hidden-row line stand in their place. */ onSettled?: (settled: boolean) => void; /** Changes whenever one of them may have moved. */ onPlace?: (place: string) => void; /** Calm: the strip is the row itself, so no frame is drawn on it. */ plain?: boolean; /** The screen says "Part of the row is hidden" itself, under what was read (design section 147); without it the line stands under the buttons. */ onHidden?: (hidden: boolean) => void }) {
+export function CropPicture({ state, alt, onRetry, extra, room, plain = false, onHidden, onSettled, onPlace }: { state: CropState; alt: string; onRetry: () => void; /** A third button; off until there is a picture. */ extra?: (off: boolean) => ReactNode; /** Everything has its room from the start, so that nothing under the picture moves when it comes, when its row is partly hidden, or when it fails (STORY-114: a button stands there). The box of the row says how high the picture will be. */ room?: { bbox: readonly number[] | null }; /** Says whether the picture, its buttons and the hidden-row line stand in their place. */ onSettled?: (settled: boolean) => void; /** Changes whenever one of them may have moved. */ onPlace?: (place: string) => void; /** Calm: the strip is the row itself, so no frame is drawn on it. */ plain?: boolean; /** The screen says "Part of the row is hidden" itself, under what was read (design section 147); without it the line stands under the buttons. */ onHidden?: (hidden: boolean) => void }) {
   const { t } = useTranslation();
   const [step, setStep] = useState(0);
   const [ref, w] = useWidth<HTMLDivElement>();
@@ -152,10 +152,18 @@ export function CropPicture({ state, alt, onRetry, extra, plain = false, onHidde
   const stands = [state.k, settled, loaded === src, w, step, wasHidden].join(' ');
   useEffect(() => { onPlace?.(stands); }, [stands]); // eslint-disable-line react-hooks/exhaustive-deps
   const off = state.k !== 'ready';
+  // the whole stays as high as it was, at this width: the words of a failed picture take the room of its buttons, and a picture lower than "Loading..." leaves the rest of it free
+  const [high, setHigh] = useState({ w: 0, px: 0 });
+  const keeps = room !== undefined;
+  useEffect(() => {
+    const px = keeps ? ref.current?.offsetHeight ?? 0 : 0;
+    if (px > 0) setHigh((was) => (was.w === w && was.px >= px ? was : { w, px }));
+  }, [keeps, ref, w, state.k, step, settled]);
+  const waits = room && state.k === 'loading' ? { minHeight: `min(24rem, ${pictureRoom(cropView(room.bbox), w, STEPS)}px)` } : undefined;
   return (
-    <div className="review-crop-block" ref={ref}>
+    <div className={room ? 'review-crop-block review-crop-block--room' : 'review-crop-block'} style={keeps && high.w === w ? { minHeight: high.px } : undefined} ref={ref}>
       <div className="review-crop" data-testid="review-crop" role="group" aria-label={t('review.crop.label')}>
-        {state.k === 'loading' ? <p role="status" className="review-crop-loading" data-testid="review-crop-loading">{t('review.crop.loading')}</p> : null}
+        {state.k === 'loading' ? <p role="status" className="review-crop-loading" style={waits} data-testid="review-crop-loading">{t('review.crop.loading')}</p> : null}
         {state.k === 'ready' ? (
           <div ref={scroller} onScroll={look} onLoadCapture={() => { place(); setLoaded(src); }} onErrorCapture={() => setLoaded(src)} className="review-crop-scroll" tabIndex={0} role="region" aria-label={t('review.crop.label')}><PageImage eager src={state.crop.src} alt={alt} highlight={plain ? null : padHighlight(state.crop.row)} width={`${(STEPS[step] ?? 1) * 100}%`} /></div>
         ) : null}
@@ -172,11 +180,11 @@ export function CropPicture({ state, alt, onRetry, extra, plain = false, onHidde
         <div className="review-zoom">
           <SignButton sign="bigger" name={t('review.crop.bigger')} calm={plain === true} className="btn btn-outlined review-small" testId="review-crop-bigger" off={off || step >= STEPS.length - 1} onPress={() => { if (!off) setStep((s) => Math.min(STEPS.length - 1, s + 1)); }} />
           <SignButton sign="smaller" name={t('review.crop.smaller')} calm={plain === true} className="btn btn-outlined review-small" testId="review-crop-smaller" off={off || step <= 0} onPress={() => { if (!off) setStep((s) => Math.max(0, s - 1)); }} />
-          {off ? null : extra}
+          {extra?.(off)}
         </div>
       ) : null}
       {/* under all the buttons (design 140): it comes and goes without moving them */}
-      {!onHidden && partHidden ? <p className="review-row-hidden" data-testid="review-crop-hidden">{t('review.crop.hidden')}</p> : null}
+      {!onHidden && (partHidden || (room && state.k !== 'failed')) ? <p className={partHidden ? 'review-row-hidden' : 'review-row-hidden review-row-hidden--kept'} data-testid="review-crop-hidden">{t('review.crop.hidden')}</p> : null}
     </div>
   );
 }

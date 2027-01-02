@@ -48,7 +48,7 @@ export function Picture({ pictures, value, calm, whole, onWhole, takeReturn, onH
   return (
     <div data-testid="value-crop">
       <CropPicture state={crop} alt={alt} plain={calm} onHidden={onHidden} onRetry={() => setRetry((n) => n + 1)}
-        extra={<button type="button" className="btn btn-outlined review-small" data-testid="value-open-page" onClick={() => onWhole(true)}>{t('changes.wholePage')}</button>} />
+        room={{ bbox: value.bbox }} extra={(off) => <button type="button" className="btn btn-outlined review-small" data-testid="value-open-page" aria-disabled={off || undefined} onClick={() => { if (!off) onWhole(true); }}>{t('changes.wholePage')}</button>} />
     </div>
   );
 }
