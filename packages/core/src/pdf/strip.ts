@@ -66,6 +66,17 @@ async function inflate(raw: Uint8Array, sink: (chunk: Uint8Array) => void, pace:
   } catch (e) { if (e instanceof Refuse) throw e; return false; }
 }
 
+/** STORY-126: has this piece of the file been seen before, byte for byte? Many reports hold the same letterhead once a page, and opening each copy counted against the budget, so such a file was refused. Of each length the
+ *  first few are remembered, so a file of near-copies costs no more than a few looks at each. */
+export function repeats(bytes: Uint8Array, pace: Pace): (start: number, end: number) => Promise<boolean> {
+  const seen = new Map<number, number[]>();
+  return async (start, end) => {
+    const n = end - start; const starts = seen.get(n) ?? []; if (starts.length === 0) seen.set(n, starts);
+    for (const from of starts) { let i = 0; while (i < n && bytes[from + i] === bytes[start + i]) { i++; if ((i & 0x3ffff) === 0) await pace(); } if (i === n) return true; }
+    if (starts.length < 4) starts.push(start);
+    return false;
+  };
+}
 /** How the data of a stream is searched. The answer comes from the parsed object, and only when that is a stream with exactly this data: bytes that the parser and this search do not agree on are `unknown`. */
 type DataKind = 'content' | 'data' | 'unknown';
 function kindOf(doc: PDFDocument, before: string, size: number, content: Set<PDFStream>): DataKind {
@@ -83,13 +94,14 @@ function kindOf(doc: PDFDocument, before: string, size: number, content: Set<PDF
  *  kept: each piece is searched when it is met, in the way that its kind asks for (names.ts). Content is opened and read by `contentLeft`. `objects`: how many objects were written. Outside the streams there is one `n g obj` for
  *  each, one header, one `trailer` and one `startxref`; anything else there is a file inside the file. */
 async function scanFile(bytes: Uint8Array, doc: PDFDocument, objects: number, content: Set<PDFStream>, cap: number, tick: () => void, pace: Pace): Promise<boolean> {
-  const text = await latin1(bytes, pace); let last = 0; let inflated = 0; let found = false; let marks = 0; const written = objects + 3;
+  const opened = repeats(bytes, pace); const text = await latin1(bytes, pace); let last = 0; let inflated = 0; let found = false; let marks = 0; const written = objects + 3;
   await eachStream(text, pace, tick, async (_at, start, end) => {
     const before = text.slice(last, start); last = end;
     const own = text.slice(start, end); const kind = kindOf(doc, before, end - start - 1, content); // the writer puts one line end after the data
     marks += await objectMarks(before, pace, written);
     found = (await activeInObjects(before, pace)) || (await (kind === 'content' ? activeInStoredContent : kind === 'data' ? activeInData : activeInUnknown)(own, pace)) || hasDetailSegment(own) || found;
     if (kind === 'content') return; // `contentLeft` opens it, with every filter it has
+    if (await opened(start, end)) return; // the very same bytes were opened before: the answer is the same
     const chunks: Uint8Array[] = [];
     const ok = await inflate(bytes.subarray(start, end), (chunk) => { inflated += chunk.length; if (inflated > cap) throw new Refuse('too_large'); chunks.push(chunk); }, pace);
     if (ok && chunks.length > 0) {
@@ -191,6 +203,20 @@ async function walk(doc: PDFDocument, fromRoot: boolean, visit: (o: PDFObject) =
   return seen;
 }
 
+const budgetOf = (limits: Limits): Charge => { let spent = 0; return (n) => { spent += n; if (spent > limits.maxInflatedBytes) throw new Refuse('too_large'); }; };
+/** The first two checks of a written file (ADR-010 step 6): is anything active, or a hidden detail of a picture, left in the parsed graph, in the bytes or in an unpacked stream? `objects`: how many objects were written.
+ *  Also asked by shrink.ts about the file it writes (STORY-126). Throws when the time or the budget is over. */
+export async function activeLeft(bytes: Uint8Array, objects: number, limits: Limits, tick: () => void, pace: Pace): Promise<boolean> {
+  let bad = false; const check = await PDFDocument.load(bytes, { updateMetadata: false }); const drawn = new Set<PDFStream>();
+  await walk(check, false, (o) => {
+    collectContent(o, drawn); if (o instanceof PDFInvalidObject) bad = true;
+    if (o instanceof PDFName) { if (FORBIDDEN_SET.has(o.decodeText())) bad = true; return; }
+    const d = o instanceof PDFStream ? o.dict : o instanceof PDFDict ? o : null;
+    if (d) for (const key of d.keys()) if (FORBIDDEN_SET.has(key.decodeText())) bad = true;
+  }, pace);
+  return bad || await scanFile(bytes, check, objects, new Set([...drawn, ...contentOfPages(check).flat()]), limits.maxInflatedBytes, tick, pace) || await contentLeft(check, drawn, budgetOf(limits), pace);
+}
+
 export async function stripActiveContent(input: Uint8Array, opts: StripOptions): Promise<StripResult> {
   const limits: Limits = { ...DEFAULT_LIMITS, ...(opts.limits ?? {}) };
   const t0 = Date.now();
@@ -251,23 +277,14 @@ export async function stripActiveContent(input: Uint8Array, opts: StripOptions):
     }, pace);
     let swept = 0;
     for (const [ref] of out.context.enumerateIndirectObjects()) { if (!reached.has(ref.tag)) out.context.delete(ref); if ((++swept & 255) === 0) await pace(); }
-    const budget = (): Charge => { let spent = 0; return (n) => { spent += n; if (spent > limits.maxInflatedBytes) throw new Refuse('too_large'); }; };
-    const charge = budget();
+    const charge = budgetOf(limits);
     for (const [, o] of out.context.enumerateIndirectObjects()) if (o instanceof PDFStream) { await cleanStream(o, content.has(o), charge, pace); await pace(); }
     tick();
     const bytes = await out.save({ useObjectStreams: false });
     tick();
 
     // verification, three independent checks (ADR-010 step 6): the parsed graph, the raw and inflated bytes, and the engine's own view
-    let bad = false; const check = await PDFDocument.load(bytes, { updateMetadata: false }); const drawn = new Set<PDFStream>();
-    await walk(check, false, (o) => {
-      collectContent(o, drawn); if (o instanceof PDFInvalidObject) bad = true;
-      if (o instanceof PDFName) { if (FORBIDDEN_SET.has(o.decodeText())) bad = true; return; }
-      const d = o instanceof PDFStream ? o.dict : o instanceof PDFDict ? o : null;
-      if (d) for (const key of d.keys()) if (FORBIDDEN_SET.has(key.decodeText())) bad = true;
-    }, pace);
-    bad = bad || await scanFile(bytes, check, out.context.enumerateIndirectObjects().length, new Set([...drawn, ...contentOfPages(check).flat()]), limits.maxInflatedBytes, tick, pace) || await contentLeft(check, drawn, budget(), pace);
-    if (bad) throw new Refuse('verification_failed');
+    if (await activeLeft(bytes, out.context.enumerateIndirectObjects().length, limits, tick, pace)) throw new Refuse('verification_failed');
     tick();
     let after: Inspected;
     try { after = await opts.inspect(bytes.slice()); } catch { throw new Refuse('verification_failed'); }

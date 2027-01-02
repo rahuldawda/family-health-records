@@ -10,7 +10,10 @@
     "./extraction/optimise": "./src/extraction/optimise.ts",
     "./pdf/limits": "./src/pdf/limits.ts",
     "./pdf/graphics": "./src/pdf/graphics.ts",
-    "./pdf/blank": "./src/pdf/blank.ts"
+    "./pdf/blank": "./src/pdf/blank.ts",
+    "./pdf/strip": "./src/pdf/strip.ts",
+    "./pdf/shrink": "./src/pdf/shrink.ts",
+    "./pdf/picture-rows": "./src/pdf/picture-rows.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
