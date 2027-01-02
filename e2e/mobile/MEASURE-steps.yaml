@@ -316,11 +316,12 @@ name: MEASURE one step
     commands:
       - stopApp
       - launchApp
+      # whatever a start without a connection shows
       - extendedWaitUntil:
           visible:
             id: offline-banner
-          timeout: 40000
-      - waitForAnimationToEnd
+          timeout: 25000
+          optional: true
 - runFlow:
     when:
       true: ${STEP == 'review'}

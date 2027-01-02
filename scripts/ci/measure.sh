@@ -57,6 +57,7 @@ measure_card() {
 }
 measure_case() { # $1 name, $2 width, $3 height, $4 font scale, $5 standard or calm, $6 1 = Home, report, check page and card only
   local CASE="$1" WIDTH="$2" HEIGHT="$3" LOOK="$5" SHORT="${6:-0}" calm=""
+  set +e # a screen that cannot be reached is noted, and the run goes on
   [ "${LOOK}" = calm ] && calm="-calm"
   echo "=== ${CASE}: ${WIDTH}x${HEIGHT}, font ${4}, ${LOOK}"
   adb shell wm density 160; adb shell wm size "${WIDTH}x${HEIGHT}"; adb shell settings put system font_scale "$4"; sleep 3
@@ -71,6 +72,7 @@ measure_size() { # sets the phone of a case: $1 name, $2 width, $3 height, $4 fo
 }
 measure_more_case() { # what the first list left out: the list of cards, Reports with several years, Home that starts without a connection, "Check before saving" and "Saved"
   local CASE WIDTH HEIGHT LOOK SHORT calm=""
+  set +e # a screen that cannot be reached is noted, and the run goes on
   measure_size "$@"
   [ "${LOOK}" = calm ] && calm="calm"
   seed_b "seed-emergency-${LOOK}"
@@ -96,6 +98,7 @@ measure_more_case() { # what the first list left out: the list of cards, Reports
 measure_end() {
   adb shell wm size reset; adb shell wm density reset; adb shell settings put system font_scale 1.0
   echo "MEASURE-LOST|${MEASURE_LOST:- none}"
+  set -e
 }
 # Each group is a run of its own, side by side. `measure` is the run from before the design fixes (53260377891).
 group_measure() {
