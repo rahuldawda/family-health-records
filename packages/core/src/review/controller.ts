@@ -144,13 +144,16 @@ export function createReview(deps: ReviewDeps) {
   }
 
   // ---------- reading
-  async function load(personId: string): Promise<void> {
+  let keepSkips = false;
+  /** `keepSkipped`: the same visit goes on and only the values are read again (back from the page of a report), so what the person put off stays put off. */
+  async function load(personId: string, o: { keepSkipped?: boolean } = {}): Promise<void> {
     const mine = ++ticket;
     const same = state.personId === personId;
+    keepSkips = same && o.keepSkipped === true;
     const startOver = (): void => {
       me = null;
       values = []; docs = [];
-      state = { ...initial(), status: 'loading', personId, lastFailed: same && state.lastFailed, answered: same ? state.answered : 0 };
+      state = { ...initial(), status: 'loading', personId, lastFailed: same && state.lastFailed, answered: same ? state.answered : 0, skipped: keepSkips ? state.skipped : [] };
       emit();
     };
     // the save below can take as long as the network does: another person's values are not left on screen for it (STORY-122)
@@ -170,7 +173,7 @@ export function createReview(deps: ReviewDeps) {
     for (const v of values) seen.add(v.id);
     apply({ status: 'ready', view: 'list', currentId: null, docDates: Object.fromEntries(r.docs.map((d) => [d.id, d.docDate])) });
   }
-  const retry = (): Promise<void> => (state.personId ? load(state.personId) : Promise.resolve());
+  const retry = (): Promise<void> => (state.personId ? load(state.personId, { keepSkipped: keepSkips }) : Promise.resolve());
 
   // ---------- moving
   function openValue(v: ReviewValue | undefined | null, focus: 'title' | 'progress' = 'title'): void {

@@ -807,11 +807,11 @@ s5a11_checks() {
 # STORY-014 (design section 154): on "Check this value" at 320x640, "Yes" and "No" keep their place when the offline note and then the save error appear; both looks, both font sizes. The places come from
 # `maestro hierarchy` between the flows (scripts/ci/review-places.mjs). At the normal size the offline note's and the error's first line must be in view with "Yes": if the error's is not, it goes back to design.
 # Design section 155: once "Yes" is usable nothing above it is still on its way, so the places read then and a second later are the same. (Maestro cannot read them at the very instant; the web spec and the unit tests do.)
-# Design section 159: "in view" means the whole first line (32 dp in Calm, 28 in Standard) above 592, where a 48 dp bar would start (the emulator's own is 24 dp, from 616); and the notices stand straight
+# Design section 159: "in view" means the whole first line (32 dp in Calm, 20 in Standard since STORY-132: typeLook.text) above 592, where a 48 dp bar would start (the emulator's own is 24 dp, from 616); and the notices stand straight
 # under "No": the offline note 8 dp, the error's text 24 dp (8 and the banner's 16), wherever the screen is scrolled to.
 s154_places() { timeout 90 maestro hierarchy > "$1" 2> "$1.err" || { echo "::error title=no hierarchy dump::maestro hierarchy failed"; return 1; }; }
 s154_case() { # $1: a name for the dumps, $2: the font scale
-  local d="${MAESTRO_OUT}/check-notices" line=28
+  local d="${MAESTRO_OUT}/check-notices" line=20
   case "$1" in seed-review-calm-*) line=32 ;; esac
   run_flow "STORY-014-notices-open" && s154_places "${d}/$1-open.json" &&
     sleep 1 && s154_places "${d}/$1-open-later.json" && node scripts/ci/review-places.mjs same "${d}/$1-open.json" "${d}/$1-open-later.json" &&
@@ -1430,6 +1430,33 @@ group_value_rows() { # STORY-107 AC7, AC10. Skipped with a notice until the rang
   run_flow "STORY-107-value-rows"
 }
 group_update_check() { local -x FLOW_TIMEOUT=240; s089_checks; }
+# STORY-134: the page that checks a whole report, and a value the app missed. Every case runs even when an earlier one failed. The Calm case is the same flow: its tab and its sizes are others.
+seed_check() { # $1: a command of e2e/support/seed-check-flows.ts
+  local k v
+  stop_app
+  CHECK_ARGS=()
+  while IFS='=' read -r k v; do case "$k" in CHECK_*_ID) CHECK_ARGS+=(-e "${k#CHECK_}=${v}") ;; esac; done < <(node e2e/support/seed-check-flows.ts "$1")
+  [ "${#CHECK_ARGS[@]}" -eq 12 ] || { echo "::error title=STORY-134 seed::$1 did not print its six ids"; return 1; }
+}
+s134_checks() {
+  local failed="" CHECK_ARGS=()
+  if [ ! -f apps/mobile/src/review/check/CheckPage.tsx ]; then
+    echo "::notice title=STORY-134 flows skipped::apps/mobile/src/review/check/CheckPage.tsx is not in this tree; nothing to run."
+    return 0
+  fi
+  seed_check seed-check-report && run_flow "STORY-134-check-report" "${CHECK_ARGS[@]}" || failed="${failed} check-report"
+  seed_check seed-check-report-calm && run_flow "STORY-134-check-report" "${CHECK_ARGS[@]}" || failed="${failed} check-report-calm"
+  seed_check seed-check-report && run_flow "STORY-134-missing-value" "${CHECK_ARGS[@]}" || failed="${failed} missing-value"
+  adb shell locksettings set-pin 1234
+  seed_check seed-check-report && run_flow "STORY-134-check-lock" "${CHECK_ARGS[@]}" || failed="${failed} check-lock"
+  adb shell locksettings clear --old 1234 > /dev/null 2>&1 || true
+  bash scripts/ci/timing.sh mark "STORY-134 flows"
+  if [ -n "${failed}" ]; then
+    echo "::error title=STORY-134 checks failed::${failed}"
+    return 1
+  fi
+}
+group_check_report() { local -x FLOW_TIMEOUT=360; s134_checks; }
 group_check_notices() { local -x FLOW_TIMEOUT=240; s154_checks; }
 group_values_to_check() { local -x FLOW_TIMEOUT=240; s5a11_checks; }
 group_corrections() { local -x FLOW_TIMEOUT=360; s114_checks; }

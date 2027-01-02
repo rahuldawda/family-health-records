@@ -23,3 +23,7 @@ tags:
       id: trends-row-range-LDL_C
     direction: DOWN
     timeout: 60000
+# and in what TalkBack says of the row
+- assertVisible:
+    id: trends-row-LDL_C
+    text: ".*Report range .*"
