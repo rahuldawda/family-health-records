@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Body, Button, Heading } from './kit.tsx';
+import { Body, Button, Heading, useScale } from './kit.tsx';
+import { Icon } from './Icon.tsx';
+import { AtLeft } from './look-parts.tsx';
 
 export type DataRow = 'download' | 'delete';
 export interface YourDataProps {
@@ -21,6 +23,7 @@ export interface YourDataProps {
 /** STORY-110 AC12 (Android): "Download my data" and "Delete my account" stay within reach before the person agrees. */
 export function YourData(p: YourDataProps) {
   const { t } = useTranslation();
+  const { look } = useScale();
   const online = p.online ?? true;
   const off = !online || (p.busy ?? false);
   const { focusRow, onFocused } = p;
@@ -32,8 +35,17 @@ export function YourData(p: YourDataProps) {
       <Heading testID="consent-again-data">{t('consent.again.data')}</Heading>
       {line ? <Body testID="consent-again-can-delete" live>{line}</Body> : null}
       {online ? null : <Body muted>{t('family.needsConnection')}</Body>}
-      <Button row kind="outlined" testID="consent-again-download" focus={focusRow === 'download'} disabled={off} icon={t('common.iconDownload')} label={t('privacy.exportMine')} onPress={p.onDownload} />
-      <Button row kind="outlined" testID="consent-again-delete" focus={focusRow === 'delete'} disabled={off} hint={line ?? undefined} label={t('privacy.delete')} onPress={p.onDelete} />
+      {look ? (
+        <>
+          <Button row between flush tight kind="text" mark={<Icon name="download" />} testID="consent-again-download" focus={focusRow === 'download'} disabled={off} label={t('privacy.exportMine')} onPress={p.onDownload} />
+          <AtLeft><Button row flush tight danger kind="text" testID="consent-again-delete" focus={focusRow === 'delete'} disabled={off} hint={line ?? undefined} label={t('privacy.delete')} onPress={p.onDelete} /></AtLeft>
+        </>
+      ) : (
+        <>
+          <Button row kind="outlined" testID="consent-again-download" focus={focusRow === 'download'} disabled={off} icon={t('common.iconDownload')} label={t('privacy.exportMine')} onPress={p.onDownload} />
+          <Button row kind="outlined" testID="consent-again-delete" focus={focusRow === 'delete'} disabled={off} hint={line ?? undefined} label={t('privacy.delete')} onPress={p.onDelete} />
+        </>
+      )}
     </>
   );
 }
