@@ -76,6 +76,11 @@ describe('STORY-132 small points of the audit', () => {
     expect(words(parent('ec-contact-name').children)).toBe('Ravi Synthetic ,'); expect(words(el('ec-contact-relationship').children)).toBe('daughter');
     expect(el('ec-contact-relationship').props.accessibilityLabel).toBe('Relationship: daughter');
   });
+  it('STORY-132 STORY-051 the large blood group stands 8 clear of the words above it, and the card stays as high; Calm as it was', async () => {
+    const card = (calm: boolean) => <EmergencyCard name="Asha Synthetic" about={null} calm={calm} card={{ ...emptyCard(), bloodGroup: 'B+' }} />;
+    await draw(card(false)); expect(flat(el('ec-blood-letters').props.style)).toEqual({ marginTop: 8, marginBottom: -8 });
+    await draw(card(true), true); expect(flat(el('ec-blood-letters').props.style)).toEqual({});
+  });
   it('STORY-132 a typed sign is an icon in the look and stays a sign in Calm', async () => {
     const line = <IconLine icon="i" name="info" style={{}}>Words</IconLine>;
     await draw(line); expect(words(tree)).toBe('Words'); expect(nodes(tree, (n) => n.type === 'Svg')).toHaveLength(1);
