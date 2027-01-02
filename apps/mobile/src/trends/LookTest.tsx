@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, type ReactNode } from 'react';
 import { AccessibilityInfo, findNodeHandle, Pressable, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { cardForRow, chartNotes, dayMonthYear, grouped, isSigned, keepSign, lookChart, ownRange, pointSentence, resultsOf, seriesName, signedSentence, unitWords, unreadWords, type ChartRow, type LookChartPoint, type PointInfo, type Result, type Series } from '@fhr/core';
+import { cardForRow, chartNotes, dayMonthYear, grouped, isSigned, keepSign, latestOf, lookChart, ownRange, pointSentence, resultsOf, seriesName, signedSentence, unitWords, unreadWords, type ChartRow, type LookChartPoint, type PointInfo, type Result, type Series } from '@fhr/core';
 import { size, space, typeLook } from '@fhr/ui';
 import { Body, useColors, useScale } from '../kit.tsx';
 import { partsWords, rangeWords, useStacked, useSide } from '../look.ts';
@@ -37,7 +37,9 @@ export function LookTest(p: LookTestProps) {
   const { width: windowWidth, fontScale } = useWindowDimensions();
   const side = useSide();
   const s = p.series;
-  const results = [...resultsOf(s)].reverse().sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  // newest first; at the top the one that is the newest everywhere else (of one day a High or Low first)
+  const top = latestOf(s);
+  const results = [top, ...[...resultsOf(s)].reverse().filter((r) => r.id !== top.id)];
   const newest = results[0];
   const valueOf = (r: Result): string => (isSigned(r) ? r.text : grouped(p.info.get(r.id)?.valueText ?? String(r.value)));
   const sentence = (r: Result): string => [said(r), isTyped(r) ? t('checkAll.typed') : ''].filter(Boolean).join(' ');

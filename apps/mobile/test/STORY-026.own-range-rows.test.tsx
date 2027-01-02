@@ -43,6 +43,17 @@ describe('STORY-026 STORY-132 the range under an older result', () => {
     await page([glu('a', '2024-01-01', { value_original: '5.0', unit_original: 'mmol/L', ref_low: 3.9, ref_high: 6.1, ref_range_text: '3.9 - 6.1' }), glu('b', '2026-01-01', {})]);
     expect(words('trend-row-range-a')).toBe('3.9 to 6.1 mmol/L');
   });
+  it('STORY-026 two reports of one day with different ranges: both are listed, each with its own status; the High one is at the top, the other says its own range', async () => {
+    await page([hb('a', '2026-01-01', '15.4'), hb('b', '2026-01-01', '15.4', { ref_high: 16, ref_range_text: '12 - 16' })]);
+    expect(words('trend-latest-range')).toBe('12 to 15'); expect(textOf(el('trend-latest')!.children)).toContain('High');
+    expect(textOf(el('trend-row-b')!.children)).toContain('In range'); expect(words('trend-row-range-b')).toBe('12 to 16'); expect(el('trend-row-a')).toBeNull();
+  });
+  it('STORY-026 a value on the limit: "up to 15" beside In range, "under 15" beside High', async () => {
+    const one = { ref_low: null, ref_high: 15 };
+    await page([hb('a', '2025-01-01', '15', { ...one, ref_range_text: '< 15' }), hb('b', '2026-01-01', '15', { ...one, ref_range_text: 'up to 15' })]);
+    expect(words('trend-latest-range')).toBe('up to 15'); expect(textOf(el('trend-latest')!.children)).toContain('In range'); expect(said('trend-latest')).toContain('up to 15');
+    expect(words('trend-row-range-a')).toBe('under 15'); expect(textOf(el('trend-row-a')!.children)).toContain('High'); expect(said('trend-row-a')).toContain('under 15');
+  });
   it('STORY-026 on the Trends list a test without a range has no room between lines in its small chart', async () => {
     const rows = [hb('b', '2026-01-01', '12.6'), { ...noRange('ESR', '8', '2026-01-01', 'mm/hr'), id: 'e' }];
     tree = await renderSettled(<TestList series={buildSeries(rows)} rows={rows} query="" calm={false} onOpenTest={() => {}} />);

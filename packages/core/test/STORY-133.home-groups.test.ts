@@ -59,7 +59,7 @@ describe('STORY-133 Home in three groups', () => {
     expect(rangeParts({ ...c, low: 12, high: 15 })).toEqual({ kind: 'between', low: '12', high: '15' });
     expect(rangeParts({ ...c, high: 200, refText: '< 200' })).toEqual({ kind: 'under', high: '200' });
     for (const refText of ['Up to 200', '\u2264 200', '<= 200']) expect(rangeParts({ ...c, high: 200, refText })).toEqual({ kind: 'upTo', high: '200' });
-    expect(rangeParts({ ...c, low: 40 })).toEqual({ kind: 'over', low: '40' });
+    expect(rangeParts({ ...c, low: 40, refText: '> 40' })).toEqual({ kind: 'over', low: '40' });
     expect(rangeParts({ ...c, low: 150000, high: 410000 })).toEqual({ kind: 'between', low: '1,50,000', high: '4,10,000' });
     expect(rangeParts({ ...c, unread: { words: 'Desirable < 200', converted: false } })).toEqual({ kind: 'words', text: 'Desirable < 200' });
     expect(rangeParts(c)).toBeNull();
