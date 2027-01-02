@@ -47,7 +47,7 @@ function LastCheckButton({ label, onPress }: { label: string; onPress: () => voi
 /** The look: the check is a sheet whose red words stand about where "Delete" was, so a shaky double tap on "Delete" must not reach them. Shorter than Calm's second, and nothing to see: nobody reads the question faster. */
 const SHEET_HOLD_MS = 600;
 function SheetCheckButton({ label, onPress }: { label: string; onPress: () => void }) {
-  const shownAt = useRef(0);
+  const shownAt = useRef(Number.POSITIVE_INFINITY); // until the sheet has been shown, no press gets through
   useEffect(() => { shownAt.current = Date.now(); }, []);
   return <Button kind="text" danger testID="delete-confirm" onPress={() => { if (pressAllowed(shownAt.current, Date.now(), SHEET_HOLD_MS)) onPress(); }} label={label} />;
 }
