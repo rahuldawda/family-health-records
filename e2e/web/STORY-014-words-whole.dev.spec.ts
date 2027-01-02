@@ -65,11 +65,14 @@ for (const calm of [false, true]) for (const width of [320, 360]) {
       for (const name of list) {
         el.textContent = name;
         const node = el.firstChild as Text;
-        // a word with "/" is measured as one: it has no place to wrap in
-        for (const m of name.matchAll(/[^\s-]+/g)) {
-          const r = document.createRange(); r.setStart(node, m.index!); r.setEnd(node, m.index! + m[0].length);
+        const broken = (from: number, length: number): boolean => {
+          const r = document.createRange(); r.setStart(node, from); r.setEnd(node, from + length);
           const tops = [...r.getClientRects()].filter((b) => b.width > 0).map((b) => b.top);
-          if (!tops.length || Math.max(...tops) - Math.min(...tops) <= 4) continue;
+          return tops.length > 0 && Math.max(...tops) - Math.min(...tops) > 4;
+        };
+        // a word with "/" is measured as one: Chromium gives it no place to wrap in. Firefox wraps behind the slash ("(AST/ALT)"), which splits no word, as `split` above says too
+        for (const m of name.matchAll(/[^\s-]+/g)) {
+          if (!broken(m.index!, m[0].length) || ![...m[0].matchAll(/[^/]+/g)].some((part) => broken(m.index! + part.index!, part[0].length))) continue;
           if (ctx.measureText(m[0]).width <= el.clientWidth) bad.push(`${m[0]} in "${name}"`); else wider.add(m[0]);
         }
       }
@@ -78,7 +81,7 @@ for (const calm of [false, true]) for (const width of [320, 360]) {
       return { bad, wider: [...wider], room: el.clientWidth, tg: Math.ceil(ctx.measureText('Triglycerides').width) };
     }, names);
     console.log(`CHECK-NAME ${calm ? 'calm' : 'standard'} ${width}px: room ${out.room}, Triglycerides ${out.tg}, wider than the block: ${out.wider.join(' ') || 'none'}`);
-    expect(out.bad).toEqual([]);
+    expect(out.bad, `names with a word that is split although it fits in ${out.room} px`).toEqual([]);
     expect(out.tg).toBeLessThanOrEqual(out.room);
     await T(page, 'review-no').click();
     await expect(page.locator('dialog[open]')).toContainText('Triglycerides');

@@ -111,6 +111,22 @@ describe('STORY-127 the page that checks a report: ticks and one save', () => {
   });
 });
 
+describe('STORY-127 a save belongs to its report (security-s127, 2)', () => {
+  it('STORY-127 the answers go out under the report they were given for, also when another one is opened while the token is fetched', async () => {
+    let giveToken: (t: string) => void = () => {}; let slow = false; const sent: [string, string[]][] = [];
+    const store = createCheckAll({
+      api: { ofReport: async () => ({ ok: true, values: [val('v1')] }), answerMany: async (_t, doc, a) => { sent.push([doc, a.map((x) => x.id)]); return a.map((x) => ({ id: x.id, ok: true as const, version: 2 })); } },
+      token: () => (slow ? new Promise((r) => { giveToken = r; }) : Promise.resolve('t')),
+    });
+    await store.open('d1'); store.tick(['v1'], true);
+    slow = true; const saving = store.save(); const give = giveToken;
+    slow = false; await store.open('d2');
+    give('t'); await saving;
+    expect(sent).toEqual([['d1', ['v1']]]);
+    expect([store.state().status, store.state().ticked.size]).toEqual(['ready', 0]);
+  });
+});
+
 describe('STORY-127 the button under a group of clearly read rows', () => {
   const ids = ['v1', 'v2', 'v3'];
   const at = (o: Partial<Parameters<typeof groupButton>[1]> = {}) => groupButton(ids, { ticked: new Set(), forms: new Map(), gone: new Set(), picture: () => 'ready', seen: () => true, ...o });

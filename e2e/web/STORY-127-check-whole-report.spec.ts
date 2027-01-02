@@ -23,8 +23,27 @@ async function open(page: Page, w: CheckAllWorld): Promise<void> {
   await expect(T(page, 'check-bar')).toBeVisible({ timeout: 45_000 });
 }
 const drawn = (page: Page) => expect(page.locator('[data-testid^="check-picture-loading-"]')).toHaveCount(0, { timeout: 60_000 });
-/** Every row of a group is brought onto the screen, as a person scrolls through it. */
-async function lookAt(page: Page, ids: string[]): Promise<void> { for (const id of ids) { await T(page, `check-row-${id}`).scrollIntoViewIfNeeded(); await page.waitForTimeout(40); } }
+/**
+ * Every row of a group is brought onto the screen, both its ends, clear of the save bar, as a person scrolls through it; then the page must say that it was seen. Not Playwright's scrollIntoViewIfNeeded: in WebKit it leaves a row
+ * behind the save bar (it knows nothing of the page's scroll margin), and such a row is rightly not seen. When a row is not seen, the error says what the page had: where the row, the bar and the window are, and its picture.
+ */
+async function lookAt(page: Page, ids: string[]): Promise<void> {
+  for (const id of ids) {
+    const at = await T(page, `check-row-${id}`).evaluate(async (row) => {
+      const frame = () => new Promise<void>((done) => { requestAnimationFrame(() => requestAnimationFrame(() => done())); });
+      const bar = document.querySelector('[data-testid="check-bar"]')!;
+      // what lies over the foot of the window: the save bar where it stays, and a phone's tabs
+      const tabs = document.querySelector('.appnav, .calm-tabs')?.getBoundingClientRect().top ?? innerHeight;
+      const foot = () => Math.min(innerHeight, tabs > innerHeight / 2 ? tabs : innerHeight, getComputedStyle(bar).position === 'sticky' ? bar.getBoundingClientRect().top : innerHeight);
+      scrollBy(0, row.getBoundingClientRect().top - 4); await frame();
+      scrollBy(0, row.getBoundingClientRect().bottom - foot() + 4); await frame();
+      const box = row.getBoundingClientRect(); const picture = row.querySelector('[data-testid^="check-picture-"]');
+      return { top: Math.round(box.top), bottom: Math.round(box.bottom), foot: Math.round(foot()), window: [innerWidth, innerHeight], visible: document.visibilityState, observer: typeof IntersectionObserver,
+        picture: picture?.getAttribute('data-testid') ?? 'none', fit: picture?.getAttribute('data-fit') ?? 'none' };
+    });
+    await expect(T(page, `check-row-${id}`), `the row was on the screen, and the page must say so: ${JSON.stringify(at)}`).toHaveAttribute('data-seen', 'true');
+  }
+}
 const few = (r: CheckRowSpec): boolean => ['HGB', 'RBC', 'HCT', 'LDL_C', 'VITB12'].includes(r.code) || r.name === 'MAGNESIUM' || r.name === 'SPECIFIC GRAVITY';
 const idOf = (w: CheckAllWorld, name: string): string => w.rows.find((r) => r.name === name || r.code === name)!.id;
 const count = async (sql: string): Promise<number> => Number((await db().rows(sql))[0]![0]);
@@ -88,7 +107,7 @@ test('STORY-127 the last rows: "All values checked." and the report', async ({ p
 
 test('STORY-127 "Fix" and "Choose test": one form, filled in; the row comes back ticked, at the same place', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  const w = await world();
+  const w = await world({ take: (r) => r.page <= 2 });
   await open(page, w); await drawn(page);
   const id = w.newTests.find((x) => w.rows.find((r) => r.id === x)!.name === 'CREATINE KINASE')!;
   await T(page, `check-fix-${id}`).scrollIntoViewIfNeeded();
@@ -190,18 +209,26 @@ test('STORY-127 leaving with ticks asks: Stay, Save, or leave without saving', a
   await T(page, 'check-leave-save').click();
   await expect(page).toHaveURL(/\/reports$/);
   expect(await statusOf(db(), idOf(w, 'LDL_C'))).toBe('confirmed');
+  // signing out asks nothing, and the address keeps no report (security-s127, 1)
+  await T(page, 'nav-home').click(); await T(page, 'review-card-check').click();
+  await expect(page).toHaveURL(new RegExp(`/values-to-check/report/${w.documentId}$`));
+  await T(page, `check-tick-${idOf(w, 'VITB12')}`).check();
+  await T(page, 'account-open').click(); await T(page, 'account-signout').click();
+  await expect(T(page, 'signin-google')).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe('/');
+  await expect(T(page, 'check-leave-title')).toHaveCount(0);
 });
 
 test('STORY-127 a missing value: the page with ticks beside the rows that are there, typed in, saved at once, and never twice without asking', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  const w = await world();
+  const w = await world({ take: (r) => r.page === 3 });
   await open(page, w); await drawn(page);
   await T(page, `check-tick-${w.newTests[0]!}`).check();
   await T(page, 'check-missing').click();
+  for (let n = 1; n < w.rows[0]!.page; n++) await T(page, 'missing-page-next').click();
   await expect(T(page, 'missing-title')).toHaveText('Add a missing value');
   await expect(T(page, 'missing-page-tick').first()).toBeVisible({ timeout: 20_000 });
   const pageOfIron = w.rows.find((r) => r.heading === MISSED.heading)!.page;
-  for (let n = 1; n < pageOfIron; n++) await T(page, 'missing-page-next').click();
   await expect(T(page, 'missing-page-number')).toHaveText(`Page ${pageOfIron} of ${w.pages}`);
   await T(page, 'missing-test').fill('Zyxin, Serum');
   await expect(T(page, 'missing-test-line')).toHaveText('Not in the list. We keep it with this name.');
@@ -246,10 +273,13 @@ test('STORY-127 a missing value from the report itself, and "Typed by hand" on t
 for (const [name, width, height, calm] of [['1366x650', 1366, 650, false], ['phone', 390, 844, false], ['calm', 390, 844, true], ['320', 320, 640, false]] as const) {
   test(`STORY-127 ${name}: nothing runs out of the window, the letters of the paper are large enough, and nothing is hidden behind the save bar`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    const w = await world({ calm });
+    // the whole report in Calm and in the narrowest window; the narrowest is measured at the two other widths as well. The others have the rows of the first page
+    const whole = calm || name === '320' || SHOTS !== undefined;
+    const w = await world({ calm, ...(whole ? {} : { take: (r) => r.page === 1 }) });
     await open(page, w); await drawn(page);
     await shot(page, `${name}-top`);
     await expectNoHorizontalOverflow(page, name);
+    if (name === '320') for (const size of [{ width: 390, height: 844 }, { width: 1366, height: 650 }, { width, height }]) { await page.setViewportSize(size); await expectNoHorizontalOverflow(page, `the whole report at ${size.width}`); }
     const size = calm ? 3 : width >= 960 ? 8 : 5;
     expect(await T(page, 'check-group-1').locator('li').count()).toBe(size);
     await lookAt(page, w.clear.slice(0, size));
@@ -257,8 +287,8 @@ for (const [name, width, height, calm] of [['1366x650', 1366, 650, false], ['pho
     await T(page, 'check-group-button-1').scrollIntoViewIfNeeded();
     await shot(page, `${name}-group`);
     await T(page, `check-fix-${w.newTests[3]!}`).focus();
-    const under = await T(page, `check-fix-${w.newTests[3]!}`).evaluate((e) => { const r = e.getBoundingClientRect(); return !e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); });
-    expect(under).toBe(false);
+    // polled: WebKit scrolls to what has the focus from a timer
+    await expect.poll(() => T(page, `check-fix-${w.newTests[3]!}`).evaluate((e) => { const r = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }), 'the button with the focus is not behind the save bar').toBe(true);
     await shot(page, `${name}-new`);
     if (name !== '320') await expectNoAxeViolations(page, name);
     await T(page, `check-fix-${w.newTests[3]!}`).click();
@@ -284,8 +314,7 @@ for (const [name, calm, percent, least] of [['Calm', true, 100, 18], ['200% text
     // what is drawn is as large as the box allows, not the whole row squeezed into one line
     expect(await letter(small)).toBeGreaterThan(least / 2);
     await expect(T(page, 'check-group-button-1')).toHaveText('Look at all 3 rows first');
-    // a row can be taller than the window here: both its ends are brought onto the screen
-    for (const id of w.clear) for (const block of ['start', 'end'] as const) { await T(page, `check-row-${id}`).evaluate((e, b) => { e.scrollIntoView({ block: b }); }, block); await page.waitForTimeout(80); }
+    await lookAt(page, w.clear);
     await expect(T(page, 'check-group-button-1')).toHaveText('The other 2 are the same: tick them');
     await T(page, `check-row-${small}`).scrollIntoViewIfNeeded();
     await shot(page, calm ? 'calm-too-small' : 'phone-200-too-small');
